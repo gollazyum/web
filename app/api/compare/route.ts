@@ -1,3 +1,4 @@
+import { countStat } from "@/lib/site-stats";
 import Anthropic from "@anthropic-ai/sdk";
 import { jsonError, rateLimited } from "@/lib/claudeChat";
 import { compareFallback, PREF_CHIPS, type Facts } from "@/lib/prefs";
@@ -126,6 +127,7 @@ export async function POST(req: Request) {
     `\n[1박 예산] ${c.budget ? won(c.budget) : "정하지 않음"}` +
     `\n\n[호텔 데이터] (후기 점수는 5점 만점)\n${lines.join("\n")}`;
 
+  countStat("ai_helper");
   try {
     const client = new Anthropic();
     const res = await client.beta.messages.create({

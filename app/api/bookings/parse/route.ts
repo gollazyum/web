@@ -1,3 +1,4 @@
+import { countStat } from "@/lib/site-stats";
 import { jsonReply } from "@/lib/claudeChat";
 import { validDevice } from "@/lib/booking-watch";
 import {
@@ -67,6 +68,7 @@ export async function POST(req: Request) {
   const capDev = overDaily(`dev:${body.device}`);
   if (capIp || capDev) return no(429, PARSE_LIMIT_MESSAGE, "limit");
 
+  countStat("ai_booking");
   const raw = await jsonReply<unknown>(PARSE_SYSTEM, content, PARSE_SCHEMA as unknown as Record<string, unknown>, 800);
   content = ""; // 원본은 여기서 버린다
   if (raw === null) return no(502, PARSE_FAIL_MESSAGE, "ai");
