@@ -5,10 +5,11 @@ import { stationOf } from "./stay-reason";
 
 // 카드 한 줄: 가까운 역·장소까지 시간 · 무료 취소. 검색 결과나 예약처 가격 확인에 실제로 온 값만 쓰고, 둘 다 없으면 빈 문자열(화면에서 숨김)
 // sellerFreeCancel: 예약처 가격을 확인했을 때 무료 취소라고 온 예약처가 있었는지 (prices.ts ShownPrice.fc)
-export function stayFactLine(h: HotelOption, sellerFreeCancel?: boolean): string {
+// withCancel: false면 무료 취소는 빼고 장소 시간만 (결과 카드는 취소 조건을 CancelTag로 따로 보여 준다)
+export function stayFactLine(h: HotelOption, sellerFreeCancel?: boolean, withCancel = true): string {
   const parts: string[] = [];
   if (h.near) parts.push(`${h.near.name}까지 ${h.near.how} ${h.near.mins}분`);
-  if (hasFreeCancel(h) || sellerFreeCancel) parts.push("무료 취소 요금 있음");
+  if (withCancel && (hasFreeCancel(h) || sellerFreeCancel)) parts.push("무료 취소 요금 있음");
   return parts.join(" · ");
 }
 

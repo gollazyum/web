@@ -437,7 +437,7 @@ html.sheet-lock body {
     text-align: center;
   }
   .dp-weekbar .sun {
-    color: #e5484d;
+    color: #b3261e; /* 일요일 빨강: 흰 바탕 4.5:1 넘게 (예전 #e5484d 3.9:1) */
   }
   .dp-weekbar .sat {
     color: var(--blue);

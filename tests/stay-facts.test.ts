@@ -9,6 +9,8 @@ describe("카드 한 줄 사실", () => {
   it("값이 있을 때만", () => {
     expect(stayFactLine(h({}))).toBe("");
     expect(stayFactLine(h({ near: { name: "난바역", how: "도보", mins: 4 }, freeCancel: true }))).toBe("난바역까지 도보 4분 · 무료 취소 요금 있음");
+    // 결과 카드는 취소 조건을 CancelTag로 따로 보여 주므로 사실 줄에서는 뺄 수 있다
+    expect(stayFactLine(h({ near: { name: "난바역", how: "도보", mins: 4 }, freeCancel: true }), false, false)).toBe("난바역까지 도보 4분");
   });
 });
 

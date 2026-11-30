@@ -213,7 +213,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
     const save = rows?.length && state?.status === "ok" ? savingsOf(rows) : null;
     return save ? (
       <p className="tb-save-line" role="note">
-        두 번째로 싼 곳보다 <b>{won(save.amount)}</b> 저렴해요
+        <span aria-hidden="true">↓ </span>두 번째로 싼 곳보다 <b>{won(save.amount)}</b> 더 싸요
         <small>확인한 예약처 {save.count}곳 기준</small>
       </p>
     ) : null;

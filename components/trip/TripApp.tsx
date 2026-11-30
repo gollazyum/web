@@ -1410,7 +1410,7 @@ export function TripApp() {
             >
               {it.icon}
               <span>{it.label}</span>
-              {it.id === "trips" && drops.length > 0 && tab !== "trips" && <i className="tb-tab-dot" aria-label={`가격이 내려간 숙소 ${drops.length}곳`} />}
+              {it.id === "trips" && drops.length > 0 && tab !== "trips" && <i className="tb-tab-dot" aria-label={`가격이 내려간 숙소 ${drops.length}곳`}>↓{drops.length}</i>}
               {it.soon && <em className="tb-soon-dot">곧</em>}
             </Link>
           ))}
