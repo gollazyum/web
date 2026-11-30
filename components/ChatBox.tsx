@@ -5,13 +5,13 @@ import { LiveMochi } from "./LiveMochi";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-const greeting = "안녕하세요, Gollazyum AI예요! 여행 계획이나 숙소 정보, 예약 꿀팁까지 편하게 물어보세요.";
+const greeting = "안녕하세요, TripHint AI예요! 여행 계획이나 숙소 정보, 예약 꿀팁까지 편하게 물어보세요.";
 
 const suggestions = [
   "도쿄 3박 숙소, 어떤 기준으로 보면 좋을까?",
   "호텔 예약할 때 총액에서 꼭 확인할 건?",
   "무료 취소 요금, 꼭 필요할까?",
-  "Gollazyum은 어떻게 쓰는 거야?",
+  "TripHint는 어떻게 쓰는 거야?",
 ];
 
 export function ChatBox() {
@@ -85,7 +85,7 @@ export function ChatBox() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/gollazyum-mark.svg" alt="" />
           <div>
-            <strong>Gollazyum AI에게 물어보기</strong>
+            <strong>TripHint AI에게 물어보기</strong>
             <span>
               <i className="online" /> AI 여행 도우미
             </span>
@@ -115,7 +115,7 @@ export function ChatBox() {
               {m.content ? (
                 <p className="bubble">{m.content}</p>
               ) : (
-                <p className="bubble typing" aria-label="Gollazyum AI가 답을 쓰고 있어요">
+                <p className="bubble typing" aria-label="TripHint AI가 답을 쓰고 있어요">
                   <span />
                   <span />
                   <span />
@@ -147,7 +147,7 @@ export function ChatBox() {
           onChange={(e) => setInput(e.target.value)}
           placeholder="여행, 숙소, 예약 무엇이든 물어보세요"
           maxLength={1500}
-          aria-label="Gollazyum AI에게 보낼 메시지"
+          aria-label="TripHint AI에게 보낼 메시지"
         />
         <button type="submit" disabled={busy || !input.trim()} aria-label="보내기">
           ↑

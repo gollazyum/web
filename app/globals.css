@@ -5076,7 +5076,7 @@ body:has(.compare-bar) .hcards {
 
 /* ───────── 첫 화면 높이 (PC·태블릿) ─────────
    1440×900에서 검색창이 위에서 520px 안쪽, 1366×768에서 검색 버튼이 스크롤 없이 보이게.
-   'Gollazyum' 제목 글자 크기는 그대로 두고 여백과 카테고리 카드 높이만 줄인다. 휴대폰(640px 이하)은 mobile.css 그대로 */
+   'TripHint' 제목 글자 크기는 그대로 두고 여백과 카테고리 카드 높이만 줄인다. 휴대폰(640px 이하)은 mobile.css 그대로 */
 @media (min-width: 641px) {
   .hero {
     padding: 28px 0 40px;

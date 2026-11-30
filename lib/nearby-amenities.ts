@@ -16,7 +16,7 @@ const ENDPOINTS = [
   "https://overpass.kumi.systems/api/interpreter",
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
-const DEFAULT_UA = "Gollazyum/1.0 (+https://www.gollazyum.com; mailto:gollazyum@gmail.com)";
+const DEFAULT_UA = "TripHint/1.0 (+https://www.gollazyum.com; mailto:gollazyum@gmail.com)";
 
 type Row = { grid_key: string; mart_count: number; pharmacy_count: number; hospital_count: number; items: AmenityItem[]; fetched_at: string };
 

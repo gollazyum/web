@@ -21,9 +21,9 @@ const finalized = process.env.NEXT_PUBLIC_BRAND_FINALIZED === "true";
 const SHOW_TENTATIVE_LABEL = false; // 2026-11-30 TripHint 글자 로고로 바꾸며 끔
 
 export const siteConfig = {
-  brandName: "여행비서", // 화면에 보이는 서비스 이름 (가칭)
-  aiName: "여행비서 AI",
-  legalName: "Gollazyum", // 운영 이름: <title>·OG·약관·검색 노출. 도메인이 바뀔 때 같이 바꾼다
+  brandName: "TripHint", // 화면에 보이는 서비스 이름 (2026-11-30 확정)
+  aiName: "TripHint AI",
+  legalName: "TripHint", // 운영 이름: <title>·OG·약관·검색 노출. 도메인이 바뀔 때 같이 바꾼다
   url: "https://www.gollazyum.com",
   // 한 줄 소개: 브라우저 탭·검색 결과 설명·카카오톡 미리보기(og)·앱 설치 정보(manifest)가 모두 이 값을 쓴다
   tagline: "아끼는 여행 예약, 예약 뒤 가격 지킴이까지",

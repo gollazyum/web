@@ -118,7 +118,7 @@ export function canTakeLowestBadge(hotel: { name: string; rating: number | null 
 // 한국어로 예약할 수 있는 큰 예약 사이트. 아고다가 하위권일 때 대신 추천할 '안전한 곳'
 const KOREAN_OK = /agoda|아고다|trip\.com|트립닷컴|booking|부킹|expedia|익스피디아|hotels\.com|호텔스닷컴|klook|클룩|야놀자|여기어때|인터파크|myrealtrip|마이리얼트립/i;
 
-// 'Gollazyum AI' 표시를 붙일 사이트 이름. 실제 최저가(lowestOffer와 같은 기준)인 한 곳에만 붙인다
+// 'TripHint AI' 표시를 붙일 사이트 이름. 실제 최저가(lowestOffer와 같은 기준)인 한 곳에만 붙인다
 export function roboPick(sources: HotelSource[], _seed?: string): string | null {
   return lowestOffer(sources)?.name ?? null;
 }

@@ -12,7 +12,7 @@ const DISMISS_KEY = "gollazyum:resume-hidden";
 // 홈 검색창 아래 '지난번에 담아 둔 숙소' 배너 (가입 없이 브라우저 저장만 본다).
 // 홈에 올 때마다 가격을 부르지 않는다. 저장해 둔 이름·사진·담은 시점 가격만 보여 주고,
 // '오늘 가격으로 이어서 보기'를 눌렀을 때만 검색(과 비교)을 다시 한다.
-// 닫기는 이 탭에서만 숨기고, '기록 지우기'는 브라우저에 남은 Gollazyum 저장을 모두 지운다.
+// 닫기는 이 탭에서만 숨기고, '기록 지우기'는 브라우저에 남은 TripHint 저장을 모두 지운다.
 export function ResumeBanner() {
   const { compare, lastSearch } = useLowbotiStore();
   const [checked, setChecked] = useState(false);

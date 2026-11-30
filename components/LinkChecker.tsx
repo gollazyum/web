@@ -39,7 +39,7 @@ const tabs: { id: TabId; label: string; short: string; img: string; live: boolea
   { id: "shop", label: "쇼핑", short: "쇼핑", img: "shop", live: true },
   { id: "stay", label: "숙소", short: "숙소", img: "hotel", live: true },
   { id: "flight", label: "항공", short: "항공", img: "flight", live: true },
-  { id: "ask", label: "Gollazyum AI", short: "AI", img: "mark", live: true, ai: true },
+  { id: "ask", label: "TripHint AI", short: "AI", img: "mark", live: true, ai: true },
 ];
 
 export function LinkChecker() {
@@ -285,7 +285,7 @@ function RouteList({ url }: { url: URL }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/gollazyum-mark.svg" alt="" />
           <span>
-            <strong>Gollazyum 제휴 링크</strong>
+            <strong>TripHint 제휴 링크</strong>
             <small>먼저 이 링크로 가격을 확인해 보세요</small>
           </span>
           <b>가격 보기 ↗</b>
@@ -295,7 +295,7 @@ function RouteList({ url }: { url: URL }) {
       {HOTEL_PROMOCODES.length > 0 && (
         <div className="promo">
           <span>
-            <strong>Gollazyum 프로모코드</strong>
+            <strong>TripHint 프로모코드</strong>
             <small>아고다 결제 화면의 프로모션 코드 칸에 넣어 보세요. 적용 여부와 할인은 아고다 조건에 따라 달라요.</small>
           </span>
           <div className="promo-codes">
@@ -344,7 +344,7 @@ function RouteList({ url }: { url: URL }) {
       <p className="result-note">
         아고다는 들어온 경로에 따라 같은 방도 가격이 달라질 수 있어요. 링크를 새 탭으로 열어 결제 직전 총액을 확인해 보세요.
         가격과 예약은 아고다에서 확인·진행돼요.
-        {AFFILIATE_CID && " Gollazyum 제휴 링크로 예약하면 Gollazyum이 수수료를 받을 수 있어요."}
+        {AFFILIATE_CID && " TripHint 제휴 링크로 예약하면 TripHint가 수수료를 받을 수 있어요."}
         {site.instagramUrl && (
           <>
             {" "}

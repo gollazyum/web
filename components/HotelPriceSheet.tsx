@@ -11,7 +11,7 @@ import { useSheet } from "@/lib/useSheet";
 import { resized } from "@/lib/hotel-photo";
 
 // 휴대폰 호텔 결과: 카드를 누르면 아래에서 올라오는 '예약 사이트별 가격' 시트.
-// 사진(옆으로 넘기기), Gollazyum AI 한 줄 요약, 사이트별 총액(허용 목록 판매처만), 맨 아래 고정된 최저 총액 예약 버튼
+// 사진(옆으로 넘기기), TripHint AI 한 줄 요약, 사이트별 총액(허용 목록 판매처만), 맨 아래 고정된 최저 총액 예약 버튼
 
 export type PriceState = { kind: "loading" } | { kind: "ok"; sources: HotelSource[]; topics?: ReviewTopic[] | null } | { kind: "error"; message: string };
 
@@ -48,7 +48,7 @@ export function roboSummary(h: HotelOption, all: HotelOption[], nights: number, 
   const pct = h.deal.match(/(\d+)\s*%/)?.[1];
   if (pct) facts.push(`평소보다 ${pct}% 저렴하게 나온 가격이에요`);
   if (h.amenities.some((a) => /조식/.test(a))) facts.push("조식 관련 표시가 있어요");
-  const lead = picked ? "Gollazyum AI가 붙은 곳이에요. " : "";
+  const lead = picked ? "TripHint AI가 붙은 곳이에요. " : "";
   if (!facts.length) return `${lead}${h.stars ? `${h.stars}성급 ` : ""}${h.kind}이에요. 사이트마다 총액이 달라서 아래에서 가장 싼 곳을 확인해 보세요.`;
   const [a, b] = facts;
   return `${lead}${b ? `${and(a)}, ${b}` : a}.`;
@@ -104,7 +104,7 @@ export function HotelPriceSheet({ hotel, query, nights, prices, summary, onRetry
   const top = lowestOffer(rows);
   const linkOf = (s: HotelSource) => bookingLink(s, hotel.name, query);
   const relOf = (s: HotelSource) => linkRel(hotelSellerKey(s.name, s.official, s.link));
-  // Gollazyum AI 표시는 실제 최저가 줄 한 곳에만 (두 곳 이상 가격이 있을 때)
+  // TripHint AI 표시는 실제 최저가 줄 한 곳에만 (두 곳 이상 가격이 있을 때)
   const pick = best && top ? top.name : null;
   const why = pick ? roboReason(sources, pick) : "";
   const affiliate = agodaAffiliateOn();
@@ -187,7 +187,7 @@ export function HotelPriceSheet({ hotel, query, nights, prices, summary, onRetry
             {prices?.kind === "loading" && <span className="dots"> 더 불러오는 중</span>}
           </h3>
           <p className="ps-terms">객실·취소·조식 조건은 사이트마다 달라요</p>
-          {affiliate && agodaRow && <p className="ps-aff">아고다 링크는 제휴 링크라 예약 시 Gollazyum이 수수료를 받을 수 있어요.</p>}
+          {affiliate && agodaRow && <p className="ps-aff">아고다 링크는 제휴 링크라 예약 시 TripHint가 수수료를 받을 수 있어요.</p>}
           {rows.length > 0 && (
             <ul className="ps-sources">
               {rows.filter((s) => allSites || first.has(s.name)).map((s) => {
@@ -202,7 +202,7 @@ export function HotelPriceSheet({ hotel, query, nights, prices, summary, onRetry
                       {s.name}
                       {s.official && <em> 공식</em>}
                       {agoda && affiliate && <em className="ps-aff-tag">제휴</em>}
-                      {s.name === pick && <em className="hotel-pick"> Gollazyum AI</em>}
+                      {s.name === pick && <em className="hotel-pick"> TripHint AI</em>}
                       {isBest && <em className="best-badge">{best?.totals ? "총액이 가장 낮아요" : "1박 요금이 가장 낮아요"}</em>}
                       {s.name === pick && why && <small className="pick-why">{why}</small>}
                     </span>
@@ -266,7 +266,7 @@ export function HotelPriceSheet({ hotel, query, nights, prices, summary, onRetry
           {prices?.kind === "error" && <p className="flight-note">{prices.message}</p>}
 
           <p className="ps-robo">
-            <span aria-hidden="true">🤖</span> <b>Gollazyum AI 요약:</b> {empty ? EMPTY_SUMMARY : sheetSummary(hotel, sources, summary)}
+            <span aria-hidden="true">🤖</span> <b>TripHint AI 요약:</b> {empty ? EMPTY_SUMMARY : sheetSummary(hotel, sources, summary)}
           </p>
           {gpsLink}
           {images.length > 0 && (

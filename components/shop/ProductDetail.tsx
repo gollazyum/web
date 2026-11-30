@@ -206,7 +206,7 @@ export function ProductDetail({ query, token, pid = "" }: { query: string; token
 
           <aside className="pd-notice">
             <ul>
-              <li>Gollazyum은 상품 판매의 직접적인 당사자가 아니며, 모든 상거래의 책임은 구매자와 판매처에게 있습니다.</li>
+              <li>TripHint는 상품 판매의 직접적인 당사자가 아니며, 모든 상거래의 책임은 구매자와 판매처에게 있습니다.</li>
             </ul>
           </aside>
         </main>

@@ -57,7 +57,7 @@ export function AnalysisMock() {
     <div ref={ref} className={`summary-mock${shown ? " shown" : ""}`} aria-hidden="true">
       <div className="summary-line">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/family/main.svg" alt="Gollazyum" />
+        <img src="/brand/family/main.svg" alt="TripHint" />
         <span>
           <strong>아고다</strong>가 가장 싸요. 최고가보다 <strong className="save">{won(save)}</strong> 아낄 수 있어요.
         </span>
