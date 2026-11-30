@@ -152,7 +152,7 @@ export function FlightCard({ o, q, reason, rank, tag, eager }: { o: FlightOption
         </span>
       </button>
       <div className="tb-fbook-row">
-        <a className="tb-fbook" href={flightLink(q)} target="_blank" rel="noopener noreferrer">
+        <a className="tb-fbook" data-out="flight" href={flightLink(q)} target="_blank" rel="noopener noreferrer">
           트립닷컴에서 이 날짜 보기 <IconOut />
         </a>
         {canLoad && (
@@ -256,7 +256,7 @@ export function FlightDetail({ open, o, q, onClose }: { open: boolean; o: Flight
       <div className="tb-save-bar">
         <div className="tb-book-bar tb-fd-bar">
           <PriceLines o={o} q={q} />
-          <a className="tb-book-bar-go" href={flightLink(q)} target="_blank" rel="noopener noreferrer">
+          <a className="tb-book-bar-go" data-out="flight" href={flightLink(q)} target="_blank" rel="noopener noreferrer">
             트립닷컴에서 보기 <IconOut />
           </a>
         </div>

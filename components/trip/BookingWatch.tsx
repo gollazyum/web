@@ -559,7 +559,7 @@ function RebookButton({ vendor, name, q }: { vendor: string | null; name: string
   if (!key) return null;
   return (
     <div className="tb-rebook">
-      <a className="tb-cta small" href={sellerSearchUrl(key, name, q)} target="_blank" rel={linkRel(key)}>
+      <a className="tb-cta small" data-out="stay" href={sellerSearchUrl(key, name, q)} target="_blank" rel={linkRel(key)}>
         {sellerDef(key).ko}에서 다시 예약하기 <IconOut />
       </a>
       <p className="tb-note">

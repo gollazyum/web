@@ -2,6 +2,7 @@ import { kstDate } from "@/lib/booking-watch";
 import { applyPrices, CapReached, cronAuthorized, finalNotice, groupKey, patchRows, stayPricesFor, type WatchRow } from "@/lib/booking-watch-server";
 import { flushPending } from "@/lib/notify";
 import { sb, supabaseOn } from "@/lib/supabase-server";
+import { countStat } from "@/lib/site-stats";
 
 // 가격 지킴이 크론. Supabase Cron이 15분마다 부른다 (supabase/price-watch.sql).
 // 1) 지켜보기 끝(무료 취소 마감 하루 전, 한국 낮 시간)이 지났거나 마감까지 하루도 안 남은 예약은 조회 없이 끝낸다
@@ -20,6 +21,7 @@ const KEEP_DAYS = 30; // 끝난 예약은 체크아웃 30일 뒤 지운다
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return Response.json({ error: "unauthorized" }, { status: 401 });
   if (!supabaseOn()) return Response.json({ error: "not_configured" }, { status: 503 });
+  countStat("cron_run"); // 관리자 화면 '자동 확인' 신호등
   const started = Date.now();
   const nowIso = new Date(started).toISOString();
   let step = "expire";
@@ -76,6 +78,7 @@ export async function POST(req: Request) {
     if (Date.now() - started < STOP_AT_MS) out.emailed = await flushPending(Date.now());
   } catch (e) {
     console.error("[price-watch] cron", e instanceof Error ? e.message : e);
+    countStat("cron_error");
     // 어느 단계에서 멈췄는지 응답에 남긴다 (Supabase의 net._http_response 에서 볼 수 있게, 비밀값·내용은 넣지 않는다)
     return Response.json({ error: "db", step, detail: e instanceof Error ? e.message.slice(0, 40) : "", ...out }, { status: 502 });
   }

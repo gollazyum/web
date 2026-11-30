@@ -76,3 +76,46 @@ body:has(.adm) { background: #f6f7f9; }
   .adm-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm-card-v { font-size: 22px; }
 }
+
+/* 상태 신호등 */
+.adm-lights { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.adm-light { display: flex; gap: 10px; align-items: flex-start; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.adm-light p { margin: 0; }
+.adm-dot { flex: none; width: 12px; height: 12px; border-radius: 99px; margin-top: 4px; background: #9ca3af; }
+.adm-light-ok .adm-dot { background: var(--a-ok); }
+.adm-light-warn .adm-dot { background: #f59e0b; }
+.adm-light-bad .adm-dot { background: var(--a-bad); }
+.adm-light-bad { border-color: var(--a-bad); background: var(--a-bad-bg); }
+.adm-light-warn { border-color: #fcd34d; background: var(--a-warn-bg); }
+.adm-light-l { font-size: 13px; color: var(--a-sub); }
+.adm-light-l b { color: var(--a-ink); margin-left: 4px; }
+.adm-light-t { font-size: 13px; margin-top: 2px !important; overflow-wrap: anywhere; }
+
+/* 손님 흐름 · 도시 · 비용 */
+.adm-box { background: var(--a-card); border: 1px solid var(--a-line); border-radius: 14px; padding: 16px; margin-bottom: 16px; min-width: 0; }
+.adm-foot { margin: 10px 0 0; color: var(--a-sub); font-size: 12px; line-height: 1.6; }
+.adm-funnel { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.adm-funnel li { background: #f3f4f6; border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.adm-funnel p { margin: 0; }
+.adm-funnel-l { font-size: 12px; color: var(--a-sub); }
+.adm-funnel-v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.adm-funnel-p { font-size: 12px; color: var(--a-accent); font-weight: 600; }
+.adm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.adm-two .adm-box { margin-bottom: 16px; }
+.adm-cities { list-style: none; margin: 0; padding: 0; }
+.adm-cities li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--a-line); }
+.adm-cities li:last-child { border-bottom: 0; }
+.adm-rank { width: 22px; height: 22px; border-radius: 99px; background: var(--a-accent); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.adm-city { flex: 1; font-weight: 600; }
+.adm-city-n { color: var(--a-sub); font-variant-numeric: tabular-nums; }
+.adm-cost { margin: 0; }
+.adm-cost div { padding: 8px 0; border-bottom: 1px solid var(--a-line); }
+.adm-cost dt { font-size: 13px; color: var(--a-sub); }
+.adm-cost dd { margin: 2px 0 0; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.adm-cost dd small { display: block; font-size: 12px; font-weight: 400; color: var(--a-sub); }
+
+@media (max-width: 720px) {
+  .adm-lights { grid-template-columns: 1fr; }
+  .adm-funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-two { grid-template-columns: 1fr; }
+}

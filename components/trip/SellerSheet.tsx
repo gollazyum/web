@@ -254,7 +254,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
               {i === 0 && rows.length > 1 && <em className="tb-low">가장 낮아요</em>}
               <strong>{won(s.cost)}</strong>
             </div>
-            <a className="tb-book" href={s.href} target="_blank" rel={linkRel(s.key)} aria-label={`${ko}에서 보기`} onClick={() => onGo?.(`${withRo(ko)} 이동해요 · 최종 금액은 결제 화면에서 확인해 주세요`)}>
+            <a className="tb-book" data-out="stay" href={s.href} target="_blank" rel={linkRel(s.key)} aria-label={`${ko}에서 보기`} onClick={() => onGo?.(`${withRo(ko)} 이동해요 · 최종 금액은 결제 화면에서 확인해 주세요`)}>
               보기 <IconOut />
             </a>
           </div>
@@ -275,7 +275,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
   const noneBox = (
     <div className="tb-seller-none">
       <p>{capped ? "오늘은 새 가격 확인을 많이 하셨어요. 잠시 뒤에 다시 열어 주세요" : "지금 비교할 수 있는 예약처 가격이 없어요"}</p>
-      <a className="tb-cta small" href={sellerSearchUrl("agoda", hotel.name, query)} target="_blank" rel={linkRel("agoda")} onClick={() => onGo?.("아고다로 이동해요 · 최종 금액은 결제 화면에서 확인해 주세요")}>
+      <a className="tb-cta small" data-out="stay" href={sellerSearchUrl("agoda", hotel.name, query)} target="_blank" rel={linkRel("agoda")} onClick={() => onGo?.("아고다로 이동해요 · 최종 금액은 결제 화면에서 확인해 주세요")}>
         아고다에서 이 숙소 찾아보기 ↗
       </a>
       {onSimilar && (
@@ -420,7 +420,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
             {failNote}
             {best ? (
               <div className="tb-hp-go">
-                <a className="tb-hp-main" href={best.href} target="_blank" rel={linkRel(best.key)} onClick={() => onGo?.(`${withRo(bestKo)} 이동해요 · 최종 금액은 결제 화면에서 확인해 주세요`)}>
+                <a className="tb-hp-main" data-out="stay" href={best.href} target="_blank" rel={linkRel(best.key)} onClick={() => onGo?.(`${withRo(bestKo)} 이동해요 · 최종 금액은 결제 화면에서 확인해 주세요`)}>
                   {bestKo}에서 {won(best.cost)}으로 보기 <IconOut />
                 </a>
               </div>
@@ -521,6 +521,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
             </span>
             <a
               className="tb-book-bar-go"
+              data-out="stay"
               href={rows[0].href}
               target="_blank"
               rel={linkRel(rows[0].key)}

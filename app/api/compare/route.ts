@@ -1,4 +1,4 @@
-import { countStat } from "@/lib/site-stats";
+import { countStat, countTokens } from "@/lib/site-stats";
 import Anthropic from "@anthropic-ai/sdk";
 import { jsonError, rateLimited } from "@/lib/claudeChat";
 import { compareFallback, PREF_CHIPS, type Facts } from "@/lib/prefs";
@@ -137,16 +137,19 @@ export async function POST(req: Request) {
       system: SYSTEM,
       messages: [{ role: "user", content: ask }],
     });
+    countTokens(res.usage);
     const raw = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     const json = readAnswer(raw);
     const winner = winnerIndex(json?.winner, c.hotels.length);
     const reasons = Array.isArray(json?.reasons) ? json.reasons.map((r) => text(r, 120)).filter(Boolean).slice(0, 3) : [];
     if (winner < 0 || !reasons.length || reasons.some((r) => BANNED.test(r))) {
       console.error("compare fallback", "bad_answer");
+      countStat("ai_fail");
       return dataAnswer(c);
     }
     return Response.json({ winner, reasons, by: "ai" });
   } catch (e) {
+    countStat("ai_fail");
     console.error("compare fallback", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
     return dataAnswer(c);
   }
