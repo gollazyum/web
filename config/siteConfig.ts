@@ -18,7 +18,7 @@ export type BusinessInfo = {
 const finalized = process.env.NEXT_PUBLIC_BRAND_FINALIZED === "true";
 
 // 헤더 로고 옆 회색 '가칭' 표시를 켜고 끄는 한 줄 (true: 보임, false: 숨김). 환경변수 NEXT_PUBLIC_BRAND_FINALIZED=true 여도 숨겨진다
-const SHOW_TENTATIVE_LABEL = true;
+const SHOW_TENTATIVE_LABEL = false; // 2026-11-30 TripHint 글자 로고로 바꾸며 끔
 
 export const siteConfig = {
   brandName: "여행비서", // 화면에 보이는 서비스 이름 (가칭)

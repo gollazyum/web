@@ -1,10 +1,28 @@
-// 헤더·푸터 로고: 모찌 마크 + "Gollazyum" 글씨. 어두운 배경에는 tone="white"를 쓴다.
+// 헤더·푸터 로고: TripHint 글자 로고 (i 점만 선셋 앰버). 어두운 배경에는 tone="white"를 쓴다.
+// height는 로고 자리 높이다. 글자는 그 안에서 62% 높이로 가운데 놓인다.
 export function Logo({ height = 40, tone = "color" }: { height?: number; tone?: "color" | "white" }) {
   return (
-    <span className={`logo-lockup${tone === "white" ? " white" : ""}`} style={{ height, fontSize: Math.round(height * 0.62) }}>
+    <span className={`logo-lockup${tone === "white" ? " white" : ""}`} style={{ height }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/gollazyum-mark.svg" alt="" height={height} width={height} />
-      <span className="logo-word">Gollazyum</span>
+      <img
+        src={tone === "white" ? "/brand/triphint-wordmark-white.svg" : "/brand/triphint-wordmark.svg"}
+        alt="TripHint"
+        className="logo-wordmark"
+      />
     </span>
+  );
+}
+
+// 글자 로고만 (자리 여백 없이). 여행 앱 머리글·약관 머리글에 쓴다. height는 글자 로고 전체 높이(px)
+export function Wordmark({ height = 22, tone = "color" }: { height?: number; tone?: "color" | "white" }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={tone === "white" ? "/brand/triphint-wordmark-white.svg" : "/brand/triphint-wordmark.svg"}
+      alt="TripHint"
+      className="brand-wordmark"
+      height={height}
+      style={{ height, width: "auto", display: "block" }}
+    />
   );
 }
