@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flightLink, type FlightOption } from "@/lib/flights";
 import { hhmm, paxOf, paxText, won, type FlightQuery } from "@/lib/trip";
 import { cityForCode, loadAirports } from "@/lib/airports";
@@ -349,6 +349,85 @@ function FlightTop3({ list, reasons, pending, q, off }: { list: FlightOption[]; 
   );
 }
 
+// PC: '가격 흐름' 바로 아래 'AI 추천 3편' 한 묶음 (2026-11-30). 한 편당 한 줄:
+// 번호 · 항공사 · 출발→도착 시각 · 가는 편/오는 편 요약 · N명 왕복 예상 총액 · 상세 보기.
+// 꼬리표('가장 낮은 가격'·'가장 짧은 비행')는 이번 응답 전체 항공편으로 계산해 사실일 때만 붙인다.
+// 오는 편 정보가 없으면 지어내지 않고 '오는 편은 상세에서 확인'. 오는 편 조회는 원래 AI 3편에 하던 것 그대로 (추가 호출 없음)
+export function pickTags(o: FlightOption, all: FlightOption[], round: boolean): string[] {
+  const out: string[] = [];
+  const prices = all.map((x) => x.price).filter((x) => x > 0);
+  if (prices.length && o.price === Math.min(...prices)) out.push("가장 낮은 가격");
+  const mins = all.map((x) => x.minutes).filter((x) => x > 0);
+  if (o.minutes > 0 && mins.length && o.minutes === Math.min(...mins)) out.push(round ? "가는 편 가장 짧은 비행" : "가장 짧은 비행");
+  return out;
+}
+
+function FlightPickRow({ o, q, rank, all }: { o: FlightOption; q: FlightQuery; rank: number; all: FlightOption[] }) {
+  const [open, setOpen] = useState(false);
+  const ret = useReturns(q.ret ? o.token : undefined);
+  const back = ret?.status === "done" ? ret.list[0] : undefined;
+  const tags = pickTags(o, all, !!q.ret);
+  return (
+    <li className="tb-fpick">
+      <span className="tb-fpick-n" aria-hidden>{rank}</span>
+      <span className="tb-fpick-air">
+        <b>{o.airlines.join(", ")}</b>
+        {tags.length > 0 && (
+          <span className="tb-fpick-tags">
+            {tags.map((t) => (
+              <em key={t}>{t}</em>
+            ))}
+          </span>
+        )}
+      </span>
+      <span className="tb-fpick-time">
+        <b>
+          {hhmm(o.departTime)} → {hhmm(o.arriveTime)}
+        </b>
+        <small>{legDate(o.departTime)}</small>
+      </span>
+      <span className="tb-fpick-legs">
+        <small>
+          {q.ret ? "가는 편" : "편도"} {stopText(o)} · {durText(o.minutes)}
+        </small>
+        {q.ret && (
+          <small>
+            {back ? `오는 편 ${hhmm(back.departTime)} → ${hhmm(back.arriveTime)} · ${stopText(back)} · ${durText(back.minutes)}` : ret?.status === "loading" ? "오는 편 불러오는 중" : "오는 편은 상세에서 확인"}
+          </small>
+        )}
+      </span>
+      <span className="tb-fpick-price">
+        <small>
+          {paxOf(q)}명 {q.ret ? "왕복" : "편도"} 예상 총액
+        </small>
+        <b>{won(o.price)}</b>
+      </span>
+      <button type="button" className="tb-fpick-go" onClick={() => setOpen(true)} aria-haspopup="dialog">
+        상세 보기
+      </button>
+      <FlightDetail open={open} o={o} q={q} onClose={() => setOpen(false)} />
+    </li>
+  );
+}
+
+function FlightPicks({ list, all, pending, q, off, total, onAll }: { list: FlightOption[]; all: FlightOption[]; pending: boolean; q: FlightQuery; off?: boolean; total: number; onAll: () => void }) {
+  if (!pending && !list.length) return null;
+  return (
+    <section className="tb-fpicks" aria-label={off ? "확인한 낮은 가격 3편" : "AI 추천 3편"} aria-busy={pending}>
+      <div className="tb-fpicks-head">
+        <h2>{off ? "확인한 낮은 가격 3편" : "AI 추천 3편"}</h2>
+        {!off && <AiSortInfo kind="flight" />}
+      </div>
+      <ol className="tb-fpicks-list">
+        {pending ? [0, 1, 2].map((i) => <li key={i} className="tb-fpick skel" aria-hidden />) : list.map((o, i) => <FlightPickRow key={`${o.departTime}-${o.price}-${i}`} o={o} q={q} rank={i + 1} all={all} />)}
+      </ol>
+      <button type="button" className="tb-fpicks-all" onClick={onAll}>
+        전체 {total}편 보기 ↓
+      </button>
+    </section>
+  );
+}
+
 // initFilter: 홈 입력 시트에서 고른 빠른 조건 (처음 한 번만)
 export function FlightBrowser({ data, aiPending, aiOff, onAiRetry, onBack, bare, notice, initFilter }: { data: FlightData; aiPending?: boolean; aiOff?: boolean; onAiRetry?: () => void; onBack: () => void; bare?: boolean; notice?: string; initFilter?: FlightFilter }) {
   const { query: q, options, picks } = data;
@@ -362,7 +441,6 @@ export function FlightBrowser({ data, aiPending, aiOff, onAiRetry, onBack, bare,
   const aiPicks = aiPending ? [] : picks;
   // aiOff: AI가 실패해 낮은 가격순 3편만 띠에 둔다 (카드에는 AI 순위·이유를 달지 않는다)
   const bandWhy = useMemo(() => new Map(aiPicks.map((p, i) => [options[p.n - 1], { reason: p.reason, rank: i + 1 }])), [aiPicks, options]);
-  const reason = aiOff ? new Map<FlightOption, { reason: string; rank: number }>() : bandWhy;
   const top3 = aiPicks.slice(0, 3).map((p) => options[p.n - 1]).filter(Boolean);
   // 왕복이면 AI 3편(띠)의 오는 편을 결과가 오자마자 찾아 둔다. 카드는 목록 위 4편만 (eager)
   const top3Key = top3.map((o) => o.token ?? "").join(",");
@@ -381,6 +459,7 @@ export function FlightBrowser({ data, aiPending, aiOff, onAiRetry, onBack, bare,
   // 가격 흐름·'가장 낮아요' 꼬리표·필터 '…원부터'·AI 추천 카드·목록 카드가 모두 이번 검색 응답의 o.price(왕복 합산 총액, 같은 인원)를 쓴다
   const low = flightLow(options);
   const n = flightFilterCount(f);
+  const listRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="tb-results">
@@ -454,18 +533,19 @@ export function FlightBrowser({ data, aiPending, aiOff, onAiRetry, onBack, bare,
         )}
         <div className={side ? "tb-results-main" : undefined}>
           <p className="tb-results-note">
-            항공편 {shown.length}편 · <span className="tb-pc-only">{aiPending ? "AI가 조건에 맞는 편을 살펴보는 중이에요" : aiOff ? `확인한 낮은 가격 ${Math.min(3, picks.length)}편을 위에 모았어요` : `AI 추천 ${Math.min(3, picks.length)}편에 표시했어요`} · </span>
+            항공편 {shown.length}편 · <span className="tb-pc-only">{aiPending ? "AI가 조건에 맞는 편을 살펴보는 중이에요" : aiOff ? `확인한 낮은 가격 ${Math.min(3, picks.length)}편을 위에 모았어요` : `AI 추천 ${Math.min(3, picks.length)}편을 위에 모았어요`} · </span>
             {paxOf(q)}명 {q.ret ? "왕복" : "편도"} 예상 총액(최종 금액은 결제 화면에서 확인)
           </p>
           <span className="tb-pc-only">{!aiOff && <AiSortInfo kind="flight" />}</span>
           {!bare && aiOff && !aiPending && <AiOffNote onRetry={onAiRetry} />}
           {!bare && <FlightTrend insights={data.insights} low={low} pax={paxOf(q)} round={!!q.ret} />}
           {!bare && <FlightTop3 list={top3} reasons={bandWhy} pending={!!aiPending} q={q} off={aiOff} />}
-          <div className="tb-rlist pad">
-            {shown.map((o, i) => {
-              const r = reason.get(o);
-              return <FlightCard key={`${o.departTime}-${o.airlines.join()}-${o.price}-${i}`} o={o} q={q} reason={r?.reason} rank={r?.rank} tag={!r && o.price === low ? "찾은 항공편 중 가장 낮아요" : undefined} eager={i < 4} />;
-            })}
+          {!bare && <FlightPicks list={top3} all={options} pending={!!aiPending} q={q} off={aiOff} total={shown.length} onAll={() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />}
+          {/* 전체 목록: AI 추천은 위 묶음에만 두고 카드마다 'AI 추천' 띠를 다시 달지 않는다 */}
+          <div className="tb-rlist pad" ref={listRef}>
+            {shown.map((o, i) => (
+              <FlightCard key={`${o.departTime}-${o.airlines.join()}-${o.price}-${i}`} o={o} q={q} tag={o.price === low ? "찾은 항공편 중 가장 낮아요" : undefined} eager={i < 4} />
+            ))}
             {!shown.length && <p className="tb-note">조건에 맞는 항공편이 없어요. 필터를 하나 풀어 보세요.</p>}
             <p className="tb-note">
               {q.ret ? "왕복 총액이에요. 카드를 누르면 오는 편 후보와 경유·편명을 볼 수 있어요. " : ""}

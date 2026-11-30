@@ -59,3 +59,33 @@ describe("정기 갱신 계획", () => {
     expect(plan.map((c) => `${c.q}:${c.why}`)).toEqual(["오사카:user", "도쿄:home", "후쿠오카:home"]);
   });
 });
+
+import { clusterLabel, clusterPins } from "@/lib/map-pins";
+import { pickTags } from "@/components/trip/Flights";
+
+describe("Part 2: 지도 묶음 핀", () => {
+  it("말풍선이 겹치는 핀만 묶고, 고른 핀은 묶지 않는다", () => {
+    const pts = [
+      { id: "a", x: 100, y: 100, w: 50, h: 28 },
+      { id: "b", x: 120, y: 105, w: 50, h: 28 },
+      { id: "c", x: 300, y: 100, w: 50, h: 28 },
+      { id: "d", x: 110, y: 100, w: 50, h: 28, fixed: true },
+    ];
+    expect(clusterPins(pts)).toEqual([["a", "b"]]);
+  });
+  it("묶음 글자: 개수 · 최저~최고, 모두 예상일 때만 ~", () => {
+    expect(clusterLabel([{ price: 260000 }, { price: 420000, est: true }, { price: 300000 }])).toBe("3곳 · 26만~42만");
+    expect(clusterLabel([{ price: 260000, est: true }, { price: 420000, est: true }])).toBe("2곳 · ~26만~42만");
+    expect(clusterLabel([{ price: null }, { price: null }])).toBe("2곳");
+  });
+});
+
+describe("Part 2: 항공 추천 꼬리표는 전체 목록으로 계산", () => {
+  const f = (price: number, minutes: number) => ({ price, minutes, airlines: ["A"], logo: "", departTime: "2026-12-21 09:00", arriveTime: "2026-12-21 11:00", fromId: "ICN", toId: "KIX", stops: [], segments: [], layovers: [] });
+  it("가장 낮은 가격·가장 짧은 비행은 사실일 때만", () => {
+    const all = [f(300000, 120), f(280000, 150), f(320000, 110)];
+    expect(pickTags(all[1], all, true)).toEqual(["가장 낮은 가격"]);
+    expect(pickTags(all[2], all, true)).toEqual(["가는 편 가장 짧은 비행"]);
+    expect(pickTags(all[0], all, false)).toEqual([]);
+  });
+});

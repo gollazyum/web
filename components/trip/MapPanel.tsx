@@ -8,6 +8,7 @@ import { EMPTY_CHIPS, filterPins, lowestToken, MAP_BUDGETS, pinText, webglOk, ty
 import { hasFreeCancel } from "@/lib/stay-filters";
 import { nightsOf, won, type StayQuery } from "@/lib/trip";
 import { shownPrice, usePriceVersion } from "./prices";
+import { PriceTag } from "./PriceTag";
 import { checkedText } from "@/lib/checked-at";
 import { IconBack } from "./icons";
 import { nearby } from "@/lib/landmarks";
@@ -112,7 +113,7 @@ export function MapPanel({ query, options, onOpen, onList, panel, modal, initial
   const pins = useMemo(
     // 핀 금액 = 목록 카드·오른쪽 상세와 같은 값(shownPrice: 허용 예약처 1위 N박 총액). 아직 확인 전이면 '예상'을 붙여 회색으로
     // 예약처 확인 전 금액은 '예상' 글자 없이 물결(~)만 붙인 회색 숫자 (오른쪽 아래 범례로 설명)
-    () => shown.map((x) => ({ token: x.token, lat: x.gps![0], lng: x.gps![1], label: x.price !== null && !x.verified ? `~${pinText(x.price)}` : pinText(x.price), est: x.price !== null && !x.verified, low: x.token === low, on: x.token === sel || x.token === hover, name: x.h.name, dim: dimOn && !inPick(x.gps!) })),
+    () => shown.map((x) => ({ token: x.token, lat: x.gps![0], lng: x.gps![1], label: x.price !== null && !x.verified ? `~${pinText(x.price)}` : pinText(x.price), est: x.price !== null && !x.verified, price: x.price, low: x.token === low, on: x.token === sel || x.token === hover, name: x.h.name, dim: dimOn && !inPick(x.gps!) })),
     [shown.map((x) => `${x.token}:${x.price}:${x.verified}`).join(), low, sel, hover, dimOn, vibePick, city?.id], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // 동네별 가격 수준: 이번 검색에서 예약처로 확인한 총액만 (예상 금액은 넣지 않는다). 구역 안 2곳 이상일 때만 평균
@@ -180,10 +181,8 @@ export function MapPanel({ query, options, onOpen, onList, panel, modal, initial
         <span className="tb-map-card-price">
           {pick.price !== null ? (
             <>
-              <b className={pick.token === low && pick.verified ? "low" : pick.verified ? undefined : "est"}>
-                {pick.verified ? "" : "~"}
-                {won(pick.price)}
-              </b>
+              <PriceTag est={!pick.verified} />
+              <b className={pick.token === low && pick.verified ? "low" : undefined}>{won(pick.price)}</b>
               <small>
                 {" "}
                 · {nights}박 {pick.verified ? "총액" : "예약처 확인 전"}
@@ -270,10 +269,8 @@ export function MapPanel({ query, options, onOpen, onList, panel, modal, initial
                     <p className="tb-mini-price">
                       {pick.price !== null ? (
                         <>
-                          <b className={pick.verified ? "ok" : "est"}>
-                            {pick.verified ? "" : "~"}
-                            {won(pick.price)}
-                          </b>
+                          <PriceTag est={!pick.verified} />
+                          <b>{won(pick.price)}</b>
                           <small> · {nights}박 {pick.verified ? "예약처에서 확인한 낮은 총액" : "예약처 확인 전 금액"}</small>
                         </>
                       ) : (
