@@ -9,6 +9,20 @@ import type { PublicWatch } from "@/lib/booking-watch-server";
 import { IconOut } from "./icons";
 import { BookingRegister, removeLocalBooking, useLocalBookings } from "./BookingRegister";
 import { NoticeInbox } from "./NoticeInbox";
+import { SavingsCard } from "./SavingsCard";
+import { FROM_REF_KEY, JOINED_KEY, validRef } from "@/lib/referral";
+
+// 초대 링크로 들어온 브라우저가 처음 가격 지킴이를 등록하면 한 번만 알린다 (초대한 사람의 '등록' 수)
+export function reportJoin() {
+  try {
+    const from = localStorage.getItem(FROM_REF_KEY);
+    if (!validRef(from) || localStorage.getItem(JOINED_KEY)) return;
+    localStorage.setItem(JOINED_KEY, "1");
+    void fetch("/api/ref", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: from, kind: "join" }) }).catch(() => {});
+  } catch {
+    // 저장소를 못 쓰면 세지 않는다
+  }
+}
 import type { SavedLike } from "./saved-price";
 
 // 가격 지킴이 (예약한 숙소 가격 지켜보기) 화면.
@@ -94,6 +108,7 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
     setBusy(false);
     if (!r.ok) return setMsg({ ok: false, text: r.message });
     setMsg({ ok: true, text: "가격 지킴이에 등록했어요. 가격이 내리면 내 여행 탭 맨 위에 알려 드려요" });
+    reportJoin();
     endRegister(); // changed()도 부른다
   }
 
@@ -485,6 +500,7 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
                         {w.latestFreeCancel ? "무료 취소 요금으로 확인했어요." : "무료 취소 여부는 결제 화면에서 확인해 주세요."} 세금·객실 종류·조식 조건이 처음 예약과 같은지 꼭 확인해 주세요.
                       </p>
                       <RebookSteps />
+                      <SavingsCard amount={diff!} place={w.place} nights={Math.round((Date.parse(w.checkOut) - Date.parse(w.checkIn)) / 86_400_000)} />
                       {vendorKey && (
                         <a className="tb-cta small" href={sellerSearchUrl(vendorKey, w.name, q)} target="_blank" rel={linkRel(vendorKey)}>
                           {sellerDef(vendorKey).ko}에서 새 가격 보기 <IconOut />
