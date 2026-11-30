@@ -123,8 +123,11 @@ type Form = {
   vendor: string;
   fcu: string;
   refundable: boolean;
+  room: string; // 예약한 객실 이름 (같은 방 가격을 견줄 때만 쓴다)
+  breakfast: "" | "yes" | "no"; // 조식 포함 여부 ("" = 모름)
+  rooms: number;
 };
-const blank = (): Form => ({ name: "", place: "", checkIn: "", checkOut: "", adults: 2, price: "", vendor: "agoda", fcu: "", refundable: true });
+const blank = (): Form => ({ name: "", place: "", checkIn: "", checkOut: "", adults: 2, price: "", vendor: "agoda", fcu: "", refundable: true, room: "", breakfast: "", rooms: 1 });
 
 const cityKo = cityLabel; // 도시 슬러그 → 한글 이름 (lib/city-key.ts)
 
@@ -191,6 +194,9 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
       vendor: b.vendor && HOTEL_SELLER_ALLOWLIST.some((s) => s.key === b.vendor) ? b.vendor : b.vendor ? "" : x.vendor,
       fcu: b.freeCancelUntil ?? "",
       refundable: b.refundable !== false,
+      room: b.roomName ?? x.room,
+      breakfast: b.breakfast === true ? "yes" : b.breakfast === false ? "no" : x.breakfast,
+      rooms: b.rooms ?? x.rooms,
     }));
     setPick(null);
   }
@@ -221,7 +227,8 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
     let why = "";
     if (!m) why = "검색 기록에서 같은 숙소를 찾지 못해 가격 추적 없이 저장했어요";
     else if (!f.refundable) why = "무료 취소가 안 되는 예약이라 가격 추적 없이 저장했어요";
-    else if (tooLate(f.checkIn, until, Date.now())) why = "무료 취소 마감이 가까워 가격 추적 없이 저장했어요";
+    else if (f.rooms > 1) why = "객실 2개 이상 예약은 같은 조건 가격을 받을 수 없어 가격 추적 없이 저장했어요";
+    else if (tooLate(f.checkIn, until, Date.now())) why = "곧 무료취소 마감이라 가격 추적 없이 저장했어요. 예약 사이트에서 직접 한 번만 확인해 보세요";
     else if (active >= DEVICE_MAX) why = `가격 지킴이는 ${DEVICE_MAX}개까지라 가격 추적 없이 저장했어요`;
 
     // 2) 지켜볼 수 있으면 서버 가격 지킴이에 등록
@@ -239,12 +246,18 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
             bookedPrice: n,
             bookedVendor: f.vendor || null,
             freeCancelUntil: f.fcu || null,
+            roomName: f.room.trim() || null,
+            breakfast: f.breakfast === "" ? null : f.breakfast === "yes",
+            rooms: f.rooms,
           })
         : ({ ok: false, message: "이 브라우저에서는 가격 지킴이를 쓸 수 없어요" } as const);
       if (r.ok) {
         setBusy(false);
         setDone(true);
-        setMsg({ ok: true, text: `${m.name} 예약을 등록했어요. 무료 취소 기한 전까지 가격을 지켜보고, 내려가면 내 여행 맨 위에 알려 드려요` });
+        setMsg({
+          ok: true,
+          text: `${m.name} 예약을 등록했어요. 무료 취소 마감 하루 전까지 가격을 지켜보고, 내려가면 내 여행 맨 위에 알려 드려요${f.room.trim() && f.breakfast ? "" : ". 객실 이름과 조식 여부를 적으면 같은 방 가격까지 견줘 드려요"}`,
+        });
         watchesChanged();
         return;
       }
@@ -360,6 +373,18 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
                 </select>
               </label>
               <label>
+                <span>객실 수</span>
+                <select value={f.rooms} onChange={(e) => set("rooms", Number(e.target.value))}>
+                  {[1, 2, 3, 4].map((x) => (
+                    <option key={x} value={x}>
+                      {x}개
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="tb-breg-row">
+              <label>
                 <span>예약처</span>
                 <select value={f.vendor} onChange={(e) => set("vendor", e.target.value)}>
                   {HOTEL_SELLER_ALLOWLIST.map((s) => (
@@ -371,6 +396,18 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
                 </select>
               </label>
             </div>
+            <label>
+              <span>객실 이름 (예약 확인서 그대로, 모르면 비워 두세요)</span>
+              <input value={f.room} onChange={(e) => set("room", e.target.value)} placeholder="예: 스탠다드 더블룸, 금연" maxLength={80} autoComplete="off" />
+            </label>
+            <label>
+              <span>조식</span>
+              <select value={f.breakfast} onChange={(e) => set("breakfast", e.target.value as Form["breakfast"])}>
+                <option value="">모르겠어요</option>
+                <option value="yes">조식 포함</option>
+                <option value="no">조식 없음</option>
+              </select>
+            </label>
             <label>
               <span>예약한 총액 (세금 포함, 원)</span>
               <input inputMode="numeric" value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="예: 320000" className="tb-num" />

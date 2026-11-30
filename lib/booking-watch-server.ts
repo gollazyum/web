@@ -1,6 +1,6 @@
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
-import { alertMinWon, bestForRefundable, nextCheckAt, shouldAlert } from "./booking-watch";
+import { alertMinWon, bestForRefundable, bestOther, hotelDropPct, kstDate, nextCheckAt, otherDropPct, sameCondition, shouldAlert, shouldHotelAlert } from "./booking-watch";
 import { shapePrices } from "./hotel-prices";
 import { sellerRows, type HotelPrices } from "./hotels";
 import { verifiedRow } from "./price-history-rows";
@@ -35,10 +35,29 @@ export type WatchRow = {
   next_check_at: string;
   status: "active" | "expired" | "stopped";
   created_at: string;
+  extra?: WatchExtra | null; // supabase/price-watch-v2.sql 로 더한 칸. 실행 전이면 없다
+};
+
+// 같은 방 견주기·호텔 최저가 안내에 쓰는 값 (한 칸에 묶어 둔다)
+type Low = { base: number | null; latest: number | null; vendor: string | null; alerted: number | null; alertedAt: string | null };
+export type WatchExtra = {
+  roomName?: string | null;
+  breakfast?: boolean | null;
+  same?: { price: number; vendor: string; room: string; taxIncluded: boolean } | null; // 마지막 확인에서 찾은 같은 조건 최저 요금 (없으면 null)
+  hotel?: Low; // 무료 취소로 확인된 호텔 최저가
+  other?: Low; // 무료 취소가 확인되지 않은 요금의 최저가
 };
 
 // 화면에 보내는 모양 (기기 번호는 빼고)
+const lowOut = (l: Low | undefined, pct: number) =>
+  l && l.latest !== null && l.base !== null
+    ? { now: l.latest, base: l.base, vendor: l.vendor, alerted: l.alerted !== null && l.latest <= l.alerted, alertedAt: l.alertedAt, dropPct: Math.max(0, Math.round(((l.base - l.latest) / l.base) * 100)), pct }
+    : null;
+
+// 화면에 보내는 모양 (기기 번호는 빼고).
+// latest = 예약과 견줄 수 있는 값(같은 방·같은 조건 요금)만. 호텔 최저가는 다른 방일 수 있어 hotelLow·otherLow로 따로 보낸다
 export function publicRow(r: WatchRow) {
+  const x = r.extra ?? {};
   return {
     id: r.id,
     token: r.property_token,
@@ -51,10 +70,16 @@ export function publicRow(r: WatchRow) {
     bookedVendor: r.booked_vendor,
     freeCancelUntil: r.free_cancel_until,
     watchUntil: r.watch_until,
-    latest: r.latest_lowest_price,
-    latestVendor: r.latest_lowest_vendor,
-    latestFreeCancel: r.latest_free_cancel,
-    alerted: r.last_alerted_price !== null,
+    latest: x.same?.price ?? null,
+    latestVendor: x.same?.vendor ?? null,
+    latestFreeCancel: x.same ? true : null,
+    sameRoom: x.same?.room ?? null,
+    sameTaxIncluded: x.same?.taxIncluded ?? null,
+    roomName: x.roomName ?? null,
+    breakfast: x.breakfast ?? null,
+    hotelLow: lowOut(x.hotel, hotelDropPct()),
+    otherLow: lowOut(x.other, otherDropPct()),
+    alerted: r.last_alerted_price !== null && !!x.same,
     alertedAt: r.alerted_at,
     checkedAt: r.last_checked_at,
     status: r.status,
@@ -77,7 +102,19 @@ export const byDevice = (device: string, extra = "") => sb<WatchRow[]>(`watched_
 export const byId = async (id: string, device: string) =>
   (await sb<WatchRow[]>(`watched_bookings?id=eq.${enc(id)}&device_token=eq.${enc(device)}&limit=1`))[0] ?? null;
 export const patchRows = (ids: string[], body: Partial<WatchRow>) =>
-  sb(`watched_bookings?id=in.(${ids.map(enc).join(",")})`, { method: "PATCH", body, prefer: "return=minimal" });
+  withoutExtraIfMissing(body, (b) => sb(`watched_bookings?id=in.(${ids.map(enc).join(",")})`, { method: "PATCH", body: b, prefer: "return=minimal" }));
+
+// extra 칸(supabase/price-watch-v2.sql)을 아직 만들지 않았으면 그 칸만 빼고 다시 쓴다 → SQL 실행 전에도 지금처럼 돈다
+export async function withoutExtraIfMissing<T>(body: Partial<WatchRow>, run: (b: Partial<WatchRow>) => Promise<T>): Promise<T> {
+  try {
+    return await run(body);
+  } catch (e) {
+    if (!("extra" in body) || !(e instanceof Error) || !/db 400/.test(e.message)) throw e;
+    const { extra: _x, ...rest } = body;
+    void _x;
+    return run(rest);
+  }
+}
 
 type StayKey = Pick<WatchRow, "property_token" | "hotel_name" | "check_in" | "check_out" | "adults">;
 
@@ -106,22 +143,35 @@ export async function stayPricesFor(s: StayKey, timeoutMs: number): Promise<Hote
   return data;
 }
 
-// 받은 가격을 같은 조건의 예약 행들에 반영한다 (알림 기준은 행마다)
+// 받은 가격을 같은 조건의 예약 행들에 반영한다 (알림 기준은 행마다).
+// 알림 3가지: ① 같은 방·같은 조건이 예약가보다 기준 금액 이상 ② 무료 취소 호텔 최저가가 처음 본 값보다 3% ③ 그 밖의 요금 최저가가 10%
 export async function applyPrices(rows: WatchRow[], prices: HotelPrices, now: number): Promise<WatchRow[]> {
   const s = rows[0];
   const nights = Math.round((Date.parse(s.check_out) - Date.parse(s.check_in)) / 86_400_000);
   const list = sellerRows(prices.sources, nights, s.hotel_name, { q: s.place ?? s.hotel_name, checkIn: s.check_in, checkOut: s.check_out, adults: s.adults });
-  const best = bestForRefundable(list);
+  const taxExclusive = prices.taxExclusive === true;
+  const minWon = alertMinWon();
+  const nowIso = new Date(now).toISOString();
   const out: WatchRow[] = [];
   for (const r of rows) {
-    const alert = shouldAlert(r.booked_price, best?.price ?? null, r.last_alerted_price, alertMinWon());
+    const deadline = r.free_cancel_until ? kstDate(Date.parse(r.free_cancel_until)) : null;
+    const x: WatchExtra = { ...(r.extra ?? {}) };
+    const same = sameCondition(prices.rates ?? [], { adults: r.adults, roomName: x.roomName ?? null, breakfast: x.breakfast ?? null, deadline, taxExclusive });
+    x.same = same ? { price: same.total, vendor: same.vendor, room: same.room, taxIncluded: same.taxIncluded } : null;
+    const sameAlert = !!same && shouldAlert(r.booked_price, same.total, r.last_alerted_price, minWon);
+    // 미국·캐나다처럼 기본 가격이 세금 전인 곳은 호텔 최저가 안내를 하지 않는다 (세금 포함 여부를 알 수 없다)
+    const hotel = taxExclusive ? null : bestForRefundable(list, deadline);
+    const other = taxExclusive ? null : bestOther(list);
+    x.hotel = step(x.hotel, hotel, (base, latest, last) => shouldHotelAlert(base, latest, last, hotelDropPct(), minWon), nowIso);
+    x.other = step(x.other, other, (base, latest, last) => shouldHotelAlert(base, latest, last, otherDropPct(), minWon), nowIso);
     const body: Partial<WatchRow> = {
-      latest_lowest_price: best?.price ?? null,
-      latest_lowest_vendor: best?.vendor ?? null,
-      latest_free_cancel: best?.freeCancel ?? null,
-      last_checked_at: new Date(now).toISOString(),
-      next_check_at: new Date(nextCheckAt(r.check_in, now)).toISOString(),
-      ...(alert && best ? { last_alerted_price: best.price, alerted_at: new Date(now).toISOString() } : {}),
+      latest_lowest_price: hotel?.price ?? null,
+      latest_lowest_vendor: hotel?.vendor ?? null,
+      latest_free_cancel: hotel ? true : null,
+      last_checked_at: nowIso,
+      next_check_at: new Date(nextCheckAt(Date.parse(r.watch_until), now)).toISOString(),
+      ...(sameAlert && same ? { last_alerted_price: same.total, alerted_at: nowIso } : {}),
+      extra: x,
     };
     await patchRows([r.id], body);
     out.push({ ...r, ...body });
@@ -129,4 +179,18 @@ export async function applyPrices(rows: WatchRow[], prices: HotelPrices, now: nu
   const hist = verifiedRow(s.property_token, s.hotel_name, prices.sources, { checkIn: s.check_in, checkOut: s.check_out, adults: s.adults, childAges: [] }, now);
   if (hist) await recordPrices([hist]);
   return out;
+}
+
+// 호텔 최저가 한 칸 갱신: 처음 본 값이 기준가. 기준 비율만큼 내려가면 그 가격을 '안내한 가격'으로 남긴다 (다음 안내는 그보다 더 내려가야)
+function step(prev: Low | undefined, got: { price: number; vendor: string } | null, alert: (base: number | null, latest: number | null, last: number | null) => boolean, nowIso: string): Low {
+  const base = prev?.base ?? got?.price ?? null;
+  const latest = got?.price ?? null;
+  const hit = alert(base, latest, prev?.alerted ?? null);
+  return {
+    base,
+    latest,
+    vendor: got?.vendor ?? null,
+    alerted: hit ? latest : (prev?.alerted ?? null),
+    alertedAt: hit ? nowIso : (prev?.alertedAt ?? null),
+  };
 }

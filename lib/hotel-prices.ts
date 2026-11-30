@@ -1,15 +1,17 @@
 import type { HotelInfo, HotelPrices, HotelSource, ReviewTopic } from "./hotels";
 import { amenityKo, kindKo } from "./hotelText";
 import { allowedSellers } from "./hotel-sellers";
+import { cancelDate, shapeRates, taxExclusiveAddress } from "./hotel-rates";
 
 // 숙소 한 곳의 예약처별 가격 응답을 화면용으로 줄인다 (app/api/hotels 와 가격 지킴이 크론이 같이 쓴다)
 export const MAX_SOURCES = 12;
 
 type Rate = { extracted_lowest?: number };
-export type SerpPrice = { source?: string; logo?: string; link?: string; official?: boolean; rate_per_night?: Rate; total_rate?: Rate; free_cancellation?: boolean };
+export type SerpPrice = { source?: string; logo?: string; link?: string; official?: boolean; rate_per_night?: Rate; total_rate?: Rate; free_cancellation?: boolean; free_cancellation_until_date?: string };
 
-export function toSource(p: SerpPrice): HotelSource | null {
+export function toSource(p: SerpPrice, checkIn?: string): HotelSource | null {
   if (!p.source) return null;
+  const fcDate = p.free_cancellation === true && checkIn ? cancelDate(p.free_cancellation_until_date, checkIn) : null;
   return {
     name: p.source,
     logo: p.logo ?? "",
@@ -18,13 +20,14 @@ export function toSource(p: SerpPrice): HotelSource | null {
     link: p.link ?? "",
     official: !!p.official,
     ...(p.free_cancellation === true ? { freeCancel: true } : {}),
+    ...(fcDate ? { freeCancelDate: fcDate } : {}),
   };
 }
 
 // 한국 사용자용 허용 목록(lib/hotel-sellers.ts) 안의 판매처만 남기고 이름을 표준 이름으로 맞춘다.
 // 같은 사이트가 두 번 오면 싼 쪽만 남기고, 싼 순서로 줄 세운다
-export function cleanSources(list: SerpPrice[]): HotelSource[] {
-  const priced = list.map(toSource).filter((s): s is HotelSource => !!s && s.perNight !== null);
+export function cleanSources(list: SerpPrice[], checkIn?: string): HotelSource[] {
+  const priced = list.map((p) => toSource(p, checkIn)).filter((s): s is HotelSource => !!s && s.perNight !== null);
   return allowedSellers(priced)
     .sort((a, b) => (a.perNight ?? 0) - (b.perNight ?? 0))
     .slice(0, MAX_SOURCES);
@@ -84,5 +87,15 @@ function shapeInfo(raw: Record<string, unknown>): HotelInfo | null {
 export function shapePrices(raw: Record<string, unknown>): HotelPrices {
   const featured = (raw.featured_prices as SerpPrice[] | undefined) ?? [];
   const prices = (raw.prices as SerpPrice[] | undefined) ?? [];
-  return { sources: cleanSources([...featured, ...prices]), topics: shapeTopics(raw.reviews_breakdown), info: shapeInfo(raw), checkedAt: Date.now() };
+  // 응답에 같이 오는 검색 조건의 체크인 날짜 (취소 마감 날짜의 연도를 채울 때만 쓴다)
+  const checkIn = String((raw.search_parameters as { check_in_date?: unknown } | undefined)?.check_in_date ?? "");
+  const rates = shapeRates(raw.featured_prices, checkIn);
+  return {
+    sources: cleanSources([...featured, ...prices], checkIn),
+    topics: shapeTopics(raw.reviews_breakdown),
+    info: shapeInfo(raw),
+    checkedAt: Date.now(),
+    ...(rates.length ? { rates } : {}),
+    ...(taxExclusiveAddress(raw.address) ? { taxExclusive: true } : {}),
+  };
 }

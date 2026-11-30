@@ -11,7 +11,8 @@ import { BookingRegister, removeLocalBooking, useLocalBookings } from "./Booking
 import type { SavedLike } from "./saved-price";
 
 // 가격 지킴이 (예약한 숙소 가격 지켜보기) 화면.
-// 로그인 없이 이 기기에서 만든 임의 번호로 등록한 예약을 찾는다. 가격 확인은 서버가 하루 한 번(체크인이 멀면 3.5일에 한 번) 한다
+// 로그인 없이 이 기기에서 만든 임의 번호로 등록한 예약을 찾는다. 가격 확인은 서버가 한국 낮 시간에 한다
+// (마감까지 14일 넘게 남으면 3일에 한 번, 3~14일 하루 한 번, 3일 안 하루 2번. 마감 하루 전에 끝낸다)
 
 const DEVICE_KEY = "tb-device-v1";
 const subs = new Set<() => void>();
@@ -54,6 +55,8 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
   const [vendor, setVendor] = useState<string>(rows[0]?.key ?? "");
   const [fcu, setFcu] = useState("");
   const [refundable, setRefundable] = useState(false);
+  const [room, setRoom] = useState("");
+  const [breakfast, setBreakfast] = useState<"" | "yes" | "no">("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   // 객실 2개 이상·아이 포함 검색은 같은 조건의 가격을 정확히 받기 어려워 아직 받지 않는다
@@ -82,6 +85,9 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
       bookedPrice: n,
       bookedVendor: vendor || null,
       freeCancelUntil: fcu || null,
+      roomName: room.trim() || null,
+      breakfast: breakfast === "" ? null : breakfast === "yes",
+      rooms: 1,
     });
     setBusy(false);
     if (!r.ok) return setMsg({ ok: false, text: r.message });
@@ -126,11 +132,23 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
         <span>무료 취소 마감 (한국 시간, 모르면 비워 두세요)</span>
         <input type="datetime-local" value={fcu} onChange={(e) => setFcu(e.target.value)} max={`${query.checkIn}T23:59`} />
       </label>
+      <label>
+        <span>객실 이름 (예약 확인서 그대로, 모르면 비워 두세요)</span>
+        <input value={room} onChange={(e) => setRoom(e.target.value)} placeholder="예: 스탠다드 더블룸, 금연" maxLength={80} autoComplete="off" />
+      </label>
+      <label>
+        <span>조식</span>
+        <select value={breakfast} onChange={(e) => setBreakfast(e.target.value as "" | "yes" | "no")}>
+          <option value="">모르겠어요</option>
+          <option value="yes">조식 포함</option>
+          <option value="no">조식 없음</option>
+        </select>
+      </label>
       <label className="tb-bw-check">
         <input type="checkbox" checked={refundable} onChange={(e) => setRefundable(e.target.checked)} />
         <span>무료 취소가 되는 예약이에요</span>
       </label>
-      {late ? <p className="tb-bw-msg bad">{LATE_MESSAGE}</p> : <p className="tb-note">마감 6시간 전({kstText(new Date(until).toISOString())})까지 지켜봐요. 마감을 비워 두면 체크인 전날 18시까지예요.</p>}
+      {late ? <p className="tb-bw-msg bad">{LATE_MESSAGE}</p> : <p className="tb-note">무료 취소 마감 하루 전 낮({kstText(new Date(until).toISOString())})까지 지켜봐요. 마감을 비워 두면 체크인 전날 18시를 마감으로 봐요.</p>}
       {msg && <p className={`tb-bw-msg${msg.ok ? "" : " bad"}`}>{msg.text}</p>}
       {!msg?.ok && (
         <button type="submit" className="tb-cta small" disabled={busy || late}>
@@ -182,7 +200,7 @@ export function AfterBookingCard({ w }: { w: PublicWatch }) {
       </dl>
       <p className="tb-note">
         {w.status === "active"
-          ? `예약한 가격보다 ${min} 이상 내려가면 여기에서 알려 드려요. 알린 뒤에는 그 가격보다 ${min} 이상 더 내려가면 다시 알려 드려요. 가격은 정해진 때마다 확인해서 지금 가격과 조금 다를 수 있어요.`
+          ? `같은 방·같은 조건이 예약한 가격보다 ${min} 이상 싸지면 금액까지 알려 드려요. 같은 방을 확인할 수 없을 때는 이 호텔의 무료 취소 최저가가 처음 확인한 가격보다 ${w.hotelLow?.pct ?? 3}% 넘게, 그 밖의 요금 최저가가 ${w.otherLow?.pct ?? 10}% 넘게 내려가면 직접 확인해 보시라고 알려 드려요. 가격은 정해진 때마다 확인해서 지금 가격과 조금 다를 수 있어요.`
           : "지켜보기가 끝난 예약이에요. 더는 가격을 확인하지 않아요."}
       </p>
     </div>
@@ -213,6 +231,8 @@ export function useWatches(): [PublicWatch[] | null, (fn: (l: PublicWatch[] | nu
 
 // 내려간 예약: 지켜보는 중이고, 알림 기준 금액(기본 5,000원) 이상 내려가 알린 예약
 export const droppedOf = (list: PublicWatch[]) => list.filter((w) => w.status === "active" && w.alerted && w.latest !== null && w.latest < w.bookedPrice);
+// 직접 확인 안내: 같은 방은 확인하지 못했지만 호텔 최저가(무료 취소 3% / 그 밖의 요금 10%)가 내려간 예약
+export const noticeOf = (list: PublicWatch[]) => list.filter((w) => w.status === "active" && !droppedOf([w]).length && (w.hotelLow?.alerted || w.otherLow?.alerted));
 
 // ---------- 홈: 내 가격 지킴이 요약 배너 ----------
 export function WatchBanner({ onOpen }: { onOpen: () => void }) {
@@ -349,6 +369,7 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
   const all = list ?? [];
   const active = all.filter((w) => w.status === "active");
   const drops = droppedOf(active);
+  const notices = noticeOf(active);
   if (!all.length)
     return (
       <section className="tb-watch tb-bw" aria-label="예약한 숙소 가격 지킴이">
@@ -383,15 +404,15 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
   return (
     <section className={`tb-watch tb-bw${drops.length ? " down" : ""}`} aria-label="예약한 숙소 가격 지킴이">
       <div className="tb-watch-head">
-        <strong>{drops.length ? `예약한 뒤 가격이 내렸어요 ${drops.length}곳` : "예약한 숙소 가격 지킴이"}</strong>
-        <small>
-          무료 취소 마감 6시간 전까지 지켜봐요 · 최대 {DEVICE_MAX}개
-        </small>
+        <strong>{drops.length ? `예약한 뒤 가격이 내렸어요 ${drops.length}곳` : notices.length ? `가격이 움직였어요 ${notices.length}곳 · 직접 확인해 보세요` : "예약한 숙소 가격 지킴이"}</strong>
+        <small>무료 취소 마감 하루 전까지 지켜봐요 · 최대 {DEVICE_MAX}개</small>
       </div>
       <ul className="tb-bw-list">
         {all.map((w) => {
           const diff = w.latest !== null ? w.bookedPrice - w.latest : null;
           const down = w.status === "active" && w.alerted && diff !== null && diff > 0;
+          const hotelNote = !down && w.status === "active" && w.hotelLow?.alerted ? w.hotelLow : null;
+          const otherNote = !down && !hotelNote && w.status === "active" && w.otherLow?.alerted ? w.otherLow : null;
           const q = { checkIn: w.checkIn, checkOut: w.checkOut, adults: w.adults };
           const vendorKey = (w.latestVendor && HOTEL_SELLER_ALLOWLIST.some((s) => s.key === w.latestVendor) ? w.latestVendor : null) as HotelSellerKey | null;
           return (
@@ -409,6 +430,10 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
                       <b>{won(w.latest!)}</b>
                       <em>{won(diff!)}↓</em>
                     </>
+                  ) : hotelNote || otherNote ? (
+                    <small className="tb-bw-move">
+                      {hotelNote ? "무료취소 최저가" : "다른 요금"} {(hotelNote ?? otherNote)!.dropPct}%↓ · 직접 확인
+                    </small>
                   ) : w.status !== "active" ? (
                     <small>지켜보기 끝</small>
                   ) : w.checkedAt ? (
@@ -430,8 +455,21 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
                       </dd>
                     </div>
                     <div>
-                      <dt>지금 가장 낮은 총액</dt>
-                      <dd>{w.latest !== null ? `${won(w.latest)}${w.latestVendor ? ` · ${vendorKo(w.latestVendor)}` : ""} (예상)` : "아직 확인 전"}</dd>
+                      <dt>같은 방·같은 조건</dt>
+                      <dd>
+                        {w.latest !== null
+                          ? `${won(w.latest)}${w.latestVendor ? ` · ${vendorKo(w.latestVendor)}` : ""}${w.sameTaxIncluded ? "" : " (세금 포함으로 추정, 결제 화면에서 확인)"}`
+                          : !w.roomName || w.breakfast === null
+                            ? "확인 필요 (객실 이름·조식을 적으면 견줘 드려요)"
+                            : w.checkedAt
+                              ? "확인 필요 (같은 방 요금을 찾지 못했어요)"
+                              : "아직 확인 전"}
+                        {w.sameRoom && <small className="tb-bw-room">{w.sameRoom}</small>}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>무료취소 최저가</dt>
+                      <dd>{w.hotelLow ? `${won(w.hotelLow.now)}${w.hotelLow.vendor ? ` · ${vendorKo(w.hotelLow.vendor)}` : ""} (처음 ${won(w.hotelLow.base)})` : w.checkedAt ? "확인 필요" : "아직 확인 전"}</dd>
                     </div>
                     <div>
                       <dt>지켜보기 끝</dt>
@@ -443,17 +481,22 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
                       <p className="tb-bw-warn">
                         {w.latestFreeCancel ? "무료 취소 요금으로 확인했어요." : "무료 취소 여부는 결제 화면에서 확인해 주세요."} 세금·객실 종류·조식 조건이 처음 예약과 같은지 꼭 확인해 주세요.
                       </p>
-                      <ol className="tb-bw-steps">
-                        <li>새 가격으로 먼저 예약해요</li>
-                        <li>새 예약 확정 메일을 받았는지 확인해요</li>
-                        <li>처음 예약을 직접 취소해요 (무료 취소 마감 전에)</li>
-                      </ol>
-                      <p className="tb-note">대신 예약하거나 취소해 드리지 않아요. 순서를 지키면 방이 없어지는 일을 막을 수 있어요.</p>
+                      <RebookSteps />
                       {vendorKey && (
                         <a className="tb-cta small" href={sellerSearchUrl(vendorKey, w.name, q)} target="_blank" rel={linkRel(vendorKey)}>
                           {sellerDef(vendorKey).ko}에서 새 가격 보기 <IconOut />
                         </a>
                       )}
+                    </>
+                  )}
+                  {(hotelNote || otherNote) && (
+                    <>
+                      <p className="tb-bw-warn">
+                        {hotelNote
+                          ? `이 호텔의 무료 취소 요금 최저가가 처음 확인한 ${won(hotelNote.base)}보다 ${hotelNote.dropPct}% 내려갔어요. 다른 객실일 수 있어서, 내가 예약한 방도 내려갔는지 예약 사이트에서 직접 확인해 보세요.`
+                          : `무료 취소가 확인되지 않은 요금의 최저가가 처음 확인한 ${won(otherNote!.base)}보다 ${otherNote!.dropPct}% 내려갔어요. 환불이 안 되는 요금일 수 있어서, 갈아타면 무료 취소가 사라질 수 있어요. 다른 객실일 수도 있으니 조건을 꼭 확인해 주세요.`}
+                      </p>
+                      <RebookSteps />
                     </>
                   )}
                   {note[w.id] && <p className="tb-bw-msg">{note[w.id]}</p>}
@@ -477,5 +520,19 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
       {addBtn}
       {modal}
     </section>
+  );
+}
+
+// 갈아타는 순서 (하락 알림·직접 확인 안내에 같이 쓴다)
+function RebookSteps() {
+  return (
+    <>
+      <ol className="tb-bw-steps">
+        <li>새 예약을 먼저 잡아요</li>
+        <li>확정된 내용(바우처·객실·취소 조건)을 확인해요</li>
+        <li>기존 예약을 직접 취소해요 (무료 취소 마감 전에)</li>
+      </ol>
+      <p className="tb-note">대신 예약하거나 취소해 드리지 않아요. 순서를 지키면 방이 없어지는 일을 막을 수 있어요.</p>
+    </>
   );
 }

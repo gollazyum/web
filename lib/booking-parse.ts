@@ -45,8 +45,11 @@ export const PARSE_SCHEMA = {
     vendor: { type: ["string", "null"], description: "예약한 사이트 (예: 아고다, 트립닷컴, 부킹닷컴, 호텔스닷컴, 익스피디아, 공식 홈페이지)" },
     free_cancel_until: { type: ["string", "null"], description: "무료 취소 마감 시각. 숙소 현지 시간이 아니라 문서에 적힌 대로 YYYY-MM-DDTHH:MM. 무료 취소 불가면 null" },
     refundable: { type: ["boolean", "null"], description: "무료 취소(환불) 가능 예약이면 true, 환불 불가면 false, 모르면 null" },
+    room_name: { type: ["string", "null"], description: "객실 이름 (문서에 적힌 그대로, 예: 스탠다드 더블룸 금연). 없으면 null" },
+    breakfast_included: { type: ["boolean", "null"], description: "조식 포함이면 true, 조식 불포함·객실만이면 false, 적혀 있지 않으면 null" },
+    rooms: { type: ["integer", "null"], description: "예약한 객실 수. 적혀 있지 않으면 null" },
   },
-  required: ["is_hotel_booking", "hotel_name", "city", "check_in", "check_out", "adults", "total_price", "currency", "vendor", "free_cancel_until", "refundable"],
+  required: ["is_hotel_booking", "hotel_name", "city", "check_in", "check_out", "adults", "total_price", "currency", "vendor", "free_cancel_until", "refundable", "room_name", "breakfast_included", "rooms"],
 } as const;
 
 export const PARSE_SYSTEM = [
@@ -68,6 +71,9 @@ export type ParsedBooking = {
   vendor: string | null; // HOTEL_SELLER_ALLOWLIST 키로 맞췄으면 키, 아니면 원문 (40자)
   freeCancelUntil: string | null; // "YYYY-MM-DDTHH:MM"
   refundable: boolean | null;
+  roomName: string | null;
+  breakfast: boolean | null;
+  rooms: number | null;
 };
 
 type Raw = { [K in keyof typeof PARSE_SCHEMA.properties]: unknown };
@@ -124,6 +130,9 @@ export function shapeParsed(raw: unknown, allowedVendors: readonly string[]): Pa
     vendor: vendorKey(clip(r.vendor, 60), allowedVendors),
     freeCancelUntil: fcu,
     refundable: typeof r.refundable === "boolean" ? r.refundable : null,
+    roomName: clip(r.room_name, 80),
+    breakfast: typeof r.breakfast_included === "boolean" ? r.breakfast_included : null,
+    rooms: Number.isInteger(r.rooms) && (r.rooms as number) >= 1 && (r.rooms as number) <= 9 ? (r.rooms as number) : null,
   };
 }
 

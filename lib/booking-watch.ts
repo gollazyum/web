@@ -1,24 +1,43 @@
 // 가격 지킴이 (예약한 숙소 가격 지켜보기) 규칙. 화면·서버·크론이 같이 쓴다. 시간은 모두 한국 시간(KST, UTC+9) 기준
 import type { SellerRow } from "./hotels";
+import { roomMatch, type RoomRate } from "./hotel-rates";
 
 const H = 3_600_000;
 const KST = 9 * H;
-export const DEADLINE_GAP_MS = 6 * H; // 무료 취소 마감 6시간 전까지만 지켜본다
-export const START_MIN_MS = 6 * H; // 지켜보기 끝까지 6시간도 안 남았으면 등록하지 않는다
-export const FAR_DAYS = 30; // 체크인까지 이보다 멀면 3.5일에 한 번, 가까우면 하루 한 번
-export const FAR_EVERY_MS = 84 * H;
-export const NEAR_EVERY_MS = 24 * H;
-// 가격 하락 알림 기준 금액 (원). 서버 환경변수 PRICE_DROP_ALERT_MIN_WON으로 바꿀 수 있다 (화면에는 목록 응답으로 같은 값을 보낸다)
+const DAY = 24 * H;
+// 무료 취소 마감 하루(24시간) 전, 한국 낮 시간(10~18시)에 지켜보기를 끝낸다. 새로 예약하고 기존 예약을 취소할 시간을 남긴다
+export const DEADLINE_GAP_MS = DAY;
+export const DAY_START_H = 10;
+export const DAY_END_H = 18;
+export const START_MIN_MS = 2 * H; // 지켜보기 끝까지 2시간도 안 남았으면 등록하지 않는다 (= 마감까지 하루 남짓도 안 남음)
+// 확인 간격: 지켜보기 끝까지 14일 넘게 남으면 3일에 한 번(주 2~3회), 3~14일이면 하루 한 번, 3일 안이면 8시간마다(낮에 하루 2번)
+export const FAR_EVERY_MS = 72 * H;
+export const MID_EVERY_MS = DAY;
+export const NEAR_EVERY_MS = 8 * H;
+// 같은 방·같은 조건 하락 알림 기준 금액 (원). 서버 환경변수 PRICE_DROP_ALERT_MIN_WON으로 바꿀 수 있다 (화면에는 목록 응답으로 같은 값을 보낸다)
 export const ALERT_MIN_WON = 5000;
 export function alertMinWon(): number {
   const n = Number(process.env.PRICE_DROP_ALERT_MIN_WON);
   return Number.isInteger(n) && n > 0 ? n : ALERT_MIN_WON;
 }
+// 호텔 최저가(무료 취소 요금) 하락 안내 기준 비율 (%). 환경변수 PRICE_DROP_HOTEL_PCT
+export const HOTEL_DROP_PCT = 3;
+export function hotelDropPct(): number {
+  const n = Number(process.env.PRICE_DROP_HOTEL_PCT);
+  return Number.isFinite(n) && n > 0 && n < 50 ? n : HOTEL_DROP_PCT;
+}
+// 무료 취소가 확인되지 않은 요금(환불 불가일 수 있음)의 하락 안내 기준 비율 (%). 환경변수 PRICE_DROP_OTHER_PCT
+export const OTHER_DROP_PCT = 10;
+export function otherDropPct(): number {
+  const n = Number(process.env.PRICE_DROP_OTHER_PCT);
+  return Number.isFinite(n) && n > 0 && n < 80 ? n : OTHER_DROP_PCT;
+}
 export const DEVICE_MAX = 5; // 한 기기에서 함께 지켜보는 예약 수
 // 하루 유료 가격 조회 상한은 lib/paid-usage.ts (dailyCap)
 export const RECHECK_COOLDOWN_MS = 10 * 60_000;
 export const CAP_MESSAGE = "오늘 확인 가능 횟수를 다 썼어요. 내일 다시 확인할게요";
-export const LATE_MESSAGE = "무료취소 마감이 가까워 가격을 지켜보기 어려워요 (마감 6시간 전까지만 등록할 수 있어요)";
+export const LATE_MESSAGE = "곧 무료취소 마감이에요. 자동으로 지켜보기는 어려우니 예약 사이트에서 직접 한 번만 확인해 보세요";
+export const ROOMS_MESSAGE = "객실 2개 이상 예약은 같은 조건 가격을 받을 수 없어 자동으로 지켜보지 않아요. 예약 사이트에서 직접 확인해 주세요";
 
 export function kstDate(now: number): string {
   return new Date(now + KST).toISOString().slice(0, 10);
@@ -32,22 +51,44 @@ export function kstLocalToMs(v: string): number | null {
   return Number.isFinite(t) ? t : null;
 }
 
-// 지켜보기 끝: 무료 취소 마감 6시간 전. 마감을 모르면 체크인 전날 18시(한국)
+const kstHour = (t: number) => new Date(t + KST).getUTCHours() + new Date(t + KST).getUTCMinutes() / 60;
+const kstAt = (t: number, hour: number, dayShift = 0) => Date.parse(`${kstDate(t)}T00:00:00Z`) - KST + dayShift * DAY + hour * H;
+
+// 한국 낮(10~18시) 안으로 당긴다: 저녁이면 그날 18시, 새벽·아침이면 전날 18시
+export function snapBack(t: number): number {
+  const h = kstHour(t);
+  if (h > DAY_END_H) return kstAt(t, DAY_END_H);
+  if (h < DAY_START_H) return kstAt(t, DAY_END_H, -1);
+  return t;
+}
+// 한국 낮(10~18시) 안으로 미룬다: 새벽·아침이면 그날 10시, 저녁이면 다음 날 10시
+export function snapForward(t: number): number {
+  const h = kstHour(t);
+  if (h < DAY_START_H) return kstAt(t, DAY_START_H);
+  if (h > DAY_END_H) return kstAt(t, DAY_START_H, 1);
+  return t;
+}
+
+// 지켜보기 끝: 무료 취소 마감 24시간 전을 한국 낮 시간으로 당긴 시각. 마감을 모르면 체크인 전날 18시를 마감으로 본다
 export function watchUntil(checkIn: string, freeCancelUntil: number | null): number {
-  if (freeCancelUntil !== null) return freeCancelUntil - DEADLINE_GAP_MS;
-  return Date.parse(`${checkIn}T18:00:00Z`) - KST - 24 * H;
+  const deadline = freeCancelUntil ?? Date.parse(`${checkIn}T18:00:00Z`) - KST - DAY;
+  return snapBack(deadline - DEADLINE_GAP_MS);
 }
 
 export function tooLate(checkIn: string, until: number, now: number): boolean {
   return checkIn <= kstDate(now) || until - now < START_MIN_MS;
 }
 
-export function nextCheckAt(checkIn: string, now: number): number {
-  const days = (Date.parse(`${checkIn}T00:00:00Z`) - Date.parse(`${kstDate(now)}T00:00:00Z`)) / (24 * H);
-  return now + (days > FAR_DAYS ? FAR_EVERY_MS : NEAR_EVERY_MS);
+// 다음 확인 시각 (한국 낮 시간). 마지막 확인은 지켜보기 끝 30분 전
+export function nextCheckAt(until: number, now: number): number {
+  const left = until - now;
+  const step = left > 14 * DAY ? FAR_EVERY_MS : left > 3 * DAY ? MID_EVERY_MS : NEAR_EVERY_MS;
+  const next = snapForward(now + step);
+  const last = until - 30 * 60_000;
+  return next > last ? Math.max(last, now + 15 * 60_000) : next;
 }
 
-// 알림: '이전 가격 − 현재 가격 ≥ 기준 금액'일 때만 (비율 조건 없음).
+// 같은 방·같은 조건 알림: '이전 가격 − 현재 가격 ≥ 기준 금액'일 때만 (비율 조건 없음).
 // 이전 가격 = 전에 알렸다면 그때 알린 가격, 아니면 예약한 가격
 export function shouldAlert(booked: number, latest: number | null, lastAlerted: number | null, minWon = ALERT_MIN_WON): boolean {
   if (latest === null || latest <= 0) return false;
@@ -55,12 +96,48 @@ export function shouldAlert(booked: number, latest: number | null, lastAlerted: 
   return prev - latest >= minWon;
 }
 
-// 견줄 가격: 무료 취소로 확인된 요금 중 가장 낮은 것. 없으면 전체 최저 (무료 취소 여부 모름 → null)
-export function bestForRefundable(rows: SellerRow[]): { price: number; vendor: string; freeCancel: true | null } | null {
-  const fc = rows.filter((r) => r.freeCancel).sort((a, b) => a.cost - b.cost)[0];
-  if (fc) return { price: Math.round(fc.cost), vendor: fc.key, freeCancel: true };
-  const any = [...rows].sort((a, b) => a.cost - b.cost)[0];
-  return any ? { price: Math.round(any.cost), vendor: any.key, freeCancel: null } : null;
+// 호텔 최저가 안내: 처음 본 호텔 최저가(또는 전에 안내한 가격)보다 기준 비율 이상, 그리고 기준 금액 이상 내려갔을 때.
+// 예약가와 견주지 않는다 (예약한 방보다 원래 싼 방이 있으면 늘 '내려간' 것처럼 보이기 때문)
+export function shouldHotelAlert(base: number | null, latest: number | null, lastAlerted: number | null, pct = HOTEL_DROP_PCT, minWon = ALERT_MIN_WON): boolean {
+  if (latest === null || latest <= 0) return false;
+  const prev = lastAlerted ?? base;
+  if (prev === null || prev <= 0) return false;
+  return prev - latest >= minWon && latest <= prev * (1 - pct / 100);
+}
+
+// 호텔 최저가: 무료 취소로 확인된 요금 중 가장 낮은 것. 취소 마감 날짜가 예약보다 이르다고 온 요금은 뺀다. 없으면 null
+export function bestForRefundable(rows: SellerRow[], bookedDeadline: string | null = null): { price: number; vendor: string; freeCancel: true } | null {
+  const fc = rows
+    .filter((r) => r.freeCancel && !(bookedDeadline && r.freeCancelDate && r.freeCancelDate < bookedDeadline))
+    .sort((a, b) => a.cost - b.cost)[0];
+  return fc ? { price: Math.round(fc.cost), vendor: fc.key, freeCancel: true } : null;
+}
+
+// 무료 취소가 확인되지 않은 요금 중 가장 낮은 것 (환불 불가일 수 있다)
+export function bestOther(rows: SellerRow[]): { price: number; vendor: string } | null {
+  const r = rows.filter((x) => !x.freeCancel).sort((a, b) => a.cost - b.cost)[0];
+  return r ? { price: Math.round(r.cost), vendor: r.key } : null;
+}
+
+// 같은 방·같은 조건 요금 중 가장 싼 것. 하나라도 확실하지 않으면 그 요금은 뺀다
+//  - 무료 취소이고, 취소 마감 날짜가 예약한 마감 날짜보다 이르지 않다 (마감 날짜를 모르면 견주지 않는다)
+//  - 예약에 조식이 있었다면 조식 포함 (조식 여부를 모르면 견주지 않는다)
+//  - 인원이 맞고, 객실 이름이 같은 등급·같은 침대 형태로 읽힌다
+//  - 미국·캐나다 숙소는 세금 포함 칸으로 확인된 값만
+export type BookedCondition = { adults: number; roomName: string | null; breakfast: boolean | null; deadline: string | null; taxExclusive: boolean };
+export function sameCondition(rates: RoomRate[], b: BookedCondition): RoomRate | null {
+  if (!b.roomName || b.breakfast === null || !b.deadline) return null;
+  const ok = rates.filter(
+    (r) =>
+      r.freeCancel &&
+      !!r.freeCancelDate &&
+      r.freeCancelDate >= b.deadline! &&
+      (!b.breakfast || r.breakfast) &&
+      (r.guests === null || r.guests >= b.adults) &&
+      (!b.taxExclusive || r.taxIncluded) &&
+      roomMatch(b.roomName!, r.room) === "same",
+  );
+  return ok.sort((a, c) => a.total - c.total)[0] ?? null;
 }
 
 // ---------- 등록 입력 검사 ----------
@@ -77,6 +154,9 @@ export type WatchInput = {
   bookedPrice: number;
   bookedVendor: string | null;
   freeCancelUntil: string | null; // "YYYY-MM-DDTHH:MM" 한국 시간
+  roomName: string | null; // 예약한 객실 이름 (같은 방 견주기용)
+  breakfast: boolean | null; // 조식 포함 여부 (모르면 null)
+  rooms: number; // 객실 수 (2개 이상은 등록하지 않는다)
 };
 
 export const validDevice = (v: unknown): v is string => typeof v === "string" && DEVICE.test(v);
@@ -95,6 +175,9 @@ export function parseWatchInput(body: unknown): WatchInput | null {
   const bookedPrice = Number.isInteger(b.bookedPrice) && (b.bookedPrice as number) >= 1000 && (b.bookedPrice as number) <= 100_000_000 ? (b.bookedPrice as number) : null;
   const bookedVendor = str(b.bookedVendor, 40);
   const fcu = b.freeCancelUntil == null || b.freeCancelUntil === "" ? null : typeof b.freeCancelUntil === "string" && kstLocalToMs(b.freeCancelUntil) !== null ? b.freeCancelUntil : undefined;
-  if (!device || !token || !name || !checkIn || !checkOut || checkOut <= checkIn || adults === null || bookedPrice === null || fcu === undefined) return null;
-  return { device, token, name, place, checkIn, checkOut, adults, bookedPrice, bookedVendor, freeCancelUntil: fcu };
+  const roomName = str(b.roomName, 80);
+  const breakfast = typeof b.breakfast === "boolean" ? b.breakfast : null;
+  const rooms = b.rooms === undefined || b.rooms === null ? 1 : Number.isInteger(b.rooms) && (b.rooms as number) >= 1 && (b.rooms as number) <= 9 ? (b.rooms as number) : null;
+  if (!device || !token || !name || !checkIn || !checkOut || checkOut <= checkIn || adults === null || bookedPrice === null || fcu === undefined || rooms === null) return null;
+  return { device, token, name, place, checkIn, checkOut, adults, bookedPrice, bookedVendor, freeCancelUntil: fcu, roomName, breakfast, rooms };
 }
