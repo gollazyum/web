@@ -61,6 +61,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
+        {/* 홈 여행지 카드 사진 서버에 미리 연결 (첫 화면 큰 사진이 빨리 뜨게, LCP).
+            사진 <img>는 crossorigin 없이 받으므로 미리 연결도 crossorigin 없이 연다 (붙이면 다른 연결이라 다시 쓰이지 않는다) */}
+        <link rel="preconnect" href="https://images.unsplash.com" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
         {/* 화면 문구용 작은 글꼴(굵기마다 하나)을 CSS와 함께 바로 받기 시작한다. 시스템 글꼴로 먼저 그렸다가 바뀌며 줄이 밀리는 흔들림(CLS)을 줄인다 */}
         {Object.values(uiFont.files).map((href) => (
           <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="anonymous" />

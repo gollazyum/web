@@ -132,6 +132,12 @@ async function callOnce(params: Record<string, string>, key: string, engine: str
   return json;
 }
 
+// 서버 안 정기 갱신(lib/home-batch.ts)이 부른 검색인지. 관리자 통계(손님 검색 수·인기 도시)에 넣지 않는다
+export function isBatchReq(req: Request): boolean {
+  const secret = process.env.CRON_SECRET;
+  return !!secret && req.headers.get("x-batch-run") === secret;
+}
+
 function ipOf(req: Request): string {
   return req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
 }
@@ -182,6 +188,7 @@ export async function serpSearch<T>(
   const ck = cacheKey("travel", opts.keyParams ?? params, typeof extra === "function" ? "chain" : (extra ?? null), ...(opts.follow ? [`p${(opts.followPages ?? 1) + 1}`] : []));
   // 요청 헤더는 캐시 함수 밖에서 읽는다 (Next 캐시 안에서는 요청 데이터를 못 쓴다)
   const ip = ipOf(req);
+  const batch = isBatchReq(req);
   try {
     const load = async (): Promise<T | NoStore<T>> => {
       if (rateLimited(ip)) throw new SearchFail("rate_limited");
@@ -222,12 +229,12 @@ export async function serpSearch<T>(
       // 다시 확인한 값으로 공용 저장분도 바꿔 둔다 (다른 화면·다른 기기가 옛 가격을 읽지 않게)
       if (!(out instanceof NoStore)) await put(ck, data, opts.ttlSec ?? TRAVEL_CACHE_SEC);
       fresh(opts.onFresh, data);
-      seen(params, false);
+      if (!batch) seen(params, false);
       return Response.json(data, { headers: { "x-cache": "BYPASS" } });
     }
     const { data, hit } = await cached<T>(ck, opts.ttlSec ?? TRAVEL_CACHE_SEC, load);
     if (!hit) fresh(opts.onFresh, data); // 저장된 응답을 다시 쓸 때는 같은 값이라 넘기지 않는다
-    seen(params, !!hit);
+    if (!batch) seen(params, !!hit);
     return Response.json(data, { headers: { "x-cache": hit ? "HIT" : "MISS" } });
   } catch (e) {
     if (e instanceof SearchFail) return failResponse(e.kind);

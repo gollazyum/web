@@ -556,7 +556,7 @@ function AiTab({ onParsed, onFallback }: { onParsed: (b: ParsedBooking, note: st
     if (busy) return;
     setErr("");
     if (!agree) return setErr("안내를 읽고 동의에 체크해 주세요");
-    if (!file && !text.trim()) return setErr("예약 확인서 이미지를 고르거나 메일 내용을 붙여 넣어 주세요");
+    if (!file && !text.trim()) return setErr("예약 확인서 이미지를 올리거나 메일 내용을 붙여 넣어 주세요");
     if (parseCount().n >= PARSE_DAILY_MAX) return onFallback(PARSE_LIMIT_MESSAGE);
     const id = device(true);
     if (!id) return onFallback(PARSE_FAIL_MESSAGE);

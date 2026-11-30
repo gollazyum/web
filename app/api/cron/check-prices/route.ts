@@ -3,18 +3,21 @@ import { applyPrices, CapReached, cronAuthorized, finalNotice, groupKey, patchRo
 import { flushPending } from "@/lib/notify";
 import { sb, supabaseOn } from "@/lib/supabase-server";
 import { countStat } from "@/lib/site-stats";
+import { runHomeBatch, type BatchOut } from "@/lib/home-batch";
 
 // 가격 지킴이 크론. Supabase Cron이 15분마다 부른다 (supabase/price-watch.sql).
 // 1) 지켜보기 끝(무료 취소 마감 하루 전, 한국 낮 시간)이 지났거나 마감까지 하루도 안 남은 예약은 조회 없이 끝낸다
 // 2) 다시 볼 때가 된 예약을 같은 숙소·날짜·인원끼리 묶어, 오래된 순으로 한 번에 최대 10묶음만 조회한다 (묶음당 조회 1번)
 // 3) 하루 유료 조회 상한을 넘으면 바로 멈추고, 24초가 지나면 남은 묶음은 다음 실행으로 넘긴다
+// 4) 시간이 남으면 홈 관심 여행지 정기 갱신을 한 번 (lib/home-batch.ts, 실패해도 가격 지킴이 결과와 상관없다)
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const MAX_GROUPS = 10;
 const enc = encodeURIComponent;
 const STOP_AT_MS = 24_000;
+const BATCH_END_MS = 55_000; // 홈 정기 갱신은 이 안에서만 (함수 시간 60초)
 const RETRY_MS = 60 * 60_000; // 조회 실패한 묶음은 1시간 뒤에 다시
 const KEEP_DAYS = 30; // 끝난 예약은 체크아웃 30일 뒤 지운다
 
@@ -26,6 +29,7 @@ export async function POST(req: Request) {
   const nowIso = new Date(started).toISOString();
   let step = "expire";
   const out = { expired: 0, groups: 0, checked: 0, failed: 0, cap: false, timeUp: false, emailed: 0 };
+  let batch: BatchOut | null = null;
   try {
     // or=(…) 안에서는 시각의 ':'·'.'를 따옴표로 감싸야 해서, 두 조건을 따로 끝낸다
     const dayLater = new Date(started + 86_400_000).toISOString();
@@ -76,11 +80,17 @@ export async function POST(req: Request) {
     }
     step = "email";
     if (Date.now() - started < STOP_AT_MS) out.emailed = await flushPending(Date.now());
+    step = "batch";
+    try {
+      batch = await runHomeBatch(Math.floor(started / (15 * 60_000)), () => BATCH_END_MS - (Date.now() - started));
+    } catch (e) {
+      console.error("[home-batch] run", e instanceof Error ? e.message : e);
+    }
   } catch (e) {
     console.error("[price-watch] cron", e instanceof Error ? e.message : e);
     countStat("cron_error");
     // 어느 단계에서 멈췄는지 응답에 남긴다 (Supabase의 net._http_response 에서 볼 수 있게, 비밀값·내용은 넣지 않는다)
     return Response.json({ error: "db", step, detail: e instanceof Error ? e.message.slice(0, 40) : "", ...out }, { status: 502 });
   }
-  return Response.json({ ok: true, ...out });
+  return Response.json({ ok: true, ...out, batch });
 }

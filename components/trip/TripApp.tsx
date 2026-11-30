@@ -55,7 +55,7 @@ import {
 } from "@/lib/trip";
 import { parseText, pickFlights, pickStays, searchFlights, searchStays, searchStaysPage } from "./api";
 import { FlightSheet, StaySheet } from "./InputSheets";
-import type { SearchKind } from "./SearchCard";
+import type { SearchKind, StayCond } from "./SearchCard";
 import { HomeSearch } from "./HomeSheet";
 import { HomeLows } from "./HomeLows";
 import { flightFilterOf, optsParam, readOpts, stayFilterOf } from "@/lib/home-opts";
@@ -64,6 +64,7 @@ import { addRecent } from "@/lib/recent-search";
 import { defaultDates } from "./InputSheets";
 import { Sheet } from "./Sheet";
 import type { StayPick } from "./StayList";
+import { PriceTag } from "./PriceTag";
 import { fitsParty } from "@/lib/room-fit";
 import { requestSimilar } from "./similar";
 import { AiOffNote } from "./AiOffNote";
@@ -72,7 +73,7 @@ import { hasFreeCancel } from "@/lib/stay-filters";
 import { CheckLine } from "./CheckBox";
 import { useCheckpoints } from "./useCheckpoints";
 import { rankNotes, stayFactLine, type RankNote } from "@/lib/stay-facts";
-import { getVerified, prefetchPrices, shownCost, shownPrice, useLazyPrice, usePriceVersion, verifiedCost } from "./prices";
+import { getVerified, prefetchPrices, shownCost, shownPrice, useLazyPrice, usePriceVersion, useServerLastPrices, verifiedCost } from "./prices";
 import { cityFirst } from "@/lib/city-bounds";
 import { budgetQuestion, fixAskCount, readBudget, totalBudget } from "@/lib/budget-read";
 import { checkFlightReason } from "@/lib/flight-reason";
@@ -277,18 +278,24 @@ export function TripApp() {
   const router = useRouter();
   // 홈 검색 칸 (내 가격 지킴이 빈 상태 버튼이 여기로 옮겨 준다)
   const homeSearchRef = useRef<HTMLDivElement>(null);
-  // 홈 도시 카드 "2박 총액 ○원부터": 서버에 쌓인 가격 기록만 (유료 검색 0회)
-  const [cityLow, setCityLow] = useState<Map<string, CityLow>>(new Map());
+  // 홈 도시 카드 "N박 총액 ○원부터": 지금 홈 검색 칸과 똑같은 날짜·박 수·인원의 가격 기록만 (유료 검색 0회).
+  // 그 조건의 기록이 없으면 다른 날짜 가격을 가져오지 않고 '가격은 검색하면 바로 보여 드려요'
+  const [homeCond, setHomeCond] = useState<StayCond | null>(null);
+  const [cityLow, setCityLow] = useState<{ key: string; map: Map<string, CityLow> }>({ key: "", map: new Map() });
+  const condKey = homeCond ? `${homeCond.checkIn}|${homeCond.checkOut}|${homeCond.adults}|${homeCond.rooms ?? 1}|${(homeCond.childAges ?? []).join(".")}` : "";
   useEffect(() => {
+    if (!homeCond) return;
     let live = true;
-    fetch("/api/home/cities")
+    const qs = new URLSearchParams({ checkIn: homeCond.checkIn, checkOut: homeCond.checkOut, adults: String(homeCond.adults), rooms: String(homeCond.rooms ?? 1), kids: String((homeCond.childAges ?? []).length) });
+    fetch(`/api/home/cities?${qs}`)
       .then((r) => (r.ok ? (r.json() as Promise<{ items: CityLow[] }>) : { items: [] }))
-      .then((d) => live && Array.isArray(d.items) && setCityLow(new Map(d.items.map((x) => [x.place, x]))))
+      .then((d) => live && setCityLow({ key: condKey, map: new Map((Array.isArray(d.items) ? d.items : []).map((x) => [x.place, x])) }))
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, []);
+  }, [condKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cityPrice = (name: string) => (cityLow.key === condKey ? cityLow.map.get(name) : undefined);
   // 사람이 화면을 처음 만지면(누르기·입력·스크롤) 결과 화면 코드를 미리 받아 둔다. 첫 화면을 그리는 동안에는 받지 않는다
   useEffect(() => {
     const go = () => warmChunks();
@@ -884,9 +891,11 @@ export function TripApp() {
     goHome(href + optsParam(opts));
   }
   // 관심 여행지 카드: 기본 날짜(3주 뒤 2박)·성인 2명으로 바로 숙소를 찾는다
+  // 홈 관심 여행지 카드: 카드 가격과 같은 조건(지금 홈 검색 칸의 날짜·인원)으로 찾는다. 칸 날짜가 지났으면 기본 날짜
   function placeStay(place: string) {
-    const [checkIn, checkOut] = defaultDates();
-    const q: StayQuery = { place, checkIn, checkOut, adults: 2, budget: 0, taste: "" };
+    const [d1, d2] = defaultDates();
+    const c = homeCond && homeCond.checkIn >= localToday() ? homeCond : null;
+    const q: StayQuery = { place, checkIn: c?.checkIn ?? d1, checkOut: c?.checkOut ?? d2, adults: c?.adults ?? 2, budget: 0, taste: "", ...(c && (c.rooms ?? 1) > 1 ? { rooms: c.rooms } : {}), ...(c?.childAges?.length ? { childAges: c.childAges } : {}) };
     addRecent({ kind: "stay", q });
     homeStay(q, []);
   }
@@ -1114,7 +1123,7 @@ export function TripApp() {
                   <p className="tb-hh-sub">예약처별 예상 총액을 비교해 가장 유리한 곳을 찾고, 예약 후 가격 변동까지 이어서 지켜봐요.</p>
                 </div>
                 <div className="tb-hh-search" ref={homeSearchRef}>
-                  <HomeSearch kind={kind} onKind={setKind} stay={prefStay} flight={prefFlight} onStay={homeStay} onFlight={homeFlight} onTalk={(t) => send(t)} />
+                  <HomeSearch kind={kind} onKind={setKind} stay={prefStay} flight={prefFlight} onStay={homeStay} onFlight={homeFlight} onTalk={(t) => send(t)} onStayCond={setHomeCond} />
                 </div>
               </section>
               <HomeGuard
@@ -1186,14 +1195,18 @@ export function TripApp() {
                       <span>
                         <strong>{p.name}</strong>
                         <small>{p.country}</small>
-                        {/* 이미 쌓인 가격 기록이 있는 도시만 (없으면 금액을 쓰지 않는다) */}
-                        {cityLow.get(p.name) && (
-                          <em className="tb-place-price">
-                            2박 총액 {won(cityLow.get(p.name)!.from)}부터
-                            {cityLow.get(p.name)!.pct ? <i> · 지난주보다 {cityLow.get(p.name)!.pct}% ↓</i> : null}
-                            {cityLow.get(p.name)!.at ? <small className="tb-checked">{recordedText(cityLow.get(p.name)!.at)}</small> : null}
-                          </em>
-                        )}
+                        {/* 홈 검색 칸과 같은 조건의 가격 기록이 있는 도시만 금액을 쓴다. 없으면 같은 높이에 회색 안내 (다른 날짜 가격을 쓰지 않는다) */}
+                        {(() => {
+                          const c = cityPrice(p.name);
+                          if (!c) return <em className="tb-place-price none">가격은 검색하면 바로 보여 드려요</em>;
+                          return (
+                            <em className="tb-place-price">
+                              {homeCond ? nightsOf({ checkIn: homeCond.checkIn, checkOut: homeCond.checkOut }) : 2}박 총액 {won(c.from)}부터
+                              {c.pct ? <i> · 지난주보다 {c.pct}% ↓</i> : null}
+                              {c.at ? <small className="tb-checked">{recordedText(c.at)}</small> : null}
+                            </em>
+                          );
+                        })()}
                       </span>
                     </button>
                   ))}
@@ -1615,10 +1628,10 @@ function ChatPickRow({ i, h, reason, q, saved: on, onSave, onOpen }: { i: number
         ) : t.value !== null ? (
           <>
             <small>{t.verified ? `확인한 최저가${t.seller ? ` · ${sellerDef(t.seller).ko}` : ""}` : "예약처 확인 전"}</small>
-            <b className={t.verified ? "ok" : "est"}>
-              {t.verified ? "" : "~"}
-              {won(t.value)}
-            </b>
+            <span className="tb-price-line">
+              <PriceTag est={!t.verified} />
+              <b>{won(t.value)}</b>
+            </span>
             {nights > 1 && <small>1박 약 {won(Math.round(t.value / nights / 100) * 100)}</small>}
           </>
         ) : (
@@ -1983,6 +1996,8 @@ function PickCard({ p, i, of, off, note, check, t, isLow, q, nights, saved: on, 
 function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, onAiRetry, onPrefill, onMap, active, side }: MsgProps & { m: StayMsg }) {
   usePriceVersion(); // 예약처 시트·미리 조회로 맞춘 금액이 오면 다시 그린다
   const q = m.query;
+  // 이 기기에 확인가가 없으면 서버 기록의 마지막 확인가를 먼저 채운다 ('예산 안' 판정도 같은 값을 쓴다)
+  useServerLastPrices(m.status === "loading" || m.status === "error" ? [] : (m.options ?? []), q);
   if (m.status === "loading") return <Searching text={`${q.place} 숙소를 찾고 있어요`} />;
   if (m.status === "error") return <ErrorBox status={m.err} onRetry={onRetry} fallbackHref={sellerSearchUrl("agoda", q.place, q)} fallbackLabel="아고다에서 보기" />;
   const options = m.options ?? [];
