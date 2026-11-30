@@ -1,6 +1,6 @@
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
-import { alertMinWon, bestForRefundable, bestOther, hotelDropPct, kstDate, nextCheckAt, otherDropPct, sameCondition, shouldAlert, shouldHotelAlert } from "./booking-watch";
+import { alertMinWon, bestForRefundable, bestOther, hotelDropPct, kstDate, nextCheckAt, noticeText, otherDropPct, sameCondition, shouldAlert, shouldHotelAlert } from "./booking-watch";
 import { shapePrices } from "./hotel-prices";
 import { sellerRows, type HotelPrices } from "./hotels";
 import { verifiedRow } from "./price-history-rows";
@@ -10,6 +10,8 @@ import { searchOnce } from "./serpapi";
 import { priceCacheSec } from "./stay-cache";
 import { dailyCap, paidCountToday } from "./paid-usage";
 import { sb } from "./supabase-server";
+import { notify } from "./notify";
+import { sellerDef, HOTEL_SELLER_ALLOWLIST, type HotelSellerKey } from "./hotel-sellers";
 
 // 가격 지킴이 서버 쪽: 예약 행 읽기·쓰기, 예약처 가격 받기(하루 상한), 결과 반영
 
@@ -44,6 +46,7 @@ export type WatchExtra = {
   roomName?: string | null;
   breakfast?: boolean | null;
   childAges?: number[]; // 아동 나이 (없으면 성인만)
+  checks?: number; // 지금까지 가격을 확인한 횟수 (마감 전 요약 알림용)
   same?: { price: number; vendor: string; room: string; taxIncluded: boolean } | null; // 마지막 확인에서 찾은 같은 조건 최저 요금 (없으면 null)
   hotel?: Low; // 무료 취소로 확인된 호텔 최저가
   other?: Low; // 무료 취소가 확인되지 않은 요금의 최저가
@@ -173,8 +176,11 @@ export async function applyPrices(rows: WatchRow[], prices: HotelPrices, now: nu
     // 미국·캐나다처럼 기본 가격이 세금 전인 곳은 호텔 최저가 안내를 하지 않는다 (세금 포함 여부를 알 수 없다)
     const hotel = taxExclusive ? null : bestForRefundable(list, deadline);
     const other = taxExclusive ? null : bestOther(list);
-    x.hotel = step(x.hotel, hotel, (base, latest, last) => shouldHotelAlert(base, latest, last, hotelDropPct(), minWon), nowIso);
-    x.other = step(x.other, other, (base, latest, last) => shouldHotelAlert(base, latest, last, otherDropPct(), minWon), nowIso);
+    const h = step(x.hotel, hotel, (base, latest, last) => shouldHotelAlert(base, latest, last, hotelDropPct(), minWon), nowIso);
+    const o = step(x.other, other, (base, latest, last) => shouldHotelAlert(base, latest, last, otherDropPct(), minWon), nowIso);
+    x.hotel = h.low;
+    x.other = o.low;
+    x.checks = (x.checks ?? 0) + 1;
     const body: Partial<WatchRow> = {
       latest_lowest_price: hotel?.price ?? null,
       latest_lowest_vendor: hotel?.vendor ?? null,
@@ -186,6 +192,17 @@ export async function applyPrices(rows: WatchRow[], prices: HotelPrices, now: nu
     };
     await patchRows([r.id], body);
     out.push({ ...r, ...body });
+    // 알림은 한 번에 하나만: 같은 조건 > 무료취소 최저가 > 그 밖의 요금
+    const base = { name: r.hotel_name, checkIn: r.check_in, checkOut: r.check_out, booked: r.booked_price };
+    const n = sameAlert && same
+      ? noticeText({ ...base, kind: "same", price: same.total, vendor: vendorName(same.vendor), taxIncluded: same.taxIncluded })
+      : h.hit
+        ? noticeText({ ...base, kind: "hotel", price: h.low.latest, base: h.low.base, vendor: vendorName(h.low.vendor) })
+        : o.hit
+          ? noticeText({ ...base, kind: "other", price: o.low.latest, base: o.low.base, vendor: vendorName(o.low.vendor) })
+          : null;
+    const kind = sameAlert && same ? "same" : h.hit ? "hotel" : o.hit ? "other" : null;
+    if (n && kind) await notify({ device: r.device_token, watchId: r.id, kind, ...n }, now);
   }
   const hist = verifiedRow(s.property_token, s.hotel_name, prices.sources, { checkIn: s.check_in, checkOut: s.check_out, adults: s.adults, childAges: agesOf(s) }, now);
   if (hist) await recordPrices([hist]);
@@ -193,15 +210,26 @@ export async function applyPrices(rows: WatchRow[], prices: HotelPrices, now: nu
 }
 
 // 호텔 최저가 한 칸 갱신: 처음 본 값이 기준가. 기준 비율만큼 내려가면 그 가격을 '안내한 가격'으로 남긴다 (다음 안내는 그보다 더 내려가야)
-function step(prev: Low | undefined, got: { price: number; vendor: string } | null, alert: (base: number | null, latest: number | null, last: number | null) => boolean, nowIso: string): Low {
+const vendorName = (k: string | null) => (k && HOTEL_SELLER_ALLOWLIST.some((s) => s.key === k) ? sellerDef(k as HotelSellerKey).ko : k);
+
+// 지켜보기가 끝난 예약: 마감 하루 전 "끝까지 확인했어요" 요약 알림
+export async function finalNotice(r: WatchRow, now: number) {
+  const n = noticeText({ kind: "final", name: r.hotel_name, checkIn: r.check_in, checkOut: r.check_out, booked: r.booked_price, checks: r.extra?.checks ?? 0 });
+  await notify({ device: r.device_token, watchId: r.id, kind: "final", ...n }, now);
+}
+
+function step(prev: Low | undefined, got: { price: number; vendor: string } | null, alert: (base: number | null, latest: number | null, last: number | null) => boolean, nowIso: string): { low: Low; hit: boolean } {
   const base = prev?.base ?? got?.price ?? null;
   const latest = got?.price ?? null;
   const hit = alert(base, latest, prev?.alerted ?? null);
   return {
-    base,
-    latest,
-    vendor: got?.vendor ?? null,
-    alerted: hit ? latest : (prev?.alerted ?? null),
-    alertedAt: hit ? nowIso : (prev?.alertedAt ?? null),
+    hit,
+    low: {
+      base,
+      latest,
+      vendor: got?.vendor ?? null,
+      alerted: hit ? latest : (prev?.alerted ?? null),
+      alertedAt: hit ? nowIso : (prev?.alertedAt ?? null),
+    },
   };
 }

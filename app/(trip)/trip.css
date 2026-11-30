@@ -5436,6 +5436,71 @@ html.tb-big .tb-app {
   color: #7a4b00;
   font-size: 13px;
 }
+.tb-inbox {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--r-box);
+  background: #f8fafc;
+}
+.tb-inbox-head {
+  display: grid;
+  gap: 2px;
+}
+.tb-inbox-head em {
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 12px;
+  font-style: normal;
+}
+.tb-inbox-head small {
+  color: var(--muted, #6b7280);
+  font-size: 12px;
+}
+.tb-inbox-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tb-inbox-list button {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.tb-inbox-list button > span:last-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.tb-inbox-list b {
+  font-size: 14px;
+  font-weight: 500;
+}
+.tb-inbox-list li.new b {
+  font-weight: 700;
+}
+.tb-inbox-list small {
+  color: var(--muted, #6b7280);
+  font-size: 12px;
+}
+.tb-inbox-body {
+  margin: 0 0 6px 26px;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
 .tb-bw-move {
   color: #7a4b00;
   font-weight: 600;

@@ -184,3 +184,63 @@ export function parseWatchInput(body: unknown): WatchInput | null {
   if (!device || !token || !name || !checkIn || !checkOut || checkOut <= checkIn || adults === null || bookedPrice === null || fcu === undefined || rooms === null || childAges === null) return null;
   return { device, token, name, place, checkIn, checkOut, adults, bookedPrice, bookedVendor, freeCancelUntil: fcu, roomName, breakfast, rooms, childAges };
 }
+
+// ---------- 알림 문구 (알림함·이메일이 같이 쓴다) ----------
+export const REBOOK_STEPS = "1) 새 예약을 먼저 잡고 → 2) 확정된 것(바우처·객실·취소 조건)을 확인한 뒤 → 3) 기존 예약을 직접 취소하세요 (무료 취소 마감 전에).";
+export const NO_PROXY = "저희는 절대 예약을 대신 취소하거나 다시 예약하지 않아요.";
+export type NoticeInput = {
+  kind: "same" | "hotel" | "other" | "final";
+  name: string;
+  checkIn: string;
+  checkOut: string;
+  booked: number;
+  price?: number | null; // same: 같은 조건 요금 / hotel·other: 지금 최저가
+  base?: number | null; // hotel·other: 처음 확인한 최저가
+  vendor?: string | null; // 한글 예약처 이름
+  taxIncluded?: boolean | null;
+  checks?: number; // final: 총 확인 횟수
+};
+const wonText = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
+const md = (d: string) => `${Number(d.slice(5, 7))}.${Number(d.slice(8, 10))}`;
+export function noticeText(n: NoticeInput): { title: string; body: string } {
+  const stay = `${n.name} (${md(n.checkIn)}–${md(n.checkOut)})`;
+  const at = n.vendor ? ` · ${n.vendor}` : "";
+  if (n.kind === "same" && n.price != null) {
+    const diff = n.booked - n.price;
+    return {
+      title: `${n.name} 같은 방·같은 조건이 ${wonText(diff)} 더 싸졌어요`,
+      body: [
+        `${stay}`,
+        `예약한 총액 ${wonText(n.booked)} → 같은 방·같은 조건 ${wonText(n.price)}${at}${n.taxIncluded ? "" : " (세금 포함으로 추정, 결제 화면에서 확인)"}`,
+        "일반가 기준이에요. 회원 등급·카드 할인은 예약 사이트에서 더 내려갈 수 있어요.",
+        REBOOK_STEPS,
+        NO_PROXY,
+      ].join("\n"),
+    };
+  }
+  if ((n.kind === "hotel" || n.kind === "other") && n.price != null && n.base) {
+    const pct = Math.round(((n.base - n.price) / n.base) * 100);
+    const what = n.kind === "hotel" ? "무료취소 요금 최저가" : "무료취소가 확인되지 않은 요금 최저가";
+    return {
+      title: `${n.name} ${what}가 ${pct}% 내려갔어요 · 직접 확인해 보세요`,
+      body: [
+        `${stay}`,
+        `${what}: 처음 확인 ${wonText(n.base)} → 지금 ${wonText(n.price)}${at}`,
+        n.kind === "hotel"
+          ? "다른 객실일 수 있어요. 내가 예약한 방도 내려갔는지 예약 사이트에서 직접 확인해 보세요."
+          : "환불이 안 되는 요금일 수 있어서, 갈아타면 무료 취소가 사라질 수 있어요. 다른 객실일 수도 있으니 조건을 꼭 확인해 주세요.",
+        REBOOK_STEPS,
+        NO_PROXY,
+      ].join("\n"),
+    };
+  }
+  return {
+    title: `${n.name} 곧 무료취소 마감이에요`,
+    body: [
+      `${stay}`,
+      `끝까지 확인했어요 (총 ${n.checks ?? 0}회 확인). 이제 자동 확인을 멈춰요.`,
+      "곧 무료취소 마감이에요. 이제 예약 사이트에서 직접 한 번만 확인해 보세요.",
+      NO_PROXY,
+    ].join("\n"),
+  };
+}
