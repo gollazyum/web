@@ -10372,6 +10372,43 @@ button.tb-maplink {
   color: var(--tb-save);
   font-size: 12.5px;
 }
+.tb-app .tb-breg-confirm {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: var(--r-box);
+  background: #f8fafc;
+}
+.tb-app .tb-breg-confirm-body {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.tb-app .tb-breg-confirm-body img {
+  width: 88px;
+  height: 66px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex: none;
+}
+.tb-app .tb-breg-confirm-body span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.tb-app .tb-breg-confirm-body small {
+  color: var(--muted, #6b7280);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.tb-app .tb-breg-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+.tb-app .tb-breg-kids {
+  flex-wrap: wrap;
+}
 .tb-app .tb-breg-ai {
   display: flex;
   flex-direction: column;

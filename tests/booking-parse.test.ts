@@ -25,6 +25,12 @@ describe("AI 응답 다듬기", () => {
     expect(b).toMatchObject({ hotelName: "호텔 그레이스리 신주쿠", totalKrw: 320000, vendor: "agoda", checkOut: "2026-12-22", freeCancelUntil: "2026-12-18T23:59" });
     expect(b).not.toHaveProperty("guestName");
   });
+  it("객실 이름·조식·객실 수·아동 나이도 읽는다", () => {
+    const b = shapeParsed({ ...base, room_name: "스탠다드 더블룸, 금연", breakfast_included: true, rooms: 1, children_ages: [6] }, KEYS)!;
+    expect(b).toMatchObject({ roomName: "스탠다드 더블룸, 금연", breakfast: true, rooms: 1, childAges: [6] });
+    expect(shapeParsed({ ...base, children_ages: [] }, KEYS)!.childAges).toBeNull();
+    expect(shapeParsed(base, KEYS)!.breakfast).toBeNull();
+  });
   it("원화가 아니면 총액을 비운다", () => {
     expect(shapeParsed({ ...base, total_price: 35000, currency: "JPY" }, KEYS)!.totalKrw).toBeNull();
   });

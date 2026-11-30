@@ -31,6 +31,7 @@ describe("객실별 요금 읽기", () => {
     expect(p.rates?.length).toBeGreaterThan(5);
     expect(p.taxExclusive).toBeUndefined();
     expect(p.sources.some((s) => s.freeCancelDate === "2026-12-11")).toBe(true);
+    expect(p.info?.address).toContain("Kabukicho"); // '이 숙소가 맞나요?' 확인에 보여 줄 주소
   });
 
   it("객실 이름 맞추기: 등급과 침대가 둘 다 같아야 same", () => {
