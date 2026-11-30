@@ -1758,7 +1758,7 @@ function HomeResult({ m, saved, onBack, onSave, onOpen, onRetry, onAiRetry, onPl
               <button type="button" className="tb-cta small" onClick={onRetry}>
                 {SEARCH_RETRY_LABEL}
               </button>
-              <a className="tb-btn tb-err-sub" href={m.t === "stay" ? sellerSearchUrl("agoda", m.query.place, m.query) : flightLink(m.query)} target="_blank" rel="noopener noreferrer">
+              <a className="tb-btn tb-err-sub" data-out={m.t === "stay" ? "stay" : "flight"} href={m.t === "stay" ? sellerSearchUrl("agoda", m.query.place, m.query) : flightLink(m.query)} target="_blank" rel="noopener noreferrer">
                 {m.t === "stay" ? "아고다에서 보기" : "트립닷컴에서 보기"} <IconOut />
               </a>
             </div>

@@ -163,7 +163,7 @@ export function SharedTripView({ code }: { code: string | null }) {
                         지금 {won(now.cost)} · {sellerDef(now.key).ko}
                       </b>
                       {diff !== null && Math.abs(diff) >= MIN_DIFF && <em className={`tb-pchg${diff < 0 ? " down" : " up"}`}>{changeText(diff).replace("담을 때보다", "공유할 때보다")}</em>}
-                      <a className="tb-book" href={now.href} target="_blank" rel={linkRel(now.key)}>
+                      <a className="tb-book" data-out="stay" href={now.href} target="_blank" rel={linkRel(now.key)}>
                         {sellerDef(now.key).ko}에서 보기 <IconOut />
                       </a>
                     </>

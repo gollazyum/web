@@ -18,12 +18,25 @@ export const STAT_METRICS = [
   "ai_helper", // 숙소·항공 도우미, 비교함 결론
   "ai_trip", // 탐색 탭 AI (문장 → 조건, 추천 3곳, 체크포인트, 숙소 질문)
   "ai_booking", // 예약 확인서 읽기
+  "ai_tokens_in", // AI에 보낸 글자 양(토큰) — 비용 계산용
+  "ai_tokens_out", // AI가 쓴 글자 양(토큰)
+  "ai_fail", // AI 답을 못 받음 (오류·시간 초과·거절)
+  "search_fail", // 가격 조회 실패 (외부 오류)
+  "search_quota", // 가격 조회 한도 초과
+  "cron_run", // 가격 지킴이 자동 확인이 돈 횟수 (15분마다)
+  "cron_error", // 자동 확인이 중간에 멈춤
+  "out_stay", // 숙소 '예약처에서 보기' 클릭
+  "out_flight", // 항공 '예약하러 가기' 클릭
 ] as const;
 export type StatMetric = (typeof STAT_METRICS)[number];
 
 const on = () => !!(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-async function bump(metric: StatMetric, delta: number): Promise<void> {
+// 숙소 검색 도시 (city_ + 도시 키). 도시 이름만 세고 누가 찾았는지는 남기지 않는다
+const CITY_METRIC = /^city_[a-z0-9-]{1,40}$/;
+export type CityMetric = `city_${string}`;
+
+async function bump(metric: StatMetric | CityMetric, delta: number): Promise<void> {
   try {
     const { rpc } = await import("./supabase-server");
     await rpc("increment_site_stat", { p_day: usageDate(), p_metric: metric, p_delta: delta });
@@ -33,8 +46,8 @@ async function bump(metric: StatMetric, delta: number): Promise<void> {
 }
 
 // 응답을 보낸 뒤에 센다 (기다리는 시간이 늘지 않게). 요청 밖(테스트 등)이면 그냥 보낸다. 절대 던지지 않는다
-export function countStat(metric: StatMetric, delta = 1): void {
-  if (!on() || !STAT_METRICS.includes(metric)) return;
+export function countStat(metric: StatMetric | CityMetric, delta = 1): void {
+  if (!on() || !(STAT_METRICS.includes(metric as StatMetric) || CITY_METRIC.test(metric)) || !Number.isFinite(delta) || delta <= 0) return;
   const job = () => bump(metric, delta);
   try {
     after(job);
@@ -48,4 +61,17 @@ export function searchMetric(params: Record<string, string>): "search_stay" | "s
   if (params.engine === "google_flights") return "search_flight";
   if (params.engine === "google_hotels") return params.property_token ? "search_price" : "search_stay";
   return null;
+}
+
+// 숙소 검색 1번의 도시 (cityKey 결과). 키 모양이 아니면 세지 않는다
+export function countCity(key: string): void {
+  const m = `city_${key}`;
+  if (CITY_METRIC.test(m)) countStat(m as CityMetric);
+}
+
+// AI 사용량(토큰) 기록. usage가 없으면 아무것도 하지 않는다
+export function countTokens(usage: { input_tokens?: number | null; output_tokens?: number | null } | null | undefined): void {
+  if (!usage) return;
+  if (usage.input_tokens) countStat("ai_tokens_in", usage.input_tokens);
+  if (usage.output_tokens) countStat("ai_tokens_out", usage.output_tokens);
 }

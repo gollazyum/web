@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { countStat, countTokens } from "./site-stats";
 
 // 로보티 AI 대화 공통 부분: 질문 횟수 제한, 대화 기록 검사, Claude 답을 글자 흐름으로 보내기.
 // 서버에서만 쓴다. API 키는 Vercel 환경변수 ANTHROPIC_API_KEY 에만 둔다.
@@ -71,10 +72,12 @@ export function streamReply(system: string, messages: Anthropic.Beta.BetaMessage
           }
         }
         const final = await stream.finalMessage();
+        countTokens(final.usage);
         if (final.stop_reason === "refusal" && !sent) {
           controller.enqueue(encoder.encode("그 질문에는 답하기 어려워요. 여행이나 숙소 이야기라면 언제든 도와드릴게요!"));
         }
       } catch (error) {
+        countStat("ai_fail");
         if (error instanceof Anthropic.RateLimitError) {
           controller.enqueue(encoder.encode("\n\n지금 질문이 많아서 잠시 후에 다시 물어봐 주세요."));
         } else if (error instanceof Anthropic.APIError) {
@@ -105,6 +108,7 @@ export async function jsonReply<T>(system: string, user: string | Anthropic.Beta
   const started = Date.now();
   const fail = (why: string) => {
     console.error(`trip ai fail: ${why} after ${Date.now() - started}ms`);
+    countStat("ai_fail");
     onFail?.(why);
     return null;
   };
@@ -120,6 +124,7 @@ export async function jsonReply<T>(system: string, user: string | Anthropic.Beta
       // 함수 최대 60초 안에 끝나도록: 한 번 25초, SDK 재시도 1번까지 (429·5xx·연결 오류만 다시 보냄)
       { timeout: 25_000, maxRetries: 1 },
     );
+    countTokens(res.usage);
     if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return fail(String(res.stop_reason));
     const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     try {

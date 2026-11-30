@@ -109,6 +109,7 @@ async function callOnce(params: Record<string, string>, key: string, engine: str
     text = await res.text();
   } catch (e) {
     console.error("[search] fetch", engine, scrubKey(e instanceof Error ? `${e.name}: ${e.message}` : String(e)));
+    countStat("search_fail");
     throw new SearchFail("upstream");
   }
   let json: Record<string, unknown> | null = null;
@@ -120,10 +121,12 @@ async function callOnce(params: Record<string, string>, key: string, engine: str
   const error = typeof json?.error === "string" ? json.error : "";
   if (isQuota(res.status, error || (json ? "" : text))) {
     console.error("[search] quota", engine, res.status, scrubKey(error || text.slice(0, 300)));
+    countStat("search_quota");
     throw new SearchFail("quota");
   }
   if (!json || (!res.ok && !error.includes(NO_RESULTS))) {
     console.error("[search] upstream", engine, res.status, scrubKey(error || text.slice(0, 300)));
+    countStat("search_fail");
     throw new SearchFail("upstream");
   }
   return json;

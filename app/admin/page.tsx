@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { ADMIN_COOKIE, adminPassword, cookieOk } from "@/lib/admin-auth";
-import { WATCH_PLAN_LIMIT, watchLevel, type DayRow } from "@/lib/admin-days";
+import { AI_USD_PER_M_IN, AI_USD_PER_M_OUT, WATCH_PLAN_LIMIT, watchLevel, type DayRow } from "@/lib/admin-days";
 import { loadAdminStats } from "@/lib/admin-stats";
 import "./admin.css";
 
@@ -14,6 +14,14 @@ const ERR: Record<string, string> = { bad: "비밀번호가 맞지 않아요.", 
 
 const n = (v: number | null | undefined) => (v === null || v === undefined ? "-" : v.toLocaleString("ko-KR"));
 const sum = (rows: DayRow[], k: keyof DayRow) => (rows.some((r) => r[k] === null) ? null : rows.reduce((a, r) => a + (r[k] as number), 0));
+// 앞 단계 대비. 한 사람이 숙소 여러 곳을 열어 보면 100%를 넘어서, 그때는 '앞 단계 1번당 몇 번'으로 쓴다
+const stepOf = (a: number | null, b: number | null) => {
+  if (a === null || b === null || b <= 0) return "-";
+  const r = a / b;
+  return r > 1 ? `앞 단계 1번당 ${r.toFixed(1)}번` : `앞 단계의 ${Math.round(r * 100)}%`;
+};
+const won = (v: number | null) => (v === null ? "-" : `${v.toLocaleString("ko-KR")}원`);
+const LIGHT_TEXT = { ok: "정상", warn: "확인 필요", bad: "문제", off: "대기" } as const;
 const md = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
 
 function Login({ e }: { e?: string }) {
@@ -58,6 +66,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const rows = [...s.days].reverse();
   const level = watchLevel(s.watchActive);
   const pct = s.watchActive === null ? 0 : Math.min(100, Math.round((s.watchActive / WATCH_PLAN_LIMIT) * 100));
+  const visits = sum(s.days, "visit");
+  const searches = sum(s.days, "stay") === null || sum(s.days, "flight") === null ? null : (sum(s.days, "stay") as number) + (sum(s.days, "flight") as number);
+  const priceViews = sum(s.days, "price");
+  const outs = sum(s.days, "outStay") === null || sum(s.days, "outFlight") === null ? null : (sum(s.days, "outStay") as number) + (sum(s.days, "outFlight") as number);
+  const regs = sum(s.days, "registered");
+  const funnel = [
+    { label: "방문", v: visits, prev: null as number | null },
+    { label: "검색", v: searches, prev: visits },
+    { label: "숙소 가격 보기", v: priceViews, prev: searches },
+    { label: "예약처로 이동", v: outs, prev: priceViews },
+    { label: "가격 지킴이 등록", v: regs, prev: outs },
+  ];
   const now = new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
   return (
@@ -76,6 +96,20 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {s.db && !s.statsReady ? (
         <p className="adm-warn">방문자·검색·AI 숫자는 아직 쌓이지 않아요. Supabase SQL Editor에 안내드린 SQL을 한 번 실행하면 그때부터 세기 시작해요.</p>
       ) : null}
+
+      <section className="adm-lights" aria-label="사이트 상태">
+        {s.lights.map((l) => (
+          <div key={l.key} className={`adm-light adm-light-${l.level}`}>
+            <span className="adm-dot" aria-hidden />
+            <div>
+              <p className="adm-light-l">
+                {l.label} <b>{LIGHT_TEXT[l.level]}</b>
+              </p>
+              <p className="adm-light-t">{l.text}</p>
+            </div>
+          </div>
+        ))}
+      </section>
 
       <section className={`adm-cap adm-cap-${level ?? "ok"}`}>
         <div className="adm-cap-head">
@@ -105,6 +139,59 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <Card label="초대 링크" value={n(sum(s.days, "refVisit"))} sub={`${range}일 방문 · 등록 ${n(sum(s.days, "refJoin"))}`} />
       </section>
 
+      <section className="adm-box">
+        <h2>{range}일 동안 손님 흐름</h2>
+        <ol className="adm-funnel">
+          {funnel.map((f) => (
+            <li key={f.label}>
+              <p className="adm-funnel-l">{f.label}</p>
+              <p className="adm-funnel-v">{n(f.v)}</p>
+              {f.prev !== null ? <p className="adm-funnel-p">{stepOf(f.v, f.prev)}</p> : <p className="adm-funnel-p">&nbsp;</p>}
+            </li>
+          ))}
+        </ol>
+        <p className="adm-foot">예약처로 이동: 숙소 {n(sum(s.days, "outStay"))}번 · 항공 {n(sum(s.days, "outFlight"))}번. 방문은 날마다 따로 세서, 같은 사람이 여러 날 오면 여러 번 들어가요.</p>
+      </section>
+
+      <div className="adm-two">
+        <section className="adm-box">
+          <h2>{range}일 인기 도시 (숙소 검색)</h2>
+          {s.cities.length ? (
+            <ol className="adm-cities">
+              {s.cities.map((c, i) => (
+                <li key={c.key}>
+                  <span className="adm-rank">{i + 1}</span>
+                  <span className="adm-city">{c.label}</span>
+                  <span className="adm-city-n">{n(c.count)}번</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="adm-foot">아직 검색이 쌓이지 않았어요.</p>
+          )}
+        </section>
+        <section className="adm-box">
+          <h2>{Number(s.cost.month.slice(5))}월 비용 (대략)</h2>
+          <dl className="adm-cost">
+            <div>
+              <dt>유료 가격 조회</dt>
+              <dd>
+                {n(s.cost.paid)}번 <small>이 속도면 월말 약 {n(s.cost.paidProjected)}번{s.left ? ` / 제공량 ${n(s.left.total)}` : ""}</small>
+              </dd>
+            </div>
+            <div>
+              <dt>AI</dt>
+              <dd>
+                {won(s.cost.aiKrw)} <small>이 속도면 월말 약 {won(s.cost.aiKrwProjected)}</small>
+              </dd>
+            </div>
+          </dl>
+          <p className="adm-foot">
+            가격 조회는 월 요금제 안에서 쓰는 횟수예요. AI 비용은 쓴 양으로 계산한 값이에요 (100만 토큰당 ${AI_USD_PER_M_IN} / ${AI_USD_PER_M_OUT}, 1달러 1,400원). AI는 이번 업데이트 뒤부터 세요.
+          </p>
+        </section>
+      </div>
+
       <nav className="adm-range">
         {RANGES.map((r) => (
           <a key={r} href={`/admin?d=${r}`} className={r === range ? "on" : undefined}>
@@ -124,6 +211,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <th>항공 검색</th>
               <th>유료 조회</th>
               <th>AI</th>
+              <th>예약처 이동</th>
               <th>지킴이 등록</th>
               <th>알림</th>
               <th>초대 방문/등록</th>
@@ -147,6 +235,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 </td>
                 <td>{n(r.paid)}</td>
                 <td>{n(r.ai)}</td>
+                <td>{r.outStay === null || r.outFlight === null ? "-" : n(r.outStay + r.outFlight)}</td>
                 <td>{n(r.registered)}</td>
                 <td>{n(r.notices)}</td>
                 <td>
@@ -162,6 +251,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <td>{n(sum(s.days, "flight"))}</td>
               <td>{n(sum(s.days, "paid"))}</td>
               <td>{n(sum(s.days, "ai"))}</td>
+              <td>{n(outs)}</td>
               <td>{n(sum(s.days, "registered"))}</td>
               <td>{n(sum(s.days, "notices"))}</td>
               <td>
@@ -179,6 +269,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <li>검색: 사람이 누른 검색 수예요. 괄호 안은 저장된 결과가 없어 새로 조회한 수예요 (나머지는 저장된 결과라 돈이 들지 않아요).</li>
           <li>유료 조회: 실제로 돈이 드는 가격 조회 수예요. 사람 검색과 가격 지킴이 자동 확인을 합친 값이에요.</li>
           <li>AI: AI에게 물어본 횟수예요 (대화, 숙소·항공 도우미, 탐색 탭, 예약 확인서 읽기).</li>
+          <li>예약처 이동: '예약처에서 보기'나 항공 '예약하러 가기'를 누른 수예요. 실제 예약 수는 제휴사 화면에서 확인해야 해요.</li>
+          <li>신호등: 초록은 정상, 주황은 한번 확인, 빨강은 바로 확인이 필요해요. 회색은 아직 숫자가 없어요.</li>
           <li>개인정보는 모으지 않아요. 날짜별 숫자만 저장해요.</li>
         </ul>
       </section>
