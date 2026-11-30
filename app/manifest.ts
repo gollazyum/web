@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: `${brand.appName} | ${site.name}`,
     short_name: brand.appName,
-    description: "가고 싶은 여행을 말하면 AI가 취향에 맞는 숙소와 항공편을 먼저 보여 드려요.",
+    description: site.description, // config/siteConfig.ts 한 줄 소개
     lang: "ko",
     start_url: "/",
     scope: "/",

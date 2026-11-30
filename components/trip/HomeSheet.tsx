@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FLIGHT_OPTS, STAY_OPTS, stayTasteOf } from "@/lib/home-opts";
 import type { FlightQuery, StayQuery } from "@/lib/trip";
-import { SearchCard, type SearchKind } from "./SearchCard";
+import { SearchCard, type SearchKind, type StayCond } from "./SearchCard";
 import { Sheet } from "./Sheet";
 import { IconBed, IconPlane } from "./icons";
 
@@ -100,7 +100,7 @@ const TRUST = ["검색과 비교는 바로 무료", "예약과 결제는 공식 
 
 // 홈 첫 화면 검색 칸: [숙소 | 항공권 | 한 줄로 말하기].
 // '한 줄로 말하기'는 자연어 입력창 하나만 열고, 보내면 기존 AI 추천(/chat) 흐름으로 이어진다 (보낼 때만 AI 1회)
-export function HomeSearch({ kind, onKind, stay, flight, onStay, onFlight, onTalk }: { kind: SearchKind; onKind: (k: SearchKind) => void; stay: Partial<StayQuery>; flight: Partial<FlightQuery>; onStay: (q: StayQuery, opts: string[]) => void; onFlight: (q: FlightQuery, opts: string[]) => void; onTalk: (text: string) => void }) {
+export function HomeSearch({ kind, onKind, stay, flight, onStay, onFlight, onTalk, onStayCond }: { kind: SearchKind; onKind: (k: SearchKind) => void; stay: Partial<StayQuery>; flight: Partial<FlightQuery>; onStay: (q: StayQuery, opts: string[]) => void; onFlight: (q: FlightQuery, opts: string[]) => void; onTalk: (text: string) => void; onStayCond?: (c: StayCond) => void }) {
   const [talk, setTalk] = useState(false);
   const [text, setText] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -152,6 +152,7 @@ export function HomeSearch({ kind, onKind, stay, flight, onStay, onFlight, onTal
           flight={flight}
           cta="총액으로 찾기"
           onTalk={() => openTalk()}
+          onStayCond={onStayCond}
           onStay={(q) => onStay({ ...q, budget, taste: q.taste }, [])}
           onFlight={(q) => onFlight(q, [])}
         />

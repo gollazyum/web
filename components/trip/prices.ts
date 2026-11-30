@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { sellerRows, type HotelOption } from "@/lib/hotels";
-import type { HotelSellerKey } from "@/lib/hotel-sellers";
+import { hotelSellerKey, type HotelSellerKey } from "@/lib/hotel-sellers";
 import { nightsOf, stayTotal, type StayQuery } from "@/lib/trip";
 import { stayPrices } from "./api";
 import { priceCacheSec } from "@/lib/stay-cache";
@@ -26,6 +26,7 @@ export type Verified = {
   top?: { key: HotelSellerKey; cost: number; fc?: boolean }[]; // 낮은 예약처 2곳 (PC 목록 행 안)
   rows?: StoredRow[]; // 예약처 배열 전체 (싼 순). 상세·시트가 같은 배열을 그린다
   partial?: true; // 예약처 조회에 실패해 검색 목록 값으로 맞춘 값 (확정 값이 아님)
+  db?: true; // 서버 가격 기록(hotel_price_history)에서 읽은 마지막 확인가. 늘 '다시 확인할 값'으로 본다
 };
 
 const PREFIX = "tb-price-v3:";
@@ -36,7 +37,13 @@ let version = 0;
 
 const keyOf = (token: string, q: Pick<StayQuery, "checkIn" | "checkOut" | "adults" | "childAges" | "rooms">) => `${token}:${q.checkIn}:${q.checkOut}:${q.adults}${q.childAges?.length ? `:c${q.childAges.join(".")}` : ""}${(q.rooms ?? 1) > 1 ? `:r${q.rooms}` : ""}`;
 const checkInOf = (k: string) => /:(\d{4}-\d{2}-\d{2}):\d{4}-\d{2}-\d{2}:/.exec(k)?.[1] ?? "";
-const alive = (k: string, v: Verified, now = Date.now()) => now - v.at <= priceCacheSec(checkInOf(k), now) * 1000;
+// fresh: 다시 사지 않고 그대로 쓰는 시간 안 (12시간, 체크인 7일 안은 60분)
+const alive = (k: string, v: Verified, now = Date.now()) => !v.db && now - v.at <= priceCacheSec(checkInOf(k), now) * 1000;
+// [2026-11-30] 확인가는 12시간이 지나도 지우지 않고 '마지막 확인가'로 계속 보여 준다 (확인 시각을 같이 쓴다).
+// 체크인 날짜가 지났거나 14일 넘게 지난 값만 지운다
+const KEEP_MS = 14 * 86_400_000;
+const localDay = (now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+const kept = (k: string, v: Verified, now = Date.now()) => now - v.at <= KEEP_MS && checkInOf(k) >= localDay(now);
 
 // 새 값을 받아도 되는지 (옛 가격·미확정 값이 최신 확정 값을 덮어쓰지 않게)
 export function acceptIncoming(existing: Verified | undefined, incoming: Verified): boolean {
@@ -63,7 +70,7 @@ function init() {
     for (const k of keys) {
       try {
         const v = JSON.parse(localStorage.getItem(k) ?? "null") as Verified | null;
-        if (!v || typeof v.at !== "number" || !alive(k.slice(PREFIX.length), v, now)) localStorage.removeItem(k);
+        if (!v || typeof v.at !== "number" || !kept(k.slice(PREFIX.length), v, now)) localStorage.removeItem(k);
         else live.push({ k, at: v.at });
       } catch {
         localStorage.removeItem(k);
@@ -87,21 +94,29 @@ function init() {
   });
 }
 
-export function getVerified(token: string, q: Pick<StayQuery, "checkIn" | "checkOut" | "adults">): Verified | undefined {
+// 마지막 확인가 (12시간이 지난 값도). 확인 시각이 지나도 화면에서 숨기지 않는다.
+// 찾는 열쇠는 숙소 token + 체크인 + 체크아웃(박 수) + 성인 + 아동 나이 + 객실 수뿐이다 (도시 이름 글자로 찾지 않는다)
+export function getLastVerified(token: string, q: Pick<StayQuery, "checkIn" | "checkOut" | "adults">): Verified | undefined {
   init();
   const k = keyOf(token, q);
   const hit = mem.get(k);
-  if (hit) return alive(k, hit) ? hit : undefined;
+  if (hit) return kept(k, hit) ? hit : undefined;
   try {
     const raw = localStorage.getItem(PREFIX + k);
     if (!raw) return undefined;
     const v = JSON.parse(raw) as Verified;
-    if (typeof v.at !== "number" || !alive(k, v)) return undefined;
+    if (typeof v.at !== "number" || !kept(k, v)) return undefined;
     mem.set(k, v);
     return v;
   } catch {
     return undefined;
   }
+}
+
+// 다시 사지 않아도 되는 확인가만 (12시간, 체크인 7일 안은 60분 안). 지난 값은 undefined
+export function getVerified(token: string, q: Pick<StayQuery, "checkIn" | "checkOut" | "adults">): Verified | undefined {
+  const v = getLastVerified(token, q);
+  return v && alive(keyOf(token, q), v) ? v : undefined;
 }
 
 type InRow = { cost: number; key: HotelSellerKey; freeCancel?: boolean; approx?: boolean; href?: string; name?: string };
@@ -123,7 +138,7 @@ export function setVerified(token: string, q: Pick<StayQuery, "checkIn" | "check
     rows: rows.map((r) => ({ key: r.key, cost: r.cost, ...(r.freeCancel ? { fc: true } : {}), ...(r.approx ? { approx: true } : {}), ...(r.href ? { href: r.href } : {}), ...(r.name ? { name: r.name } : {}) })),
     ...(fresh ? {} : { partial: true as const }),
   };
-  const old = getVerified(token, q);
+  const old = getLastVerified(token, q);
   if (!acceptIncoming(old, v)) return false;
   if (old && old.at === v.at && JSON.stringify(old) === JSON.stringify(v)) return true;
   mem.set(k, v);
@@ -134,6 +149,21 @@ export function setVerified(token: string, q: Pick<StayQuery, "checkIn" | "check
   }
   bumpAll();
   return true;
+}
+
+// 서버 가격 기록에서 읽은 마지막 확인가를 이 기기에 없을 때만 채운다 (이미 있는 값은 덮어쓰지 않는다)
+export function seedLastVerified(token: string, q: Pick<StayQuery, "checkIn" | "checkOut" | "adults">, total: number, at: number, seller?: HotelSellerKey) {
+  init();
+  if (getLastVerified(token, q) || !(total > 0) || !(at > 0)) return;
+  const k = keyOf(token, q);
+  const v: Verified = { total, count: 0, at, ...(seller ? { seller } : {}), partial: true, db: true };
+  mem.set(k, v);
+  try {
+    localStorage.setItem(PREFIX + k, JSON.stringify(v));
+  } catch {
+    // 저장소가 가득 차면 이 화면에서만 맞춘다
+  }
+  bumpAll();
 }
 
 // 예약처 가격을 받는 중인 숙소 (카드에 '예약처 가격을 확인하는 중'을 보여 준다)
@@ -161,14 +191,15 @@ export function usePriceVersion(): number {
 
 // 카드에 보여 줄 금액. verified: 시트 1위 총액과 같은 값, none: 허용 예약처 0곳, checking: 예약처 가격을 받는 중
 // verified가 아니면 검색 목록에 같이 온 '예상' 금액이다 (예약처마다 달라질 수 있어 화면에 '예상'을 크게 붙인다)
-export type ShownPrice = { value: number | null; verified: boolean; none: boolean; count: number | null; checking?: boolean; seller?: HotelSellerKey; fc?: boolean; was?: number; at?: number; save?: number }; // at: 예약처 가격을 확인한 시각, was: 검색 때 보였던 예상 금액 (확인한 금액과 다를 때만)
+export type ShownPrice = { value: number | null; verified: boolean; none: boolean; count: number | null; checking?: boolean; seller?: HotelSellerKey; fc?: boolean; was?: number; at?: number; save?: number; stale?: boolean }; // at: 예약처 가격을 확인한 시각, was: 검색 때 보였던 예상 금액 (확인한 금액과 다를 때만), stale: 12시간(체크인 7일 안은 60분)이 지난 마지막 확인가
 
 export function shownPrice(h: HotelOption, q: StayQuery): ShownPrice {
-  const v = getVerified(h.token, q);
+  const v = getLastVerified(h.token, q);
   if (v) {
     const est = stayTotal(h, nightsOf(q))?.value ?? null;
     const was = est !== null && v.total !== null && Math.abs(est - v.total) >= 100 ? est : undefined;
-    return { value: v.total, verified: v.total !== null, none: v.total === null, count: v.count, seller: v.seller, fc: v.fc, at: v.at, ...(was ? { was } : {}), ...(v.save ? { save: v.save } : {}) };
+    const stale = !alive(keyOf(h.token, q), v);
+    return { value: v.total, verified: v.total !== null, none: v.total === null, count: v.count, seller: v.seller, fc: v.fc, at: v.at, ...(was ? { was } : {}), ...(v.save ? { save: v.save } : {}), ...(stale ? { stale: true } : {}), ...(checking.has(keyOf(h.token, q)) ? { checking: true } : {}) };
   }
   return { value: stayTotal(h, nightsOf(q))?.value ?? null, verified: false, none: false, count: null, checking: checking.has(keyOf(h.token, q)) };
 }
@@ -191,11 +222,25 @@ export const checkedAtOf = (r: { data?: { checkedAt?: number }; at?: number }) =
 // 예약처 가격을 받아 카드 금액을 맞춘다 (같은 조건은 캐시라 다시 부르지 않는다).
 // 검색 직후에는 AI 추천 1위만 부르고, 나머지 추천 카드는 화면에 보이면(useLazyPrice) 또는 눌러서 시트를 열면 부른다
 const inflight = new Set<string>();
+// 12시간이 지난 마지막 확인가는 바로 보여 주고, 다시 확인은 한 검색 조건당 먼저 화면에 머문 3곳까지만 조용히 한다
+// (유료 조회가 한꺼번에 몰리지 않게). 나머지는 손님이 눌러 상세·예약처 표를 열 때 새로 받는다
+export const STALE_RECHECK_MAX = 3;
+const staleUsed = new Map<string, number>();
+const condOf = (q: StayQuery) => keyOf("", q);
+function takeStaleSlot(q: StayQuery): boolean {
+  const c = condOf(q);
+  const n = staleUsed.get(c) ?? 0;
+  if (n >= STALE_RECHECK_MAX) return false;
+  staleUsed.set(c, n + 1);
+  return true;
+}
 export function prefetchPrices(list: HotelOption[], q: StayQuery) {
   const hq = { q: q.place, checkIn: q.checkIn, checkOut: q.checkOut, adults: q.adults, rooms: q.rooms, childAges: q.childAges };
   for (const h of list) {
     const k = keyOf(h.token, q);
     if (inflight.has(k) || getVerified(h.token, q)) continue;
+    // 마지막 확인가가 있으면(12시간 지남) 다시 확인 몫이 남았을 때만. 실패하면 마지막 확인가를 그대로 둔다
+    if (getLastVerified(h.token, q) && !takeStaleSlot(q)) continue;
     inflight.add(k);
     setChecking(h.token, q, true);
     stayPrices(h.token, q, h.name).then((r) => {
@@ -234,4 +279,27 @@ export function useLazyPrice<T extends Element>(h: HotelOption | undefined, q: S
     };
   }, [token, q.checkIn, q.checkOut, q.adults, q.place, on]); // eslint-disable-line react-hooks/exhaustive-deps
   return ref;
+}
+
+// 이 기기에 확인가가 없는 목록 숙소는 서버 가격 기록의 '마지막 확인가'를 한 번에 받아 먼저 채운다 (외부 유료 조회 0회).
+// 성인만 · 1객실 검색일 때만 (기록이 그 조건만 있다). 같은 조건·같은 숙소는 한 번만 묻는다
+const askedLast = new Set<string>();
+export function useServerLastPrices(list: HotelOption[], q: StayQuery) {
+  const tokens = list.map((h) => h.token).join(",");
+  useEffect(() => {
+    if (!tokens || (q.childAges?.length ?? 0) > 0 || (q.rooms ?? 1) > 1) return;
+    const want = tokens.split(",").filter((t) => {
+      const k = keyOf(t, q);
+      if (askedLast.has(k) || getLastVerified(t, q)) return false;
+      askedLast.add(k);
+      return true;
+    });
+    if (!want.length) return;
+    fetch("/api/hotels/last-checked", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tokens: want.slice(0, 60), checkIn: q.checkIn, checkOut: q.checkOut, adults: q.adults }) })
+      .then((r) => (r.ok ? (r.json() as Promise<{ items?: { token: string; total: number; vendor: string | null; at: number }[] }>) : null))
+      .then((d) => {
+        for (const x of d?.items ?? []) seedLastVerified(x.token, q, x.total, x.at, hotelSellerKey(x.vendor) ?? undefined);
+      })
+      .catch(() => undefined);
+  }, [tokens, q.checkIn, q.checkOut, q.adults, q.rooms, (q.childAges ?? []).join(".")]); // eslint-disable-line react-hooks/exhaustive-deps
 }

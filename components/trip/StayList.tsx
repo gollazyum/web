@@ -14,7 +14,8 @@ import { guestText, isPlainReason, nightsOf, roomsOf, won, type StayQuery } from
 import { partyFitText } from "@/lib/room-fit";
 import { SIMILAR_EVENT, takeSimilar } from "./similar";
 import { checkedText } from "@/lib/checked-at";
-import { getVerified, shownPrice, useLazyPrice, usePriceVersion, verifiedCost } from "./prices";
+import { PriceTag } from "./PriceTag";
+import { getVerified, shownPrice, useLazyPrice, usePriceVersion, useServerLastPrices, verifiedCost } from "./prices";
 import { changeText, savedBaseFor } from "./saved-price";
 import { savedDiff, useWatch, useWatchBusy } from "./PriceWatch";
 import { AiSortInfo } from "./AiSortInfo";
@@ -103,6 +104,7 @@ export function StayList({ query, options, picks, aiPending, saved, onSave, onOp
   // AI가 실패해 가격 기준으로 둔 3곳에는 'AI 추천' 칩·이유를 달지 않는다
   const reasons = useMemo(() => new Map(aiOff && !mine ? [] : aiPicks.map((p) => [p.token, partyReason(p.reason, (query.childAges ?? []).length)])), [aiPicks, aiOff, mine, query.childAges]);
   const pv = usePriceVersion(); // 예약처 시트·미리 조회로 맞춘 금액이 오면 다시 계산
+  useServerLastPrices(options, query); // 이 기기에 확인가가 없으면 서버 기록의 마지막 확인가를 먼저 채운다
   // 정렬·요금 필터·'최저가' 배지는 예약처에서 확인한 금액만 쓴다 (확인 전 예상 금액은 쓰지 않는다)
   const cost = (h: HotelOption) => verifiedCost(h, query);
   const cheapest = useMemo(() => {
@@ -244,6 +246,13 @@ export function StayList({ query, options, picks, aiPending, saved, onSave, onOp
           </aside>
         )}
         <div className={side ? "tb-results-main" : undefined}>
+          {/* 목록 전체에 확인한 가격이 한 곳도 없을 때만 한 줄 안내 (한 곳이라도 확인되면 숨긴다) */}
+          {options.length > 0 && !options.some((h) => shownPrice(h, query).verified) && (
+            <p className="tb-recheck-note" role="status">
+              지금은 예약처 가격을 다시 확인하고 있어요.
+              <small>표시된 금액은 예상 {nights}박 총액이에요</small>
+            </p>
+          )}
           {!bare && aiOff && !aiPending && <AiOffNote onRetry={onAiRetry} />}
           {!bare && (
             <AiTop3
@@ -276,7 +285,7 @@ export function StayList({ query, options, picks, aiPending, saved, onSave, onOp
           )}
           <p className="tb-results-note">
             {!aiPending && !aiOff && top3.length ? (
-              <>{rowsShown.length}곳 중 {top3.length}곳을 골랐어요 · </>
+              <>{rowsShown.length}곳 중 {top3.length}곳을 먼저 추천해요 · </>
             ) : (
               <>
                 숙소 {rowsShown.length}곳 · <span className="tb-pc-only">{aiPending ? "AI가 취향에 맞는 곳을 살펴보는 중이에요" : `확인한 낮은 가격 ${Math.min(3, picks.length)}곳을 위에 모았어요`} · </span>
@@ -390,8 +399,8 @@ function AiTop3({ hotels, reasons, pending, off, query, onOpen, taste }: { hotel
                       <small>예약처 가격 없음</small>
                     ) : p.value !== null ? (
                       <>
-                        {!p.verified && <><em className="tb-est">예상</em>{" "}</>}
-                        <b className={p.verified ? "ok" : "est"}>{won(p.value)}</b>
+                        <PriceTag est={!p.verified} />
+                        <b>{won(p.value)}</b>
                         <small> · {nights}박</small>
                       </>
                     ) : (
@@ -594,7 +603,7 @@ export function PriceBlock({ p, nights }: { p: ReturnType<typeof shownPrice>; ni
     return (
       <span className="tb-srow-price est">
         <span className="tb-price-line">
-          {p.value !== null && <><em className="tb-est">예상</em>{" "}</>}
+          {p.value !== null && <PriceTag est />}
           <strong>{p.value !== null ? won(p.value) : "가격 확인"}</strong>
         </span>
         <small>{nights}박 · 예약처 확인 전 금액</small>
@@ -610,7 +619,10 @@ export function PriceBlock({ p, nights }: { p: ReturnType<typeof shownPrice>; ni
   return (
     <span className="tb-srow-price">
       {p.seller && <em className="tb-seller-chip">확인한 최저가 · {sellerDef(p.seller).ko}</em>}
-      <strong>{p.value !== null ? won(p.value) : "가격 확인"}</strong>
+      <span className="tb-price-line">
+        {p.value !== null && <PriceTag />}
+        <strong>{p.value !== null ? won(p.value) : "가격 확인"}</strong>
+      </span>
       <small className="tb-price-sub">
         {nights}박 총액 {perNight}
       </small>

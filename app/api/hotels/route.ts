@@ -1,5 +1,5 @@
 import { lowestNightly, type HotelOption, type NearPlace, type HotelPrices, type HotelResults } from "@/lib/hotels";
-import { DATE, DETAIL_DAILY_CAP, serpSearch, today } from "@/lib/serpapi";
+import { DATE, DETAIL_DAILY_CAP, isBatchReq, serpSearch, today } from "@/lib/serpapi";
 import { normalizeText } from "@/lib/search-cache";
 import { amenityKo, dealKo, kindKo } from "@/lib/hotelText";
 import { cleanSources, shapePrices, type SerpPrice } from "@/lib/hotel-prices";
@@ -14,7 +14,7 @@ import { countCity } from "@/lib/site-stats";
 import { recordSnapshot } from "@/lib/seller-snapshot";
 import { supabaseOn } from "@/lib/supabase-server";
 
-// 실시간 호텔 가격. SerpApi의 Google Hotels 결과를 받아 화면용으로 줄인다.
+// 호텔 가격 조회. 외부 검색 결과를 받아 화면용으로 줄인다.
 // token 없이 부르면 호텔 목록, token을 주면 그 호텔의 예약 사이트별 가격.
 export const runtime = "nodejs";
 // SerpApi 응답이 10초를 넘길 때가 있어 함수 시간을 넉넉히 준다
@@ -239,7 +239,7 @@ export async function POST(req: Request) {
   // 새로 받은 목록 예상가는 응답을 보낸 뒤 가격 기록에 남기고, 숙소 좌표·기본 정보는 hotels_master에 쌓는다 (둘 다 실패해도 응답과 무관)
   const city = popularCity(q.q);
   const cityKey = city ?? toCityKey(q.q); // 영어 소문자 슬러그 하나로 (lib/city-key.ts)
-  if (!q.page && !q.stars) countCity(cityKey); // 관리자 화면 인기 도시 (첫 검색만, 더 보기·성급 필터는 빼고)
+  if (!q.page && !q.stars && !isBatchReq(req)) countCity(cityKey); // 관리자 화면 인기 도시 (첫 검색만, 더 보기·성급 필터는 빼고)
   const onFresh = (d: HotelResults) =>
     after(async () => {
       await Promise.all([priceHistoryOn() ? recordPrices(listRows(d.options, { ...q, place: q.q })) : null, recordMaster(d.options, cityKey)]);

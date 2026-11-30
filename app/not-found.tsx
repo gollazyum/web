@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NotFoundPlaces } from "@/components/NotFoundPlaces";
 import { PageFooter, PageHeader } from "@/components/PageShell";
+import { site } from "@/lib/site";
 
 // 없는 주소: 한국어 안내 + 홈으로 + 인기 여행지 4곳. Next가 상태 코드 404를 그대로 보낸다
 export const metadata: Metadata = {
-  title: { absolute: "찾으시는 페이지가 없어요" },
+  title: { absolute: `찾으시는 페이지가 없어요 | ${site.name}` }, // 이름은 config/siteConfig.ts
   robots: { index: false },
 };
 

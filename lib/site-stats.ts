@@ -27,6 +27,7 @@ export const STAT_METRICS = [
   "cron_error", // 자동 확인이 중간에 멈춤
   "out_stay", // 숙소 '예약처에서 보기' 클릭
   "out_flight", // 항공 '예약하러 가기' 클릭
+  "batch_paid", // 홈 관심 여행지 정기 갱신이 쓴 유료 호출 수 (lib/home-batch.ts, 배치 하루 한도용)
 ] as const;
 export type StatMetric = (typeof STAT_METRICS)[number];
 

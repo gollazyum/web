@@ -7,6 +7,7 @@ import { isShownAmenity } from "@/lib/hotelText";
 import { pickSimilar, SIM_MAX, SIM_MIN } from "@/lib/similar-hotels";
 import { nightsOf, won, type StayQuery } from "@/lib/trip";
 import { shownPrice } from "./prices";
+import { PriceTag } from "./PriceTag";
 
 const ratingWord = (r: number) => (r >= 4.5 ? "최고" : r >= 4.2 ? "아주 좋음" : r >= 3.8 ? "좋음" : "보통");
 
@@ -92,7 +93,7 @@ export function SimilarHotels({ hotel, query, pool }: { hotel: HotelOption; quer
   return (
     <section className="tb-hp-sim" aria-labelledby="tb-sim-h">
       <h2 id="tb-sim-h">비슷한 후보 숙소</h2>
-      <p className="tb-note">가까운 거리·비슷한 등급과 평점으로 골랐어요{local.length >= SIM_MIN ? "" : " (가격은 숙소를 열면 확인해요)"}.</p>
+      <p className="tb-note">가까운 거리·비슷한 등급과 평점으로 모았어요{local.length >= SIM_MIN ? "" : " (가격은 숙소를 열면 확인해요)"}.</p>
       <div className="tb-sim-row">
         {list.map((s) => (
           <a
@@ -110,7 +111,7 @@ export function SimilarHotels({ hotel, query, pool }: { hotel: HotelOption; quer
             <small>{[s.stars ? `${s.stars}성급` : "", s.rating ? `★ ${s.rating.toFixed(1)}` : "", s.reviews ? `후기 ${s.reviews.toLocaleString("ko-KR")}` : ""].filter(Boolean).join(" · ")}</small>
             {s.price !== null && (
               <span className="tb-sim-price tb-num">
-                {!s.verified && <em className="tb-est">예상</em>} <b>{won(s.price)}</b> <small>· {nights}박</small>
+                <PriceTag est={!s.verified} /><b>{won(s.price)}</b> <small>· {nights}박</small>
               </span>
             )}
           </a>

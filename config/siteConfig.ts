@@ -17,12 +17,18 @@ export type BusinessInfo = {
 
 const finalized = process.env.NEXT_PUBLIC_BRAND_FINALIZED === "true";
 
+// 헤더 로고 옆 회색 '가칭' 표시를 켜고 끄는 한 줄 (true: 보임, false: 숨김). 환경변수 NEXT_PUBLIC_BRAND_FINALIZED=true 여도 숨겨진다
+const SHOW_TENTATIVE_LABEL = true;
+
 export const siteConfig = {
   brandName: "여행비서", // 화면에 보이는 서비스 이름 (가칭)
   aiName: "여행비서 AI",
   legalName: "Gollazyum", // 운영 이름: <title>·OG·약관·검색 노출. 도메인이 바뀔 때 같이 바꾼다
   url: "https://www.gollazyum.com",
-  showProvisionalBadge: !finalized, // true면 로고 옆에 회색 '가칭'
+  // 한 줄 소개: 브라우저 탭·검색 결과 설명·카카오톡 미리보기(og)·앱 설치 정보(manifest)가 모두 이 값을 쓴다
+  tagline: "아끼는 여행 예약, 예약 뒤 가격 지킴이까지",
+  description: "숙소·항공 예약처별 예상 총액을 한 화면에서 비교해 아끼고, 무료 취소로 예약한 숙소는 체크인 전까지 가격을 다시 확인해 더 싸지면 알려 드려요. 최종 금액은 결제 화면에서 확인하세요.",
+  showProvisionalBadge: SHOW_TENTATIVE_LABEL && !finalized, // true면 로고 옆에 회색 '가칭'
   businessInfo: {
     companyName: "[상호]",
     representative: "[대표자]",

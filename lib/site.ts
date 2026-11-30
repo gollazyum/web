@@ -6,7 +6,8 @@ export const site = {
   name: brand.legalName,
   nameKo: brand.legalName,
   url: siteConfig.url,
-  description: "숙소와 항공권의 예약처별 예상 총액을 한 화면에서 비교하세요(최종 금액은 결제 화면에서 확인). 예약은 이동한 예약 사이트에서 진행돼요.",
+  description: siteConfig.description, // 한 줄 소개는 config/siteConfig.ts 에서만 바꾼다
+  tagline: siteConfig.tagline,
   // 홈·약관·개인정보·404 바닥글 문구. 여기서만 바꾼다
   footerIntro: "숙소와 항공권의 예약처별 예상 총액을 한 화면에 모아 보여 드려요(최종 금액은 결제 화면에서 확인).",
   footerAffiliate: "이 사이트의 링크로 예약하시면 제휴사로부터 수수료를 받을 수 있지만, 내시는 금액은 같아요.",
