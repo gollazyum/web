@@ -3,7 +3,7 @@ import { applyPrices, CapReached, cronAuthorized, patchRows, stayPricesFor, type
 import { sb, supabaseOn } from "@/lib/supabase-server";
 
 // 가격 지킴이 크론. Supabase Cron이 15분마다 부른다 (supabase/price-watch.sql).
-// 1) 마감 6시간 전이 지난 예약은 조회 없이 끝낸다
+// 1) 지켜보기 끝(무료 취소 마감 하루 전, 한국 낮 시간)이 지났거나 마감까지 하루도 안 남은 예약은 조회 없이 끝낸다
 // 2) 다시 볼 때가 된 예약을 같은 숙소·날짜·인원끼리 묶어, 오래된 순으로 한 번에 최대 10묶음만 조회한다 (묶음당 조회 1번)
 // 3) 하루 유료 조회 상한을 넘으면 바로 멈추고, 24초가 지나면 남은 묶음은 다음 실행으로 넘긴다
 export const runtime = "nodejs";
@@ -25,7 +25,8 @@ export async function POST(req: Request) {
   const out = { expired: 0, groups: 0, checked: 0, failed: 0, cap: false, timeUp: false };
   try {
     // or=(…) 안에서는 시각의 ':'·'.'를 따옴표로 감싸야 해서, 두 조건을 따로 끝낸다
-    for (const cond of [`watch_until=lte.${enc(nowIso)}`, `check_in=lte.${kstDate(started)}`]) {
+    const dayLater = new Date(started + 86_400_000).toISOString();
+    for (const cond of [`watch_until=lte.${enc(nowIso)}`, `check_in=lte.${kstDate(started)}`, `free_cancel_until=lte.${enc(dayLater)}`]) {
       const gone = await sb<{ id: string }[]>(`watched_bookings?status=eq.active&${cond}&select=id`, {
         method: "PATCH",
         body: { status: "expired" },

@@ -1,3 +1,4 @@
+import type { RoomRate } from "./hotel-rates";
 import { buildPartnerBookingUrl } from "./affiliateLinks";
 import { agodaSearch, allowedSellers, hasSellerSearch, hotelSellerKey, isGoogleLink, sellerSearchUrl, type HotelSellerKey } from "./hotel-sellers";
 import { stayLimits } from "./hotelText";
@@ -12,6 +13,7 @@ export type HotelSource = {
   link: string; // 예약 사이트로 가는 주소
   official: boolean; // 호텔 공식 사이트
   freeCancel?: boolean; // 이 예약처 요금이 무료 취소 가능하다고 온 경우만 true
+  freeCancelDate?: string; // 무료 취소 마감 날짜 YYYY-MM-DD (온 경우만. 연도는 체크인 기준으로 채운다)
 };
 
 // 숙소에서 가까운 역·주요 장소 한 곳 (검색 결과에 온 값만. 없으면 null)
@@ -56,7 +58,7 @@ export type HotelInfo = {
   checkInTime?: string | null;
   checkOutTime?: string | null;
 };
-export type HotelPrices = { sources: HotelSource[]; topics: ReviewTopic[] | null; info?: HotelInfo | null; checkedAt?: number }; // checkedAt: 서버가 예약처 가격을 실제로 받은 시각 (Unix ms). 저장분을 다시 써도 그대로다 // topics: null이면 이 호텔은 주제 데이터가 없다
+export type HotelPrices = { sources: HotelSource[]; topics: ReviewTopic[] | null; info?: HotelInfo | null; checkedAt?: number; rates?: RoomRate[]; taxExclusive?: boolean }; // checkedAt: 서버가 예약처 가격을 실제로 받은 시각 (Unix ms). 저장분을 다시 써도 그대로다 // topics: null이면 이 호텔은 주제 데이터가 없다
 
 export type HotelQuery = { q: string; checkIn: string; checkOut: string; adults: number };
 

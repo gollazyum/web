@@ -1,0 +1,910 @@
+{
+ "search_parameters": {
+  "engine": "google_hotels",
+  "gl": "kr",
+  "hl": "ko",
+  "currency": "KRW",
+  "check_in_date": "2026-12-14",
+  "check_out_date": "2026-12-16",
+  "adults": 2,
+  "children": 0,
+  "property_token": "ChkI_Zmo7NeSqYDfARoML2cvMXB0X18zcGttEAE"
+ },
+ "address": "2 Chome-14-5 Kabukicho, Shinjuku City, Tokyo 160-0021 일본",
+ "name": "신주쿠 그랑벨 호텔",
+ "featured_prices": [
+  {
+   "source": "Expedia.co.kr",
+   "rooms": [
+    {
+     "name": "이코노미 더블룸, 금연",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "₩177,344",
+      "extracted_display_price": 177344,
+      "lowest": "₩177,344",
+      "extracted_lowest": 177344
+     },
+     "total_rate": {
+      "display_price": "₩354,689",
+      "extracted_display_price": 354689,
+      "lowest": "₩354,689",
+      "extracted_lowest": 354689
+     },
+     "rates": [
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 11일",
+       "free_cancellation_until_time": "오후 11:59",
+       "rate_per_night": {
+        "display_price": "₩177,344",
+        "extracted_display_price": 177344,
+        "lowest": "₩177,344",
+        "extracted_lowest": 177344
+       },
+       "total_rate": {
+        "display_price": "₩354,689",
+        "extracted_display_price": 354689,
+        "lowest": "₩354,689",
+        "extracted_lowest": 354689
+       },
+       "inclusions": [
+        "무료 취소 기한: 12월 11일"
+       ]
+      },
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 11일",
+       "free_cancellation_until_time": "오후 11:59",
+       "breakfast_included": true,
+       "rate_per_night": {
+        "display_price": "₩200,417",
+        "extracted_display_price": 200417,
+        "lowest": "₩200,417",
+        "extracted_lowest": 200417
+       },
+       "total_rate": {
+        "display_price": "₩400,833",
+        "extracted_display_price": 400833,
+        "lowest": "₩400,833",
+        "extracted_lowest": 400833
+       },
+       "inclusions": [
+        "무료 취소 기한: 12월 11일",
+        "조식"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "이그제큐티브 더블룸 / 캐주얼, 금연",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "₩379,969",
+      "extracted_display_price": 379969,
+      "lowest": "₩379,969",
+      "extracted_lowest": 379969
+     },
+     "total_rate": {
+      "display_price": "₩759,938",
+      "extracted_display_price": 759938,
+      "lowest": "₩759,938",
+      "extracted_lowest": 759938
+     },
+     "rates": [
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 11일",
+       "free_cancellation_until_time": "오후 11:59",
+       "breakfast_included": true,
+       "rate_per_night": {
+        "display_price": "₩379,969",
+        "extracted_display_price": 379969,
+        "lowest": "₩379,969",
+        "extracted_lowest": 379969
+       },
+       "total_rate": {
+        "display_price": "₩759,938",
+        "extracted_display_price": 759938,
+        "lowest": "₩759,938",
+        "extracted_lowest": 759938
+       },
+       "inclusions": [
+        "무료 취소 기한: 12월 11일",
+        "조식"
+       ]
+      }
+     ]
+    }
+   ],
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩177,340",
+    "extracted_display_price": 177340,
+    "lowest": "₩177,340",
+    "extracted_lowest": 177340
+   },
+   "total_rate": {
+    "display_price": "₩354,680",
+    "extracted_display_price": 354680,
+    "lowest": "₩354,680",
+    "extracted_lowest": 354680
+   },
+   "free_cancellation": true,
+   "free_cancellation_until_date": "6월 15일",
+   "free_cancellation_until_time": "오전 9:00"
+  },
+  {
+   "source": "Hoteles.com",
+   "rooms": [
+    {
+     "name": "이코노미 더블룸, 금연",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "₩177,344",
+      "extracted_display_price": 177344,
+      "lowest": "₩177,344",
+      "extracted_lowest": 177344
+     },
+     "total_rate": {
+      "display_price": "₩354,689",
+      "extracted_display_price": 354689,
+      "lowest": "₩354,689",
+      "extracted_lowest": 354689
+     },
+     "rates": [
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 11일",
+       "free_cancellation_until_time": "오후 11:59",
+       "rate_per_night": {
+        "display_price": "₩177,344",
+        "extracted_display_price": 177344,
+        "lowest": "₩177,344",
+        "extracted_lowest": 177344
+       },
+       "total_rate": {
+        "display_price": "₩354,689",
+        "extracted_display_price": 354689,
+        "lowest": "₩354,689",
+        "extracted_lowest": 354689
+       },
+       "inclusions": [
+        "무료 취소 기한: 12월 11일"
+       ]
+      },
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 11일",
+       "free_cancellation_until_time": "오후 11:59",
+       "breakfast_included": true,
+       "rate_per_night": {
+        "display_price": "₩200,417",
+        "extracted_display_price": 200417,
+        "lowest": "₩200,417",
+        "extracted_lowest": 200417
+       },
+       "total_rate": {
+        "display_price": "₩400,833",
+        "extracted_display_price": 400833,
+        "lowest": "₩400,833",
+        "extracted_lowest": 400833
+       },
+       "inclusions": [
+        "무료 취소 기한: 12월 11일",
+        "조식"
+       ]
+      }
+     ]
+    }
+   ],
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩177,340",
+    "extracted_display_price": 177340,
+    "lowest": "₩177,340",
+    "extracted_lowest": 177340
+   },
+   "total_rate": {
+    "display_price": "₩354,680",
+    "extracted_display_price": 354680,
+    "lowest": "₩354,680",
+    "extracted_lowest": 354680
+   },
+   "free_cancellation": true,
+   "free_cancellation_until_date": "6월 15일",
+   "free_cancellation_until_time": "오전 9:00"
+  },
+  {
+   "source": "Agoda",
+   "rooms": [
+    {
+     "name": "이코노미 더블룸",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "₩55,326",
+      "extracted_display_price": 55326,
+      "lowest": "₩55,326",
+      "extracted_lowest": 55326,
+      "before_taxes_fees": "₩55,326",
+      "extracted_before_taxes_fees": 55326,
+      "after_taxes_fees": "₩55,326",
+      "extracted_after_taxes_fees": 55326
+     },
+     "total_rate": {
+      "display_price": "₩110,653",
+      "extracted_display_price": 110653,
+      "lowest": "₩110,653",
+      "extracted_lowest": 110653,
+      "before_taxes_fees": "₩110,653",
+      "extracted_before_taxes_fees": 110653,
+      "after_taxes_fees": "₩110,653",
+      "extracted_after_taxes_fees": 110653
+     },
+     "rates": [
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 8일",
+       "free_cancellation_until_time": "오후 11:59",
+       "beds": [
+        {
+         "type": "Double",
+         "count": 1
+        }
+       ],
+       "rate_per_night": {
+        "display_price": "₩55,326",
+        "extracted_display_price": 55326,
+        "lowest": "₩55,326",
+        "extracted_lowest": 55326,
+        "before_taxes_fees": "₩55,326",
+        "extracted_before_taxes_fees": 55326,
+        "after_taxes_fees": "₩55,326",
+        "extracted_after_taxes_fees": 55326
+       },
+       "total_rate": {
+        "display_price": "₩110,653",
+        "extracted_display_price": 110653,
+        "lowest": "₩110,653",
+        "extracted_lowest": 110653,
+        "before_taxes_fees": "₩110,653",
+        "extracted_before_taxes_fees": 110653,
+        "after_taxes_fees": "₩110,653",
+        "extracted_after_taxes_fees": 110653
+       },
+       "inclusions": [
+        "더블 사이즈 침대 1개",
+        "무료 취소 기한: 12월 8일"
+       ]
+      },
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 8일",
+       "free_cancellation_until_time": "오후 11:59",
+       "breakfast_included": true,
+       "beds": [
+        {
+         "type": "Double",
+         "count": 1
+        }
+       ],
+       "rate_per_night": {
+        "display_price": "₩71,994",
+        "extracted_display_price": 71994,
+        "lowest": "₩71,994",
+        "extracted_lowest": 71994
+       },
+       "total_rate": {
+        "display_price": "₩143,988",
+        "extracted_display_price": 143988,
+        "lowest": "₩143,988",
+        "extracted_lowest": 143988
+       },
+       "inclusions": [
+        "더블 사이즈 침대 1개",
+        "무료 취소 기한: 12월 8일",
+        "조식"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "슈페리어 더블룸",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "₩155,341",
+      "extracted_display_price": 155341,
+      "lowest": "₩155,341",
+      "extracted_lowest": 155341
+     },
+     "total_rate": {
+      "display_price": "₩310,681",
+      "extracted_display_price": 310681,
+      "lowest": "₩310,681",
+      "extracted_lowest": 310681
+     },
+     "rates": [
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 7일",
+       "free_cancellation_until_time": "오후 11:59",
+       "beds": [
+        {
+         "type": "Double",
+         "count": 1
+        }
+       ],
+       "rate_per_night": {
+        "display_price": "₩155,341",
+        "extracted_display_price": 155341,
+        "lowest": "₩155,341",
+        "extracted_lowest": 155341
+       },
+       "total_rate": {
+        "display_price": "₩310,681",
+        "extracted_display_price": 310681,
+        "lowest": "₩310,681",
+        "extracted_lowest": 310681
+       },
+       "inclusions": [
+        "더블 사이즈 침대 1개",
+        "무료 취소 기한: 12월 7일"
+       ]
+      },
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 7일",
+       "free_cancellation_until_time": "오후 11:59",
+       "breakfast_included": true,
+       "beds": [
+        {
+         "type": "Double",
+         "count": 1
+        }
+       ],
+       "rate_per_night": {
+        "display_price": "₩198,655",
+        "extracted_display_price": 198655,
+        "lowest": "₩198,655",
+        "extracted_lowest": 198655
+       },
+       "total_rate": {
+        "display_price": "₩397,309",
+        "extracted_display_price": 397309,
+        "lowest": "₩397,309",
+        "extracted_lowest": 397309
+       },
+       "inclusions": [
+        "더블 사이즈 침대 1개",
+        "무료 취소 기한: 12월 7일",
+        "조식"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "스탠다드 할리우드 트윈룸",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "₩213,188",
+      "extracted_display_price": 213188,
+      "lowest": "₩213,188",
+      "extracted_lowest": 213188,
+      "before_taxes_fees": "₩213,188",
+      "extracted_before_taxes_fees": 213188,
+      "after_taxes_fees": "₩213,188",
+      "extracted_after_taxes_fees": 213188
+     },
+     "total_rate": {
+      "display_price": "₩426,376",
+      "extracted_display_price": 426376,
+      "lowest": "₩426,376",
+      "extracted_lowest": 426376,
+      "before_taxes_fees": "₩426,376",
+      "extracted_before_taxes_fees": 426376,
+      "after_taxes_fees": "₩426,376",
+      "extracted_after_taxes_fees": 426376
+     },
+     "rates": [
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 1일",
+       "free_cancellation_until_time": "오후 11:59",
+       "beds": [
+        {
+         "type": "Single",
+         "count": 1
+        }
+       ],
+       "rate_per_night": {
+        "display_price": "₩213,188",
+        "extracted_display_price": 213188,
+        "lowest": "₩213,188",
+        "extracted_lowest": 213188,
+        "before_taxes_fees": "₩213,188",
+        "extracted_before_taxes_fees": 213188,
+        "after_taxes_fees": "₩213,188",
+        "extracted_after_taxes_fees": 213188
+       },
+       "total_rate": {
+        "display_price": "₩426,376",
+        "extracted_display_price": 426376,
+        "lowest": "₩426,376",
+        "extracted_lowest": 426376,
+        "before_taxes_fees": "₩426,376",
+        "extracted_before_taxes_fees": 426376,
+        "after_taxes_fees": "₩426,376",
+        "extracted_after_taxes_fees": 426376
+       },
+       "inclusions": [
+        "싱글 사이즈 침대 1개",
+        "무료 취소 기한: 12월 1일"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "스탠다드 트윈룸",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "₩216,604",
+      "extracted_display_price": 216604,
+      "lowest": "₩216,604",
+      "extracted_lowest": 216604,
+      "before_taxes_fees": "₩216,604",
+      "extracted_before_taxes_fees": 216604,
+      "after_taxes_fees": "₩216,604",
+      "extracted_after_taxes_fees": 216604
+     },
+     "total_rate": {
+      "display_price": "₩433,207",
+      "extracted_display_price": 433207,
+      "lowest": "₩433,207",
+      "extracted_lowest": 433207,
+      "before_taxes_fees": "₩433,207",
+      "extracted_before_taxes_fees": 433207,
+      "after_taxes_fees": "₩433,207",
+      "extracted_after_taxes_fees": 433207
+     },
+     "rates": [
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 3일",
+       "free_cancellation_until_time": "오후 11:59",
+       "beds": [
+        {
+         "type": "Single",
+         "count": 1
+        }
+       ],
+       "rate_per_night": {
+        "display_price": "₩216,604",
+        "extracted_display_price": 216604,
+        "lowest": "₩216,604",
+        "extracted_lowest": 216604,
+        "before_taxes_fees": "₩216,604",
+        "extracted_before_taxes_fees": 216604,
+        "after_taxes_fees": "₩216,604",
+        "extracted_after_taxes_fees": 216604
+       },
+       "total_rate": {
+        "display_price": "₩433,207",
+        "extracted_display_price": 433207,
+        "lowest": "₩433,207",
+        "extracted_lowest": 433207,
+        "before_taxes_fees": "₩433,207",
+        "extracted_before_taxes_fees": 433207,
+        "after_taxes_fees": "₩433,207",
+        "extracted_after_taxes_fees": 433207
+       },
+       "inclusions": [
+        "싱글 사이즈 침대 1개",
+        "무료 취소 기한: 12월 3일"
+       ]
+      }
+     ]
+    }
+   ],
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩142,173",
+    "extracted_display_price": 142173,
+    "lowest": "₩142,173",
+    "extracted_lowest": 142173
+   },
+   "total_rate": {
+    "display_price": "₩284,346",
+    "extracted_display_price": 284346,
+    "lowest": "₩284,346",
+    "extracted_lowest": 284346
+   }
+  },
+  {
+   "source": "Booking.com",
+   "rooms": [
+    {
+     "name": "이코노미 더블룸 - 금연실",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "₩174,489",
+      "extracted_display_price": 174489,
+      "lowest": "₩174,489",
+      "extracted_lowest": 174489,
+      "before_taxes_fees": "₩174,489",
+      "extracted_before_taxes_fees": 174489,
+      "after_taxes_fees": "₩174,489",
+      "extracted_after_taxes_fees": 174489
+     },
+     "total_rate": {
+      "display_price": "₩348,978",
+      "extracted_display_price": 348978,
+      "lowest": "₩348,978",
+      "extracted_lowest": 348978,
+      "before_taxes_fees": "₩348,978",
+      "extracted_before_taxes_fees": 348978,
+      "after_taxes_fees": "₩348,978",
+      "extracted_after_taxes_fees": 348978
+     },
+     "rates": [
+      {
+       "num_guests": 2,
+       "beds": [
+        {
+         "type": "Double",
+         "count": 1
+        }
+       ],
+       "rate_per_night": {
+        "display_price": "₩174,489",
+        "extracted_display_price": 174489,
+        "lowest": "₩174,489",
+        "extracted_lowest": 174489,
+        "before_taxes_fees": "₩174,489",
+        "extracted_before_taxes_fees": 174489,
+        "after_taxes_fees": "₩174,489",
+        "extracted_after_taxes_fees": 174489
+       },
+       "total_rate": {
+        "display_price": "₩348,978",
+        "extracted_display_price": 348978,
+        "lowest": "₩348,978",
+        "extracted_lowest": 348978,
+        "before_taxes_fees": "₩348,978",
+        "extracted_before_taxes_fees": 348978,
+        "after_taxes_fees": "₩348,978",
+        "extracted_after_taxes_fees": 348978
+       },
+       "inclusions": [
+        "더블 사이즈 침대 1개"
+       ]
+      },
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 11일",
+       "free_cancellation_until_time": "오후 11:59",
+       "beds": [
+        {
+         "type": "Double",
+         "count": 1
+        }
+       ],
+       "rate_per_night": {
+        "display_price": "₩179,885",
+        "extracted_display_price": 179885,
+        "lowest": "₩179,885",
+        "extracted_lowest": 179885
+       },
+       "total_rate": {
+        "display_price": "₩359,770",
+        "extracted_display_price": 359770,
+        "lowest": "₩359,770",
+        "extracted_lowest": 359770
+       },
+       "inclusions": [
+        "더블 사이즈 침대 1개",
+        "무료 취소 기한: 12월 11일"
+       ]
+      },
+      {
+       "num_guests": 2,
+       "breakfast_included": true,
+       "beds": [
+        {
+         "type": "Double",
+         "count": 1
+        }
+       ],
+       "rate_per_night": {
+        "display_price": "₩195,949",
+        "extracted_display_price": 195949,
+        "lowest": "₩195,949",
+        "extracted_lowest": 195949
+       },
+       "total_rate": {
+        "display_price": "₩391,899",
+        "extracted_display_price": 391899,
+        "lowest": "₩391,899",
+        "extracted_lowest": 391899
+       },
+       "inclusions": [
+        "더블 사이즈 침대 1개",
+        "조식"
+       ]
+      },
+      {
+       "num_guests": 2,
+       "free_cancellation": true,
+       "free_cancellation_until_date": "12월 11일",
+       "free_cancellation_until_time": "오후 11:59",
+       "breakfast_included": true,
+       "beds": [
+        {
+         "type": "Double",
+         "count": 1
+        }
+       ],
+       "rate_per_night": {
+        "display_price": "₩201,345",
+        "extracted_display_price": 201345,
+        "lowest": "₩201,345",
+        "extracted_lowest": 201345,
+        "before_taxes_fees": "₩201,345",
+        "extracted_before_taxes_fees": 201345,
+        "after_taxes_fees": "₩201,345",
+        "extracted_after_taxes_fees": 201345
+       },
+       "total_rate": {
+        "display_price": "₩402,691",
+        "extracted_display_price": 402691,
+        "lowest": "₩402,691",
+        "extracted_lowest": 402691,
+        "before_taxes_fees": "₩402,691",
+        "extracted_before_taxes_fees": 402691,
+        "after_taxes_fees": "₩402,691",
+        "extracted_after_taxes_fees": 402691
+       },
+       "inclusions": [
+        "더블 사이즈 침대 1개",
+        "무료 취소 기한: 12월 11일",
+        "조식"
+       ]
+      }
+     ]
+    }
+   ],
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩174,483",
+    "extracted_display_price": 174483,
+    "lowest": "₩174,483",
+    "extracted_lowest": 174483
+   },
+   "total_rate": {
+    "display_price": "₩348,966",
+    "extracted_display_price": 348966,
+    "lowest": "₩348,966",
+    "extracted_lowest": 348966
+   }
+  },
+  {
+   "source": "klook",
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩139,343",
+    "extracted_display_price": 139343,
+    "lowest": "₩139,343",
+    "extracted_lowest": 139343
+   },
+   "total_rate": {
+    "display_price": "₩278,687",
+    "extracted_display_price": 278687,
+    "lowest": "₩278,687",
+    "extracted_lowest": 278687
+   }
+  },
+  {
+   "source": "Traveluro",
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩158,218",
+    "extracted_display_price": 158218,
+    "lowest": "₩158,218",
+    "extracted_lowest": 158218
+   },
+   "total_rate": {
+    "display_price": "₩316,436",
+    "extracted_display_price": 316436,
+    "lowest": "₩316,436",
+    "extracted_lowest": 316436
+   }
+  }
+ ],
+ "prices": [
+  {
+   "source": "GRANBELL HOTEL SHINJUKU",
+   "official": true,
+   "num_guests": 2,
+   "original_rate_per_night": {
+    "display_price": "₩212,262",
+    "extracted_display_price": 212262,
+    "lowest": "₩212,262",
+    "extracted_lowest": 212262
+   },
+   "original_total_rate": {
+    "display_price": "₩424,525",
+    "extracted_display_price": 424525,
+    "lowest": "₩424,525",
+    "extracted_lowest": 424525
+   },
+   "discount_remarks": [
+    "회원가, 10% 절약"
+   ],
+   "rate_per_night": {
+    "display_price": "₩191,036",
+    "extracted_display_price": 191036,
+    "lowest": "₩191,036",
+    "extracted_lowest": 191036
+   },
+   "total_rate": {
+    "display_price": "₩382,072",
+    "extracted_display_price": 382072,
+    "lowest": "₩382,072",
+    "extracted_lowest": 382072
+   },
+   "free_cancellation": true,
+   "free_cancellation_until_date": "12월 11일"
+  },
+  {
+   "source": "Booking.com",
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩174,483",
+    "extracted_display_price": 174483,
+    "lowest": "₩174,483",
+    "extracted_lowest": 174483
+   },
+   "total_rate": {
+    "display_price": "₩348,966",
+    "extracted_display_price": 348966,
+    "lowest": "₩348,966",
+    "extracted_lowest": 348966
+   }
+  },
+  {
+   "source": "Ikyu.com",
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩175,033",
+    "extracted_display_price": 175033,
+    "lowest": "₩175,033",
+    "extracted_lowest": 175033
+   },
+   "total_rate": {
+    "display_price": "₩350,067",
+    "extracted_display_price": 350067,
+    "lowest": "₩350,067",
+    "extracted_lowest": 350067
+   },
+   "free_cancellation": true,
+   "free_cancellation_until_date": "12월 11일",
+   "free_cancellation_until_time": "오후 11:59"
+  },
+  {
+   "source": "JAPANiCAN.com",
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩188,113",
+    "extracted_display_price": 188113,
+    "lowest": "₩188,113",
+    "extracted_lowest": 188113
+   },
+   "total_rate": {
+    "display_price": "₩376,226",
+    "extracted_display_price": 376226,
+    "lowest": "₩376,226",
+    "extracted_lowest": 376226
+   },
+   "free_cancellation": true,
+   "free_cancellation_until_date": "12월 11일",
+   "free_cancellation_until_time": "오후 11:59"
+  },
+  {
+   "source": "AsiaYo",
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩207,558",
+    "extracted_display_price": 207558,
+    "lowest": "₩207,558",
+    "extracted_lowest": 207558
+   },
+   "total_rate": {
+    "display_price": "₩415,115",
+    "extracted_display_price": 415115,
+    "lowest": "₩415,115",
+    "extracted_lowest": 415115
+   },
+   "free_cancellation": true,
+   "free_cancellation_until_date": "12월 7일",
+   "free_cancellation_until_time": "오후 11:59"
+  },
+  {
+   "source": "Hoteles.com",
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩177,340",
+    "extracted_display_price": 177340,
+    "lowest": "₩177,340",
+    "extracted_lowest": 177340
+   },
+   "total_rate": {
+    "display_price": "₩354,680",
+    "extracted_display_price": 354680,
+    "lowest": "₩354,680",
+    "extracted_lowest": 354680
+   },
+   "free_cancellation": true,
+   "free_cancellation_until_date": "12월 11일",
+   "free_cancellation_until_time": "오후 11:59"
+  },
+  {
+   "source": "Reserving",
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩184,880",
+    "extracted_display_price": 184880,
+    "lowest": "₩184,880",
+    "extracted_lowest": 184880
+   },
+   "total_rate": {
+    "display_price": "₩369,760",
+    "extracted_display_price": 369760,
+    "lowest": "₩369,760",
+    "extracted_lowest": 369760
+   }
+  },
+  {
+   "source": "Wego.com",
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩175,626",
+    "extracted_display_price": 175626,
+    "lowest": "₩175,626",
+    "extracted_lowest": 175626
+   },
+   "total_rate": {
+    "display_price": "₩351,253",
+    "extracted_display_price": 351253,
+    "lowest": "₩351,253",
+    "extracted_lowest": 351253
+   }
+  },
+  {
+   "source": "Qantas Hotels",
+   "num_guests": 2,
+   "rate_per_night": {
+    "display_price": "₩177,116",
+    "extracted_display_price": 177116,
+    "lowest": "₩177,116",
+    "extracted_lowest": 177116
+   },
+   "total_rate": {
+    "display_price": "₩354,231",
+    "extracted_display_price": 354231,
+    "lowest": "₩354,231",
+    "extracted_lowest": 354231
+   }
+  }
+ ]
+}

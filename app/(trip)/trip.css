@@ -5436,6 +5436,15 @@ html.tb-big .tb-app {
   color: #7a4b00;
   font-size: 13px;
 }
+.tb-bw-move {
+  color: #7a4b00;
+  font-weight: 600;
+}
+.tb-bw-room {
+  display: block;
+  color: var(--muted, #6b7280);
+  font-size: 12px;
+}
 .tb-bw-steps {
   margin: 0;
   padding-left: 20px;
