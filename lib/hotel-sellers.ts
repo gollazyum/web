@@ -160,7 +160,8 @@ export const HOTEL_SELLERS_SHOWN: readonly HotelSellerKey[] = ["booking", "agoda
 
 // 허용 목록 중 지금 검색 결과에 가격이 들어오는 것을 아직 확인하지 못한 곳 (확인되면 여기서 빼면 홈 안내에도 바로 보인다).
 // 가격이 오면 결과에는 그대로 보인다. 홈 '비교하는 예약처' 문구에만 이름을 올리지 않는다 (지어내지 않는다)
-export const HOTEL_SELLERS_PENDING: readonly HotelSellerKey[] = ["yeogi", "myrealtrip", "yanolja", "interpark", "rakuten", "klook"];
+// 클룩은 2026-11-30 공식 비교 예약처로 확정 (검색 결과·채팅·홈 목록·가격 기록 모두 같은 목록)
+export const HOTEL_SELLERS_PENDING: readonly HotelSellerKey[] = ["yeogi", "myrealtrip", "yanolja", "interpark", "rakuten"];
 
 // 홈 '비교하는 예약처'에 쓰는 목록: 결과 패널에 실제로 가격이 오는 곳만 (허용 목록 - 준비 중)
 export const HOTEL_SELLERS_LIVE: readonly HotelSellerKey[] = HOTEL_SELLERS_SHOWN.filter((k) => !HOTEL_SELLERS_PENDING.includes(k));

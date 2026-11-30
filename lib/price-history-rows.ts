@@ -71,13 +71,15 @@ export function listRows(options: HotelOption[], q: StayCtx & { place: string },
   });
 }
 
-// 숙소 한 곳의 예약처별 가격(허용 판매처만) → 가장 싼 예약처 1줄
+// 숙소 한 곳의 예약처별 가격(허용 판매처만) → 총액이 가장 싼 예약처 1줄
 export function verifiedRow(token: string, name: string, sources: HotelSource[], q: StayCtx, now = Date.now()): PriceRow | null {
   const b = base(q, now);
   if (!b || !token) return null;
   const priced = sources.filter((s) => okPrice(s.perNight));
   if (!priced.length) return null;
-  const best = priced.reduce((a, s) => (s.perNight! < a.perNight! ? s : a));
+  // 화면(예약처 표·카드)과 같은 기준: 숙박 총액이 가장 낮은 예약처 (총액이 없으면 1박 × 박 수). 1박 요금으로 고르면 세금 때문에 화면과 다른 곳이 될 수 있다
+  const cost = (s: HotelSource) => (okPrice(s.total) ? s.total : s.perNight! * b.nights);
+  const best = priced.reduce((a, s) => (cost(s) < cost(a) ? s : a));
   return {
     property_token: token,
     hotel_name: name.slice(0, 200),

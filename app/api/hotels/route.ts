@@ -1,4 +1,4 @@
-import { lowestNightly, type HotelOption, type NearPlace, type HotelPrices, type HotelResults } from "@/lib/hotels";
+import { lowestOffer, type HotelOption, type NearPlace, type HotelPrices, type HotelResults } from "@/lib/hotels";
 import { DATE, DETAIL_DAILY_CAP, isBatchReq, serpSearch, today } from "@/lib/serpapi";
 import { normalizeText } from "@/lib/search-cache";
 import { amenityKo, dealKo, kindKo } from "@/lib/hotelText";
@@ -6,13 +6,14 @@ import { cleanSources, shapePrices, type SerpPrice } from "@/lib/hotel-prices";
 import { after } from "next/server";
 import { priceHistoryOn, recordPrices } from "@/lib/price-history";
 import { listRows, verifiedRow } from "@/lib/price-history-rows";
-import { priceCacheSec, stayCacheSec, STAY_CACHE_NEAR_SEC } from "@/lib/stay-cache";
+import { isNearCheckIn, priceCacheSec, stayCacheSec } from "@/lib/stay-cache";
 import { POPULAR_CACHE_SEC, popularCity } from "@/lib/popular-stay-cities";
 import { recordMaster } from "@/lib/hotels-master";
-import { cityKey as toCityKey } from "@/lib/city-key";
+import { cityKey as toCityKey, placeForRecord } from "@/lib/city-key";
 import { countCity } from "@/lib/site-stats";
 import { recordSnapshot } from "@/lib/seller-snapshot";
 import { supabaseOn } from "@/lib/supabase-server";
+import { savedList } from "@/lib/saved-list";
 
 // 호텔 가격 조회. 외부 검색 결과를 받아 화면용으로 줄인다.
 // token 없이 부르면 호텔 목록, token을 주면 그 호텔의 예약 사이트별 가격.
@@ -98,10 +99,10 @@ function toOption(p: SerpProperty): HotelOption | null {
   if (!p.name || !p.property_token) return null;
   const raw = p.prices ?? [];
   const sources = cleanSources(raw);
-  // 카드의 큰 숫자는 허용 목록으로 거른 사이트 중 가장 낮은 1박 요금이다.
+  // 카드의 큰 숫자는 허용 목록으로 거른 사이트 중 숙박 총액이 가장 낮은 곳이다 (예약처 표·가격 기록과 같은 기준. 총액이 모자라면 1박 요금).
   // 사이트 가격이 아예 없으면 목록에 온 1박 요금을 쓰고, 그때는 어느 사이트인지 밝히지 않는다.
   // 사이트 가격은 왔는데 모두 허용 목록 밖이면 그 가격을 쓰지 않는다 (목록에서 빠진다)
-  const best = lowestNightly(sources);
+  const best = lowestOffer(sources);
   if (!best && raw.some((r) => r.source)) return null;
   const shown = sources.slice(0, 3);
   if (best && !shown.some((s) => s.name === best.name)) shown.unshift(best);
@@ -180,7 +181,12 @@ function mixClasses(base: HotelOption[], upper: HotelOption[]): HotelOption[] {
 const nextOf = (raw: Record<string, unknown>) => (raw.serpapi_pagination as { next_page_token?: string } | undefined)?.next_page_token ?? null;
 
 // pagesRaw: 인기 도시에서 이어 받은 다음 쪽들. 첫 쪽 20곳 뒤에 겹치지 않는 숙소를 붙이고(최대 60곳), 다음 쪽 값은 마지막 쪽 뒤로
+// at: 이 목록을 실제로 받은 시각 (저장분을 다시 써도 그대로). 홈 카드 기준 시각으로 쓴다
 function shapeList(raw: Record<string, unknown>, upperRaw: Record<string, unknown> | null, pagesRaw: Record<string, unknown>[] = []): HotelResults {
+  return { ...shapeListOnly(raw, upperRaw, pagesRaw), at: Date.now() };
+}
+
+function shapeListOnly(raw: Record<string, unknown>, upperRaw: Record<string, unknown> | null, pagesRaw: Record<string, unknown>[] = []): HotelResults {
   const { props, single } = propsOf(raw);
   const base = optionsOf(props);
   const first = single || !upperRaw ? base.slice(0, MAX_OPTIONS) : mixClasses(base, optionsOf(propsOf(upperRaw).props));
@@ -208,7 +214,7 @@ export async function POST(req: Request) {
     params.children = String(q.childAges.length);
     params.children_ages = q.childAges.join(",");
   }
-  // 같은 조건은 체크인 7일 이내 60분, 그 밖에는 2시간 동안 저장된 응답을 다시 쓴다
+  // 같은 조건(도시·체크인·박 수·인원)은 6시간 동안 저장된 응답을 다시 쓴다 (유료 조회 0번)
   const ttlSec = stayCacheSec(q.checkIn);
   if (q.token) {
     params.property_token = q.token;
@@ -221,7 +227,7 @@ export async function POST(req: Request) {
         await Promise.all([row ? recordPrices([row]) : null, recordSnapshot(token, q.q, q.place, q, d.sources)]);
       });
     };
-    // 예약처별 가격은 12시간 저장해 두고 같이 쓴다 (체크인 7일 안은 60분). 목록 행·상세 페이지가 같은 저장분을 쓴다.
+    // 예약처별 가격은 12시간 저장해 두고 같이 쓴다. 목록 행·상세 페이지가 같은 저장분을 쓴다.
     // 상세 페이지(detail)에서 새로 부를 때만 한 접속 주소당 하루 70번까지 (저장된 가격은 무제한)
     // 저장 키는 숙소 이름(q) 없이: 목록 행(숙소 이름)과 상세 페이지(새 탭에서 이름을 모를 때 도시명)가 같은 저장분을 본다
     const { q: _name, ...keyParams } = params;
@@ -236,13 +242,13 @@ export async function POST(req: Request) {
   }
   // 성급 필터를 누른 사람만: 그 성급만 한 번 찾는다 (검색 1번 요금). 다음 쪽도 같은 성급
   if (q.stars) params.hotel_class = q.stars;
-  // 새로 받은 목록 예상가는 응답을 보낸 뒤 가격 기록에 남기고, 숙소 좌표·기본 정보는 hotels_master에 쌓는다 (둘 다 실패해도 응답과 무관)
+  // 새로 받은 목록 예상가는 응답을 보낸 뒤 가격 기록에 남기고 (place는 아는 도시면 영어 슬러그 하나: 'osaka'), 숙소 좌표·기본 정보는 hotels_master에 쌓는다 (둘 다 실패해도 응답과 무관)
   const city = popularCity(q.q);
   const cityKey = city ?? toCityKey(q.q); // 영어 소문자 슬러그 하나로 (lib/city-key.ts)
-  if (!q.page && !q.stars && !isBatchReq(req)) countCity(cityKey); // 관리자 화면 인기 도시 (첫 검색만, 더 보기·성급 필터는 빼고)
+  if (!q.page && !q.stars && !isBatchReq(req) && req.headers.get("x-cache-only") !== "1") countCity(cityKey); // 관리자 화면 인기 도시 (첫 검색만, 더 보기·성급 필터는 빼고)
   const onFresh = (d: HotelResults) =>
     after(async () => {
-      await Promise.all([priceHistoryOn() ? recordPrices(listRows(d.options, { ...q, place: q.q })) : null, recordMaster(d.options, cityKey)]);
+      await Promise.all([priceHistoryOn() ? recordPrices(listRows(d.options, { ...q, place: placeForRecord(q.q) })) : null, recordMaster(d.options, cityKey)]);
     });
   const opts = { ttlSec, ...(supabaseOn() ? { onFresh } : {}) };
   // "호텔 더 보기": Google은 한 번에 20곳 안팎만 주므로 다음 쪽을 따로 부른다 (검색 1번 요금). 다음 쪽은 기본 순서 그대로
@@ -253,14 +259,24 @@ export async function POST(req: Request) {
   if (q.stars) return serpSearch(req, params, shapeList, undefined, opts);
   // 첫 쪽은 4·5성만 한 번 더 불러 같이 놓고 추천순 비율로 고른다 (검색 2번 요금).
   // 해외 인기 12개 도시는 다음 두 쪽까지 이어 받아 최대 60곳을 12시간 저장한다 (검색 4번 요금, 저장된 동안은 0번).
-  // 체크인이 7일 안이면 가격이 자주 바뀌어 저장 시간은 원래대로 60분
+  // 체크인이 7일 안이면 가격이 자주 바뀌어 저장 시간은 6시간
   if (city) {
     const follow = (json: Record<string, unknown>) => {
       const next = nextOf(json);
       return next ? { ...params, next_page_token: next } : null;
     };
-    const popTtl = ttlSec === STAY_CACHE_NEAR_SEC ? ttlSec : POPULAR_CACHE_SEC;
-    return serpSearch(req, params, shapeList, { ...params, hotel_class: "4,5" }, { ...opts, ttlSec: popTtl, follow, followPages: 2 });
+    const popTtl = isNearCheckIn(q.checkIn) ? ttlSec : POPULAR_CACHE_SEC;
+    return withSaved(q, req, await serpSearch(req, params, shapeList, { ...params, hotel_class: "4,5" }, { ...opts, ttlSec: popTtl, follow, followPages: 2 }));
   }
-  return serpSearch(req, params, shapeList, { ...params, hotel_class: "4,5" }, opts);
+  return withSaved(q, req, await serpSearch(req, params, shapeList, { ...params, hotel_class: "4,5" }, opts));
+}
+
+// 첫 쪽 검색이 외부 오류·사용량 소진으로 막히면, 같은 조건으로 저장된 예상가 목록을 대신 보여 준다 (유료 호출 0번).
+// 저장된 목록도 없으면 원래 오류 응답 그대로 (화면이 다시 시도·예약처 바로가기를 보여 준다). 너무 잦은 요청(429)과 홈 카드 읽기는 그대로 둔다
+async function withSaved(q: NonNullable<ReturnType<typeof parseQuery>>, req: Request, res: Response): Promise<Response> {
+  if (res.ok || (res.status !== 502 && res.status !== 503) || req.headers.get("x-cache-only") === "1" || isBatchReq(req)) return res;
+  const saved = await savedList(q);
+  if (!saved) return res;
+  console.info("[hotels] saved list", JSON.stringify({ status: res.status, n: saved.options.length }));
+  return Response.json(saved, { headers: { "x-cache": "SAVED", "Cache-Control": "no-store" } });
 }

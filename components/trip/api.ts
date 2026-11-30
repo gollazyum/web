@@ -68,7 +68,8 @@ async function cached<T>(key: string, load: () => Promise<Res<T>>, fresh = false
   if (going) return going as Promise<Res<T> & { at?: number }>;
   const run = load().then((r) => {
     pending.delete(key);
-    if (r.ok) writeCache(key, r.data);
+    // 검색이 막혀 저장된 예상가로 만든 목록(saved)은 이 탭에 담지 않는다 (검색이 돌아오면 바로 새 목록을 받게)
+    if (r.ok && !(r.data as { saved?: boolean } | null)?.saved) writeCache(key, r.data);
     return r.ok ? { ...r, at: Date.now() } : r;
   });
   pending.set(key, run);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image, { type ImageLoaderProps } from "next/image";
-import { recordedText } from "@/lib/checked-at";
+import { recordedText, staleText } from "@/lib/checked-at";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { labelForCode, loadAirports, searchCities, searchPlaces } from "@/lib/airports";
@@ -138,7 +138,7 @@ type Msg =
     }
   // home: 홈 검색 카드에서 찾은 결과 (대화에는 보이지 않는다). aiPending: 규칙으로 먼저 보여 주고 AI 결과를 기다리는 중
   // next·pages·more: 스크롤 끝에서 다음 쪽 더 불러오기 (next가 없으면 끝)
-  | { id: string; t: "stay"; home?: boolean; query: StayQuery; status: Status; err?: number | null; options?: HotelOption[]; picks?: StayPick[]; aiPending?: boolean; note?: string; unknown?: boolean; next?: string | null; pages?: number; more?: "loading" | "error"; cls?: string; base?: { options: HotelOption[]; next: string | null; pages: number }; aiOff?: boolean }
+  | { id: string; t: "stay"; home?: boolean; query: StayQuery; status: Status; err?: number | null; options?: HotelOption[]; picks?: StayPick[]; aiPending?: boolean; note?: string; savedNote?: string; unknown?: boolean; next?: string | null; pages?: number; more?: "loading" | "error"; cls?: string; base?: { options: HotelOption[]; next: string | null; pages: number }; aiOff?: boolean }
   | { id: string; t: "flight"; home?: boolean; query: FlightQuery; status: Status; err?: number | null; options?: FlightOption[]; insights?: FlightInsights; picks?: { n: number; reason: string }[]; aiPending?: boolean; note?: string; aiOff?: boolean }; // aiOff: AI가 두 번 다 실패해 가격순 3편을 보여 줌
 
 type StayMsg = Extract<Msg, { t: "stay" }>;
@@ -473,16 +473,19 @@ export function TripApp() {
       if (o.home) setHomeId(id);
       let options = o.reuse;
       let next: string | null = null;
+      let savedNote = "";
       if (!options) {
         const r = await searchStays(query);
         if (!r.ok) return patch(id, { status: "error", err: r.status });
         options = r.data.options;
         next = r.data.next;
+        // 검색이 잠시 막혀 저장된 예상가로 보여 줄 때: 언제 받은 값인지 같이 알린다
+        if (r.data.saved) savedNote = `지금은 가격 검색이 잠시 어려워 ${r.data.at ? recordedText(new Date(r.data.at).toISOString()) : "최근"}으로 저장된 예상가를 보여 드려요. 숙소를 열면 예약처 가격을 다시 확인해요.`;
         // 없는 도시(예: asdfqwer)면 엉뚱한 지역 숙소가 오므로 목록 대신 안내를 보여 준다
         if (unknownPlace(query.place, options, await isKnownPlace(query.place))) return patch(id, { status: "done", options: [], picks: [], unknown: true });
       }
       if (!options.length) return patch(id, { status: "done", options: [], picks: [] });
-      patch(id, { next, pages: 0 });
+      patch(id, { next, pages: 0, savedNote: savedNote || undefined });
       const nights = nightsOf(query);
       // 검색 도시 경계 안 숙소가 3곳 이상이면 그 안에서만 3곳을 정한다 (lib/city-bounds.ts). 예산은 확인한 총액이 있으면 그 값으로 본다
       const { list: pool, over } = withinBudget(cityFirst(options, query.place), query.budget, nights, (h) => shownCost(h, query));
@@ -492,7 +495,7 @@ export function TripApp() {
       const toPicks = (ps: { n: number; reason: string; tags?: string[] }[]) => ps.map((p) => ({ token: head[p.n - 1].token, reason: p.reason, ...(p.tags?.length ? { tags: p.tags } : {}) }));
       const want = withProfile(query.taste, profileRef.current, "stay"); // 그때 적은 말 + 온보딩 취향
       const fb = o.sorted ? head.slice(0, 3).map((h, i) => ({ n: i + 1, reason: stayFactReason(h, want) })) : fallbackStayPicks(head, want, query.budget, nights, criteriaWeights(profileRef.current));
-      const overNote = over ? `예산(${Math.round(query.budget / 10000)}만 원) 안의 숙소가 없어서 가장 가까운 곳을 보여 드려요.` : "";
+      const overNote = [savedNote, over ? `예산(${Math.round(query.budget / 10000)}만 원) 안의 숙소가 없어서 가장 가까운 곳을 보여 드려요.` : ""].filter(Boolean).join(" ");
       patch(id, { status: "done", options, picks: toPicks(fb), aiPending: !o.local, note: overNote });
       setActiveId(id);
       if (o.local) return; // 받은 목록 안에서 다시 거른 결과는 예약처 가격도 새로 부르지 않는다 (이미 받은 금액만 씀)
@@ -1543,7 +1546,8 @@ function ChatPicks({ m, saved, onSave, onOpen }: { m: StayMsg; saved: Set<string
   const GROUP = { fit: 0, maybe: 1, over: 2 } as const;
   const picks = (m.picks ?? [])
     .map((p) => ({ ...p, h: options.find((o) => o.token === p.token)! }))
-    .filter((p) => p.h)
+    // 확인했더니 예약처가 0곳인 숙소는 추천 3곳에서 뺀다
+    .filter((p) => p.h && !shownPrice(p.h, q).none)
     .slice(0, 3)
     .map((p) => {
       const fit = budgetFit(shownPrice(p.h, q), q.budget);
@@ -1630,7 +1634,7 @@ function ChatPickRow({ i, h, reason, q, saved: on, onSave, onOpen }: { i: number
           <small>확인한 예약처 가격 없음</small>
         ) : t.value !== null ? (
           <>
-            <small>{t.verified ? `확인한 최저가${t.seller ? ` · ${sellerDef(t.seller).ko}` : ""}` : "예약처 확인 전"}</small>
+            <small>{t.verified ? `확인한 최저가${t.seller ? ` · ${sellerDef(t.seller).ko}` : ""}` : t.stale && t.at ? staleText(t.at) : "예약처 확인 전"}</small>
             <span className="tb-price-line">
               <PriceTag est={!t.verified} />
               <b>{won(t.value)}</b>
@@ -1789,7 +1793,7 @@ function HomeResult({ m, saved, onBack, onSave, onOpen, onRetry, onAiRetry, onPl
   if (m.t === "stay")
     return (
       <main>
-        <StayList query={m.query} options={m.options} picks={m.picks ?? []} aiPending={!!m.aiPending} aiOff={m.aiOff} onAiRetry={onAiRetry} saved={saved} onSave={onSave} onOpen={onOpen} onBack={onBack} active={active} more={moreOf(m)} onMore={onMore} onStars={onStars} notice={fixNote} initFilter={opts.length ? stayFilterOf(opts) : undefined} onMap={onMap} onShown={onShown} onHover={onHover} only={only} onAllArea={onAllArea} viewSwitch={viewSwitch} />
+        <StayList query={m.query} options={m.options} picks={m.picks ?? []} aiPending={!!m.aiPending} aiOff={m.aiOff} onAiRetry={onAiRetry} saved={saved} onSave={onSave} onOpen={onOpen} onBack={onBack} active={active} more={moreOf(m)} onMore={onMore} onStars={onStars} notice={[fixNote, m.savedNote].filter(Boolean).join(" ")} initFilter={opts.length ? stayFilterOf(opts) : undefined} onMap={onMap} onShown={onShown} onHover={onHover} only={only} onAllArea={onAllArea} viewSwitch={viewSwitch} />
       </main>
     );
   return (
@@ -2011,7 +2015,7 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
   // 예산이 있으면: 확인한 총액이 예산 이하인 곳만 '조건에 맞는' 곳, 확인 전은 '예산 안일 가능성', 넘으면 '예산보다 N원 높아요' (순위 순서는 묶음 안에서 그대로)
   const ranked = (m.picks ?? [])
     .map((p) => ({ ...p, reason: partyReason(p.reason, kids), h: options.find((o) => o.token === p.token)! }))
-    .filter((p) => p.h)
+    .filter((p) => p.h && !shownPrice(p.h, q).none) // 확인했더니 예약처가 0곳인 숙소는 추천에서 뺀다
     .map((p) => ({ ...p, fit: budgetFit(shownPrice(p.h, q), q.budget) }));
   const GROUP = { fit: 0, maybe: 1, over: 2 } as const;
   const picks = q.budget ? [...ranked].sort((a, b) => GROUP[a.fit!.kind] - GROUP[b.fit!.kind]) : ranked;
@@ -2027,7 +2031,7 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
   const tagsOf = (i: number): string[] => {
     const h = picks[i].h;
     const out: string[] = [];
-    if (lowOnce && totals[i] === low) out.push(q.budget && low <= q.budget ? "예산 안 최저" : "3곳 중 최저 총액");
+    if (lowOnce && totals[i] === low) out.push(q.budget && low <= q.budget ? "예산 안 최저" : `${picks.length}곳 중 최저 총액`);
     if (h.rating && h.rating >= 4.3 && h.rating === bestRating && picks.filter((x) => x.h.rating === bestRating).length === 1) out.push("평점 가장 높음");
     // 시설 태그: AI가 준 것(그 숙소 편의시설로 확인된 것만), 없으면 편의시설에서. 아동이 없으면 어린이 시설은 뺀다
     const fac = picks[i].tags?.length ? picks[i].tags!.filter((x) => kids || !KID_AMENITY.test(x)) : facilityTags(h.amenities, kids);

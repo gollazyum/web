@@ -52,7 +52,7 @@ export function today(): string {
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export type SearchFailKind = "quota" | "upstream" | "rate_limited";
+export type SearchFailKind = "quota" | "upstream" | "rate_limited" | "cache_miss";
 
 // 외부 검색 실패. 화면에는 kind만 간다
 export class SearchFail extends Error {
@@ -64,6 +64,7 @@ export class SearchFail extends Error {
 export function failResponse(kind: SearchFailKind): Response {
   if (kind === "quota") return Response.json({ error: "quota" }, { status: 503 });
   if (kind === "rate_limited") return Response.json({ error: "rate_limited" }, { status: 429 });
+  if (kind === "cache_miss") return Response.json({ error: "cache_miss" }, { status: 404 });
   return Response.json({ error: "upstream" }, { status: 502 });
 }
 
@@ -94,7 +95,9 @@ async function call(params: Record<string, string>, key: string, timeoutMs = 25_
   try {
     return await callOnce(params, key, engine, timeoutMs);
   } finally {
-    await counted;
+    const n = await counted;
+    // 유료 호출 로그 (Vercel 로그에서 같은 조건 반복 호출을 찾을 수 있게). 키는 남기지 않는다
+    console.info("[paid-call]", JSON.stringify({ engine, today: n, token: params.property_token ? params.property_token.slice(0, 24) : undefined, q: params.property_token ? undefined : params.q, in: params.check_in_date ?? params.outbound_date, out: params.check_out_date ?? params.return_date, adults: params.adults, page: params.next_page_token ? 1 : undefined, cls: params.hotel_class }));
   }
 }
 
@@ -189,8 +192,11 @@ export async function serpSearch<T>(
   // 요청 헤더는 캐시 함수 밖에서 읽는다 (Next 캐시 안에서는 요청 데이터를 못 쓴다)
   const ip = ipOf(req);
   const batch = isBatchReq(req);
+  // x-cache-only: 저장된 응답만 읽는다 (없으면 cache_miss, 유료 호출 0번). 홈 카드가 검색 화면과 같은 저장분을 읽을 때 쓴다
+  const cacheOnly = req.headers.get("x-cache-only") === "1";
   try {
     const load = async (): Promise<T | NoStore<T>> => {
+      if (cacheOnly) throw new SearchFail("cache_miss");
       if (rateLimited(ip)) throw new SearchFail("rate_limited");
       if (opts.dailyCap && dailyCapped(`${opts.dailyCap.scope}:${ip}`, opts.dailyCap.max)) throw new SearchFail("rate_limited");
       const json = await call(params, key);
@@ -223,7 +229,7 @@ export async function serpSearch<T>(
       return partial ? new NoStore(data) : data;
     };
     // fresh: '가격 다시 보기'처럼 지금 값을 꼭 새로 받아야 할 때는 저장된 응답을 쓰지 않는다
-    if (opts.fresh) {
+    if (opts.fresh && !cacheOnly) {
       const out = await load();
       const data = out instanceof NoStore ? out.data : out;
       // 다시 확인한 값으로 공용 저장분도 바꿔 둔다 (다른 화면·다른 기기가 옛 가격을 읽지 않게)
@@ -234,7 +240,7 @@ export async function serpSearch<T>(
     }
     const { data, hit } = await cached<T>(ck, opts.ttlSec ?? TRAVEL_CACHE_SEC, load);
     if (!hit) fresh(opts.onFresh, data); // 저장된 응답을 다시 쓸 때는 같은 값이라 넘기지 않는다
-    if (!batch) seen(params, !!hit);
+    if (!batch && !cacheOnly) seen(params, !!hit);
     return Response.json(data, { headers: { "x-cache": hit ? "HIT" : "MISS" } });
   } catch (e) {
     if (e instanceof SearchFail) return failResponse(e.kind);

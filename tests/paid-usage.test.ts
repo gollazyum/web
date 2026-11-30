@@ -54,8 +54,8 @@ describe("유료 호출 횟수", () => {
 
   it("하루 상한은 환경변수로 바꿀 수 있다", async () => {
     const { dailyCap } = await import("@/lib/paid-usage");
-    expect(dailyCap()).toBe(100);
-    vi.stubEnv("PAID_CHECK_DAILY_CAP", "300");
     expect(dailyCap()).toBe(300);
+    vi.stubEnv("PAID_CHECK_DAILY_CAP", "500");
+    expect(dailyCap()).toBe(500);
   });
 });

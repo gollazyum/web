@@ -126,7 +126,7 @@ export const agesOf = (r: Pick<WatchRow, "extra">): number[] => (Array.isArray(r
 // 같은 숙소·날짜·인원(아동 나이 포함) 묶음 키: 크론이 묶음당 한 번만 조회한다
 export const groupKey = (r: WatchRow) => [r.property_token, r.check_in, r.check_out, r.adults, agesOf(r).join(".")].join("|");
 
-// 숙소 한 곳의 예약처 가격. 화면 검색과 같은 캐시 키를 써서 30분~2시간 안에 본 값은 다시 사지 않는다.
+// 숙소 한 곳의 예약처 가격. 화면 검색과 같은 캐시 키를 써서 12시간 안에 본 값은 다시 사지 않는다.
 // 캐시에 없어 실제로 조회해야 할 때만, 오늘 유료 호출 횟수(사용자 검색 포함, daily_api_usage)가 상한 이상이면 CapReached.
 // 횟수를 올리는 일은 실제 호출하는 곳(lib/serpapi.ts)이 한다
 export async function stayPricesFor(s: StayKey, timeoutMs: number): Promise<HotelPrices> {
