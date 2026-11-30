@@ -431,8 +431,7 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
           const down = w.status === "active" && w.alerted && diff !== null && diff > 0;
           const hotelNote = !down && w.status === "active" && w.hotelLow?.alerted ? w.hotelLow : null;
           const otherNote = !down && !hotelNote && w.status === "active" && w.otherLow?.alerted ? w.otherLow : null;
-          const q = { checkIn: w.checkIn, checkOut: w.checkOut, adults: w.adults };
-          const vendorKey = (w.latestVendor && HOTEL_SELLER_ALLOWLIST.some((s) => s.key === w.latestVendor) ? w.latestVendor : null) as HotelSellerKey | null;
+          const q = { checkIn: w.checkIn, checkOut: w.checkOut, adults: w.adults, ...(w.childAges?.length ? { childAges: w.childAges } : {}) };
           return (
             <li key={w.id} className={down ? "down" : ""}>
               <button type="button" className="tb-bw-row" onClick={() => setOpen(open === w.id ? null : w.id)} aria-expanded={open === w.id}>
@@ -501,11 +500,7 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
                       </p>
                       <RebookSteps />
                       <SavingsCard amount={diff!} place={w.place} nights={Math.round((Date.parse(w.checkOut) - Date.parse(w.checkIn)) / 86_400_000)} />
-                      {vendorKey && (
-                        <a className="tb-cta small" href={sellerSearchUrl(vendorKey, w.name, q)} target="_blank" rel={linkRel(vendorKey)}>
-                          {sellerDef(vendorKey).ko}에서 새 가격 보기 <IconOut />
-                        </a>
-                      )}
+                      <RebookButton vendor={w.latestVendor} name={w.name} q={q} />
                     </>
                   )}
                   {(hotelNote || otherNote) && (
@@ -516,6 +511,7 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
                           : `무료 취소가 확인되지 않은 요금의 최저가가 처음 확인한 ${won(otherNote!.base)}보다 ${otherNote!.dropPct}% 내려갔어요. 환불이 안 되는 요금일 수 있어서, 갈아타면 무료 취소가 사라질 수 있어요. 다른 객실일 수도 있으니 조건을 꼭 확인해 주세요.`}
                       </p>
                       <RebookSteps />
+                      <RebookButton vendor={(hotelNote ?? otherNote)!.vendor} name={w.name} q={q} />
                     </>
                   )}
                   {note[w.id] && <p className="tb-bw-msg">{note[w.id]}</p>}
@@ -553,5 +549,23 @@ function RebookSteps() {
       </ol>
       <p className="tb-note">대신 예약하거나 취소해 드리지 않아요. 순서를 지키면 방이 없어지는 일을 막을 수 있어요.</p>
     </>
+  );
+}
+
+// 다시 예약 버튼: 예약처 검색 주소에 숙소·날짜·인원(아동 나이 포함)을 넣고, 제휴 코드가 설정돼 있으면 붙인다 (lib/affiliateLinks.ts).
+// 누르기 전에 결제 화면에서 조건과 최종 금액을 다시 확인하라고 알린다
+function RebookButton({ vendor, name, q }: { vendor: string | null; name: string; q: { checkIn: string; checkOut: string; adults: number; childAges?: number[] } }) {
+  const key = (vendor && HOTEL_SELLER_ALLOWLIST.some((s) => s.key === vendor) ? vendor : null) as HotelSellerKey | null;
+  if (!key) return null;
+  return (
+    <div className="tb-rebook">
+      <a className="tb-cta small" href={sellerSearchUrl(key, name, q)} target="_blank" rel={linkRel(key)}>
+        {sellerDef(key).ko}에서 다시 예약하기 <IconOut />
+      </a>
+      <p className="tb-note">
+        숙소·날짜·인원을 그대로 넣어 열어요. 결제 화면에서 객실·조식·취소 조건과 최종 금액을 꼭 다시 확인해 주세요. 일반가 기준이에요 (회원 등급·카드 할인은 예약 사이트에서 더
+        내려갈 수 있어요).
+      </p>
+    </div>
   );
 }
