@@ -37,3 +37,20 @@ export async function sb<T = unknown>(path: string, init: { method?: string; bod
 }
 
 export const rpc = <T = unknown>(name: string, args: Record<string, unknown>) => sb<T>(`rpc/${name}`, { method: "POST", body: args });
+
+// 줄 수만 센다 (내용은 받지 않는다). path: "테이블?조건". 실패하면 DbError
+export async function sbCount(path: string): Promise<number> {
+  const c = config();
+  if (!c) throw new DbError("not_configured");
+  const headers: Record<string, string> = { apikey: c.key, Prefer: "count=exact", Range: "0-0" };
+  if (c.key.startsWith("eyJ")) headers.Authorization = `Bearer ${c.key}`;
+  const sep = path.includes("?") ? "&" : "?";
+  const res = await fetch(`${c.url}/rest/v1/${path}${sep}select=*&limit=1`, { method: "HEAD", headers, cache: "no-store", signal: AbortSignal.timeout(5_000) });
+  if (!res.ok && res.status !== 206) {
+    console.error("[db] COUNT", path.split("?")[0], res.status);
+    throw new DbError(`db ${res.status}`);
+  }
+  const total = Number((res.headers.get("content-range") ?? "").split("/")[1]);
+  if (!Number.isFinite(total)) throw new DbError("no_count");
+  return total;
+}

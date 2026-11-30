@@ -1,3 +1,4 @@
+import { countStat } from "@/lib/site-stats";
 import { jsonError, parseMessages, rateLimited, streamReply } from "@/lib/claudeChat";
 
 // 로보티 채팅. API 키는 Vercel 환경변수 ANTHROPIC_API_KEY 에만 둔다.
@@ -33,5 +34,6 @@ export async function POST(req: Request) {
 
   const messages = parseMessages(await req.json().catch(() => null));
   if (!messages) return jsonError(400, "bad_request");
+  countStat("ai_chat");
   return streamReply(SYSTEM, messages);
 }

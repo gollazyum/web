@@ -1,3 +1,4 @@
+import { countStat } from "@/lib/site-stats";
 import { jsonError, jsonReply, rateLimited } from "@/lib/claudeChat";
 import { brand } from "@/lib/brand";
 import { checkFacts, readCheckInput, shapeCheck } from "@/lib/checkpoints";
@@ -291,6 +292,7 @@ export async function POST(req: Request) {
     const context = str(typeof body.context === "string" ? body.context : "", 400);
     const user = `[오늘] ${today}${context ? `\n[지금 보고 있는 검색] ${context}` : ""}\n\n[사용자] ${text}`;
     let why = "";
+    countStat("ai_trip");
     const raw = await jsonReply<RawParse>(PARSE_SYSTEM, user, PARSE_SCHEMA, 4000, (w) => (why = w));
     if (!raw) return jsonError(502, "ai_failed", why || "unknown");
     return Response.json(shapeParse(raw, today));
@@ -300,6 +302,7 @@ export async function POST(req: Request) {
     const input = pickInput(body);
     if (!input) return jsonError(400, "bad_request");
     let why = "";
+    countStat("ai_trip");
     const raw = await jsonReply<{ picks: (Pick & { tags?: unknown })[]; note: string }>(PICK_SYSTEM, input, PICK_SCHEMA, 4000, (w) => (why = w));
     // 실패 이유를 응답 머리에 짧게 남긴다 (브라우저 개발자 도구에서 원인을 볼 수 있게)
     if (!raw || !Array.isArray(raw.picks)) return jsonError(502, "ai_failed", why || "bad_shape");
@@ -324,6 +327,7 @@ export async function POST(req: Request) {
     const inputs = list as NonNullable<(typeof list)[number]>[];
     const user = inputs.map((c, i) => `[숙소 ${i + 1}]\n${checkFacts(c)}`).join("\n\n");
     let why = "";
+    countStat("ai_trip");
     const raw = await jsonReply<{ items: { pros: string; checks: string[] }[] }>(CHECK_SYSTEM, user, CHECKS_SCHEMA, 1500, (w) => (why = w));
     if (!raw || !Array.isArray(raw.items)) return jsonError(502, "ai_failed", why || "bad_shape");
     return Response.json({ items: inputs.map((c, i) => shapeCheck(raw.items[i] ?? null, c)) });
@@ -334,6 +338,7 @@ export async function POST(req: Request) {
     const question = str(body.question, 200);
     if (!facts || !question) return jsonError(400, "bad_request");
     let why = "";
+    countStat("ai_trip");
     const raw = await jsonReply<{ answer: string }>(HOTEL_SYSTEM, `[숙소 정보]\n${facts}\n\n[질문] ${question}`, HOTEL_SCHEMA, 800, (w) => (why = w));
     if (!raw || typeof raw.answer !== "string") return jsonError(502, "ai_failed", why || "bad_shape");
     return Response.json({ answer: cleanCopy(raw.answer, 400) });

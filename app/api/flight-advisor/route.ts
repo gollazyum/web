@@ -1,3 +1,4 @@
+import { countStat } from "@/lib/site-stats";
 import { jsonError, parseMessages, rateLimited, streamReply } from "@/lib/claudeChat";
 
 // 항공권 결과 화면의 로보티 항공권 도우미. 화면에 보이는 항공편 목록 안에서만 골라 준다.
@@ -61,5 +62,6 @@ export async function POST(req: Request) {
   const messages = parseMessages(body);
   const context = parseContext(body);
   if (!messages || !context) return jsonError(400, "bad_request");
+  countStat("ai_helper");
   return streamReply(SYSTEM + context, messages);
 }

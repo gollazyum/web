@@ -1,5 +1,6 @@
 import { countPaidCall } from "./paid-usage";
 import { cached, cacheKey, NoStore, put } from "./search-cache";
+import { countStat, searchMetric } from "./site-stats";
 
 // 검색 API 공통 호출. 서버에서만 쓴다. API 키는 Vercel 환경변수 SERPAPI_API_KEY 에만 둔다.
 // 검색 1번마다 요금이 나가서 같은 조건의 성공 응답은 서버 캐시(lib/search-cache.ts)에 저장해 두고 다시 쓰고,
@@ -142,6 +143,14 @@ function fresh<T>(cb: ((data: T) => void) | undefined, data: T) {
   }
 }
 
+// 관리자 통계: 화면에서 온 검색 1번 (저장된 결과로 답했으면 hit). 실패한 검색은 세지 않는다
+function seen(params: Record<string, string>, hit: boolean) {
+  const m = searchMetric(params);
+  if (!m) return;
+  countStat(m);
+  if (!hit) countStat(`${m}_new`);
+}
+
 // 서버 작업(가격 지킴이 크론 등)에서 검색 한 번. 키가 없으면 SearchFail("upstream")
 export function searchOnce(params: Record<string, string>, timeoutMs = 25_000): Promise<Record<string, unknown>> {
   const key = process.env.SERPAPI_API_KEY;
@@ -210,10 +219,12 @@ export async function serpSearch<T>(
       // 다시 확인한 값으로 공용 저장분도 바꿔 둔다 (다른 화면·다른 기기가 옛 가격을 읽지 않게)
       if (!(out instanceof NoStore)) await put(ck, data, opts.ttlSec ?? TRAVEL_CACHE_SEC);
       fresh(opts.onFresh, data);
+      seen(params, false);
       return Response.json(data, { headers: { "x-cache": "BYPASS" } });
     }
     const { data, hit } = await cached<T>(ck, opts.ttlSec ?? TRAVEL_CACHE_SEC, load);
     if (!hit) fresh(opts.onFresh, data); // 저장된 응답을 다시 쓸 때는 같은 값이라 넘기지 않는다
+    seen(params, !!hit);
     return Response.json(data, { headers: { "x-cache": hit ? "HIT" : "MISS" } });
   } catch (e) {
     if (e instanceof SearchFail) return failResponse(e.kind);

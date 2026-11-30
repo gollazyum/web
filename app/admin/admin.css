@@ -1,0 +1,78 @@
+/* 운영 현황 (/admin) 전용. 다른 화면에 영향 없게 .adm 아래에만 쓴다 */
+body:has(.adm) { background: #f6f7f9; }
+.adm {
+  --a-bg: #f6f7f9;
+  --a-card: #fff;
+  --a-ink: #16181d;
+  --a-sub: #6b7280;
+  --a-line: #e5e7eb;
+  --a-accent: #1f3a8a;
+  --a-warn: #b45309;
+  --a-warn-bg: #fff7ed;
+  --a-bad: #b91c1c;
+  --a-bad-bg: #fef2f2;
+  --a-ok: #047857;
+  min-height: 100vh;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 16px 64px;
+  background: var(--a-bg);
+  color: var(--a-ink);
+  font-size: 15px;
+}
+.adm h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+.adm h2 { font-size: 16px; font-weight: 700; margin: 0 0 8px; }
+.adm-sub { color: var(--a-sub); font-size: 13px; margin: 4px 0 0; }
+.adm-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+.adm button { font: inherit; cursor: pointer; }
+.adm-ghost { background: none; border: 1px solid var(--a-line); border-radius: 8px; padding: 6px 12px; color: var(--a-sub); }
+.adm-warn { background: var(--a-warn-bg); color: var(--a-warn); border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; font-size: 14px; }
+
+.adm-cap { background: var(--a-card); border: 1px solid var(--a-line); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+.adm-cap-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.adm-cap-head p { margin: 0; }
+.adm-cap-head b { font-size: 20px; }
+.adm-cap-msg { color: var(--a-ok); font-weight: 600; }
+.adm-cap-warn .adm-cap-msg { color: var(--a-warn); }
+.adm-cap-over { border-color: var(--a-bad); background: var(--a-bad-bg); }
+.adm-cap-over .adm-cap-msg { color: var(--a-bad); }
+.adm-bar { height: 10px; border-radius: 99px; background: var(--a-line); margin: 12px 0 10px; overflow: hidden; }
+.adm-bar span { display: block; height: 100%; background: var(--a-ok); border-radius: 99px; }
+.adm-cap-warn .adm-bar span { background: var(--a-warn); }
+.adm-cap-over .adm-bar span { background: var(--a-bad); }
+.adm-cap-foot { margin: 0; color: var(--a-sub); font-size: 13px; }
+
+.adm-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
+.adm-card { background: var(--a-card); border: 1px solid var(--a-line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.adm-card p { margin: 0; }
+.adm-card-l { color: var(--a-sub); font-size: 13px; }
+.adm-card-v { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0 !important; font-variant-numeric: tabular-nums; }
+.adm-card-s { color: var(--a-sub); font-size: 12px; overflow-wrap: anywhere; }
+
+.adm-range { display: flex; gap: 6px; margin-bottom: 10px; }
+.adm-range a { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--a-line); color: var(--a-ink); text-decoration: none; font-size: 13px; background: var(--a-card); }
+.adm-range a.on { background: var(--a-accent); border-color: var(--a-accent); color: #fff; }
+
+.adm-table-wrap { overflow-x: auto; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 12px; }
+.adm-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; white-space: nowrap; }
+.adm-table th, .adm-table td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--a-line); }
+.adm-table th:first-child, .adm-table td:first-child { text-align: left; }
+.adm-table th { color: var(--a-sub); font-weight: 600; font-size: 12px; background: #fafafa; }
+.adm-table small { color: var(--a-sub); }
+.adm-total td { font-weight: 700; border-bottom: 0; }
+
+.adm-help { margin-top: 24px; color: var(--a-sub); font-size: 13px; }
+.adm-help ul { margin: 0; padding-left: 18px; line-height: 1.7; }
+
+.adm-login { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.adm-login form { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; margin-top: 20px; text-align: left; }
+.adm-login label { font-size: 13px; color: var(--a-sub); }
+.adm-login input { font: inherit; padding: 11px 12px; border: 1px solid var(--a-line); border-radius: 10px; background: #fff; }
+.adm-login form button { padding: 11px; border: 0; border-radius: 10px; background: var(--a-accent); color: #fff; font-weight: 700; }
+.adm-err { color: var(--a-bad); font-size: 13px; margin: 0; }
+.adm-note { max-width: 420px; color: var(--a-sub); line-height: 1.6; margin-top: 16px; }
+
+@media (max-width: 720px) {
+  .adm-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-card-v { font-size: 22px; }
+}
