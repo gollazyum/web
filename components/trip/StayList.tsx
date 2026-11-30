@@ -285,7 +285,7 @@ export function StayList({ query, options, picks, aiPending, saved, onSave, onOp
           )}
           <p className="tb-results-note">
             {!aiPending && !aiOff && top3.length ? (
-              <>{rowsShown.length}곳 중 {top3.length}곳을 먼저 추천해요 · </>
+              <>{rowsShown.length}곳 중 AI 추천 {top3.length}곳 · </>
             ) : (
               <>
                 숙소 {rowsShown.length}곳 · <span className="tb-pc-only">{aiPending ? "AI가 취향에 맞는 곳을 살펴보는 중이에요" : `확인한 낮은 가격 ${Math.min(3, picks.length)}곳을 위에 모았어요`} · </span>

@@ -4,14 +4,14 @@ import type { CityView } from "@/lib/city-view";
 import "mapbox-gl/dist/mapbox-gl.css";
 import mapboxgl from "mapbox-gl";
 import { useEffect, useRef } from "react";
-import { circleRing } from "@/lib/map-pins";
+import { circleRing, clusterLabel, clusterPins } from "@/lib/map-pins";
 import { haversine, VIBES, zonesGeoJSON, type City, type VibeKey } from "@/data/neighborhoodVibes";
 import { STATION_MAX_M } from "@/lib/map-decide";
 
 // Mapbox 지도 본체. MapPanel이 지도를 실제로 띄울 때만 next/dynamic(ssr: false)으로 불러온다 (지도 로드 = Mapbox 과금 단위).
 // 한 번 만든 지도는 그대로 두고, 핀·선택만 바꾼다 (필터를 바꿔도 지도를 다시 만들지 않는다).
 // 오른쪽 아래 Mapbox 로고와 © Mapbox © OpenStreetMap 표기는 약관상 필요해 끄지 않는다
-export type MapPin = { token: string; lat: number; lng: number; label: string; low: boolean; on: boolean; name: string; dim?: boolean; est?: boolean }; // est: 예약처 확인 전 예상 금액 (회색 핀)
+export type MapPin = { token: string; lat: number; lng: number; label: string; low: boolean; on: boolean; name: string; dim?: boolean; est?: boolean; price?: number | null }; // est: 예약처 확인 전 예상 금액 (회색 핀), price: 묶음 핀 금액 범위용
 // 동네 분위기: 도시(없으면 끔), 켜짐 여부, 고른 분위기 하나(없으면 전부)
 // avg: 구역 id → 알약에 붙일 '평균 28만' (확인 총액 2곳 이상인 구역만)
 export type VibeView = { city: City | null; on: boolean; pick: VibeKey | null; avg?: Record<string, string> };
@@ -62,6 +62,10 @@ export default function StayMap({ token, pins, ring, vibe, focus = null, tip = n
   pinsRef.current = pins;
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
+  // 사람이 지도를 직접 끌거나 확대·축소했으면, 새 검색 전까지 핀 전체 맞춤(fitBounds)을 다시 하지 않는다
+  const userMoved = useRef(false);
+  // 겹치는 가격 핀을 합친 묶음 핀 ('3곳 · 26만~42만')
+  const clusterMarks = useRef<mapboxgl.Marker[]>([]);
 
   useEffect(() => {
     if (!box.current) return;
@@ -151,6 +155,20 @@ export default function StayMap({ token, pins, ring, vibe, focus = null, tip = n
       ro.observe(box.current);
     }
     m.on("zoom", fade);
+    // originalEvent가 있으면 사람이 한 조작 (코드로 옮긴 카메라는 없다)
+    const touched = (e: object) => {
+      if ((e as { originalEvent?: unknown }).originalEvent) userMoved.current = true;
+    };
+    m.on("dragstart", touched);
+    m.on("zoomstart", touched);
+    m.on("rotatestart", touched);
+    m.on("pitchstart", touched);
+    const regroup = () => recluster(m);
+    m.on("load", regroup);
+    m.on("zoomend", regroup);
+    m.on("rotateend", regroup);
+    m.on("pitchend", regroup);
+    m.on("resize", regroup);
     m.on("load", settle);
     m.on("moveend", settle);
     m.on("idle", settle);
@@ -158,8 +176,11 @@ export default function StayMap({ token, pins, ring, vibe, focus = null, tip = n
     const ms = markers.current;
     const ts = tags.current;
     const xs = extraMarks.current;
+    const cs = clusterMarks.current;
     return () => {
       ro?.disconnect();
+      cs.forEach((mk) => mk.remove());
+      cs.length = 0;
       xs.forEach((mk) => mk.remove());
       xs.length = 0;
       ts.forEach((mk) => mk.remove());
@@ -205,14 +226,19 @@ export default function StayMap({ token, pins, ring, vibe, focus = null, tip = n
       el.classList.toggle("on", p.on);
       el.classList.toggle("est", !!p.est);
       el.classList.toggle("dim", !!p.dim && !p.on);
-      el.style.zIndex = p.on ? "3" : p.low ? "2" : "1";
+      // 목록에서 마우스를 올린 숙소·고른 숙소는 맨 앞 (다른 핀·묶음 핀 위)
+      el.style.zIndex = p.on ? "10" : p.low ? "2" : "1";
     }
-    // 처음 한 번은 모든 핀이 보이게 맞춘다 (지도가 다 뜬 뒤 한 번 더: 창 크기가 정해지기 전에 맞추면 어긋난다)
+    // 처음 한 번은 모든 핀이 보이게 맞춘다 (지도가 다 뜬 뒤 한 번 더: 창 크기가 정해지기 전에 맞추면 어긋난다).
+    // 그사이 사람이 지도를 움직였으면 다시 맞추지 않는다
     if (!fitted.current && pins.length) {
       fitted.current = true;
       fitAll(m);
-      m.once("load", () => fitAll(m));
+      m.once("load", () => {
+        if (!userMoved.current) fitAll(m);
+      });
     }
+    recluster(m);
   }, [pins]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 새 검색 결과: 같은 지도에서 핀 전체를 다시 맞춘다
@@ -221,6 +247,7 @@ export default function StayMap({ token, pins, ring, vibe, focus = null, tip = n
     const m = map.current;
     if (!m || fitKey === lastFit.current) return;
     lastFit.current = fitKey;
+    userMoved.current = false; // 새 검색: 다시 전체 맞춤부터
     if (pinsRef.current.length) fitAll(m);
   }, [fitKey, pins.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -251,21 +278,84 @@ export default function StayMap({ token, pins, ring, vibe, focus = null, tip = n
     }
   }, [extras]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 처음 맞출 때의 안쪽 여백: 지도 위 버튼·안내 상자에 핀 말풍선이 가리지 않게 실제 크기를 잰다.
+  // 위: '이 지역에서 다시 검색'·동네 분위기 칩 아래 + 핀 말풍선 높이, 오른쪽: +/−/3D 버튼 폭 + 12px, 아래: 가격 안내 상자 위, 왼쪽: 16px.
+  // 핀은 좌표 위로 말풍선이 서고 좌우로 반쯤 퍼지므로 그만큼(PIN_H, PIN_HALF_W)을 더한다
+  function padOf(): { top: number; right: number; bottom: number; left: number } {
+    const PIN_H = 34;
+    const PIN_HALF_W = 30;
+    const el = box.current;
+    const wrap = el?.parentElement;
+    if (!el || !wrap) return { top: 60 + PIN_H, bottom: 140, left: 16 + PIN_HALF_W, right: 40 + PIN_HALF_W };
+    const r = el.getBoundingClientRect();
+    const below = (sel: string) => Math.max(0, ...[...wrap.querySelectorAll<HTMLElement>(sel)].filter((x) => x.offsetHeight > 0).map((x) => x.getBoundingClientRect().bottom - r.top));
+    const above = (sel: string) => Math.max(0, ...[...wrap.querySelectorAll<HTMLElement>(sel)].filter((x) => x.offsetHeight > 0).map((x) => r.bottom - x.getBoundingClientRect().top));
+    const ctrl = [...el.querySelectorAll<HTMLElement>(".mapboxgl-ctrl-top-right")].filter((x) => x.offsetWidth > 0).map((x) => r.right - x.getBoundingClientRect().left);
+    const pad = {
+      top: Math.max(16, below(".tb-bigmap-area, .tb-bigmap-vibe, .tb-mapx-top")) + 12 + PIN_H,
+      right: Math.max(0, ...ctrl) + 12 + PIN_HALF_W,
+      bottom: Math.max(16, above(".tb-bigmap-legend, .tb-map-legend")) + 12,
+      left: 16 + PIN_HALF_W,
+    };
+    // 지도가 아주 작으면(휴대폰 미리보기) 여백이 화면을 다 먹지 않게 줄인다
+    const maxV = r.height * 0.45;
+    const maxH = r.width * 0.4;
+    return { top: Math.min(pad.top, maxV), bottom: Math.min(pad.bottom, maxV), left: Math.min(pad.left, maxH), right: Math.min(pad.right, maxH) };
+  }
+
   function fitAll(m: mapboxgl.Map) {
     const ps = pinsRef.current;
     if (!ps.length) return;
-    // 도시 이름으로 찾은 결과: 교외 핀까지 다 넣지 않고 도심 중심·도심 줌으로 (휴대폰처럼 좁은 화면은 조금 더 넓게)
+    m.resize();
+    const padding = padOf();
+    // 도시 이름으로 찾은 결과: 교외 핀까지 다 넣지 않고 도심 중심·도심 줌으로 (휴대폰처럼 좁은 화면은 조금 더 넓게).
+    // 같은 여백을 줘서 가운데가 버튼에 가리지 않는 쪽으로 온다
     const cv = startRef.current;
     if (cv) {
-      m.resize();
       const narrow = (box.current?.clientWidth ?? 800) < 600;
-      m.jumpTo({ center: [cv.lng, cv.lat], zoom: cv.zoom - (narrow ? 0.6 : 0) });
+      m.jumpTo({ center: [cv.lng, cv.lat], zoom: cv.zoom - (narrow ? 0.6 : 0), padding });
+      recluster(m);
       return;
     }
     const b = new mapboxgl.LngLatBounds();
     ps.forEach((p) => b.extend([p.lng, p.lat]));
-    m.resize();
-    m.fitBounds(b, { padding: fit ? fit.padding : { top: 60, bottom: 140, left: 40, right: 40 }, maxZoom: fit ? fit.maxZoom : 14.5, duration: 0 });
+    m.fitBounds(b, { padding, maxZoom: fit ? fit.maxZoom : 14.5, duration: 0 });
+    recluster(m);
+  }
+
+  // 말풍선끼리 겹치는 핀을 묶음 핀 하나로 ('3곳 · 26만~42만'). 고른·마우스를 올린 핀은 묶지 않는다.
+  // 묶음 핀을 누르면 한 단계 확대해서 풀어 준다. 지도 안 계산만 (호출 없음)
+  function recluster(m: mapboxgl.Map) {
+    clusterMarks.current.forEach((mk) => mk.remove());
+    clusterMarks.current = [];
+    const ps = pinsRef.current;
+    const ms = markers.current;
+    const pts = ps.map((p) => {
+      const pt = m.project([p.lng, p.lat]);
+      const el = ms.get(p.token)?.getElement();
+      return { id: p.token, x: pt.x, y: pt.y, w: el?.offsetWidth || 8 * p.label.length + 20, h: el?.offsetHeight || 28, fixed: p.on };
+    });
+    const groups = m.getZoom() >= 16.5 ? [] : clusterPins(pts);
+    const hidden = new Set(groups.flat());
+    ms.forEach((mk, t) => (mk.getElement().style.visibility = hidden.has(t) ? "hidden" : ""));
+    for (const g of groups) {
+      const members = ps.filter((p) => g.includes(p.token));
+      const lng = members.reduce((a, p) => a + p.lng, 0) / members.length;
+      const lat = members.reduce((a, p) => a + p.lat, 0) / members.length;
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "tb-pin tb-pin-group";
+      el.classList.toggle("est", members.every((p) => p.est || p.price == null));
+      el.textContent = clusterLabel(members);
+      el.setAttribute("aria-label", `숙소 ${members.length}곳 묶음, 눌러서 확대`);
+      el.style.zIndex = "4";
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        userMoved.current = true; // 사람이 고른 확대: 이후 목록이 바뀌어도 맞춤을 다시 하지 않는다
+        m.easeTo({ center: [lng, lat], zoom: Math.min(m.getZoom() + 1, 18), duration: 400 });
+      });
+      clusterMarks.current.push(new mapboxgl.Marker({ element: el, anchor: "bottom" }).setLngLat([lng, lat]).addTo(m));
+    }
   }
 
   useEffect(() => {

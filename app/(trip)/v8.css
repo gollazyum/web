@@ -1379,3 +1379,249 @@
     color: var(--tb-mute);
   }
 }
+
+/* 2026-11-30 /chat 한눈에 비교 표: 어느 칸도 말줄임 없이 줄바꿈 (숫자·조건이 잘리지 않게) */
+.tb-app .tb-compare th,
+.tb-app .tb-compare td {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+  line-height: 1.35;
+}
+.tb-app .tb-compare th:first-child,
+.tb-app .tb-compare td:first-child {
+  width: 22%;
+  vertical-align: middle;
+}
+.tb-app .tb-cmp-head {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+}
+.tb-app .tb-cmp-n {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--tb-ink);
+  color: #fff;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.tb-app .tb-cmp-price {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.tb-app .tb-cmp-price .tb-ptag {
+  margin: 0;
+}
+.tb-app .tb-cmp-price b {
+  color: var(--tb-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tb-app .tb-cmp-st {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.tb-app .tb-cmp-st b {
+  font-weight: 700;
+  color: var(--tb-ink);
+  white-space: nowrap;
+}
+.tb-app .tb-cmp-st small {
+  font-size: 11px;
+  color: var(--tb-sub);
+}
+
+/* 2026-11-30 항공 'AI 추천 3편' 한 묶음 (PC·태블릿). 휴대폰은 위 고정 띠(.tb-top3)를 그대로 쓴다 */
+.tb-app .tb-fpicks {
+  margin: 12px 0 16px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--tb-line);
+  border-radius: var(--r-box, 12px);
+  background: #fff;
+}
+.tb-app .tb-fpicks-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.tb-app .tb-fpicks-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--tb-ink);
+}
+.tb-app .tb-fpicks-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tb-app .tb-fpick {
+  display: grid;
+  grid-template-columns: 24px minmax(96px, 1fr) minmax(96px, auto) minmax(160px, 1.7fr) minmax(120px, auto) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--tb-line);
+  min-width: 0;
+}
+.tb-app .tb-fpick:first-child {
+  border-top: 0;
+}
+.tb-app .tb-fpick.skel {
+  display: block;
+  height: 52px;
+  margin: 4px 0;
+  border-radius: 8px;
+  background: var(--tb-soft);
+}
+.tb-app .tb-fpick > * {
+  min-width: 0;
+}
+.tb-app .tb-fpick-n {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--tb-ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.tb-app .tb-fpick-air,
+.tb-app .tb-fpick-time,
+.tb-app .tb-fpick-legs,
+.tb-app .tb-fpick-price {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tb-app .tb-fpick-air b {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tb-ink);
+  overflow-wrap: anywhere;
+}
+.tb-app .tb-fpick-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tb-app .tb-fpick-tags em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--tb-soft);
+  color: var(--tb-ink);
+}
+.tb-app .tb-fpick-time b {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--tb-ink);
+}
+.tb-app .tb-fpick small {
+  font-size: 12px;
+  color: var(--tb-sub);
+}
+.tb-app .tb-fpick-price {
+  align-items: flex-end;
+  text-align: right;
+}
+.tb-app .tb-fpick-price b {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--tb-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tb-app .tb-fpick-go {
+  padding: 7px 12px;
+  border: 1px solid var(--tb-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--tb-ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tb-app .tb-fpick-go:hover {
+  border-color: var(--tb-ink);
+}
+.tb-app .tb-fpicks-all {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border: 0;
+  border-top: 1px solid var(--tb-line);
+  background: none;
+  color: var(--tb-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* 좁은 PC·태블릿: 한 편을 두 줄로 (가로 넘침 없이) */
+@media (max-width: 1100px) {
+  .tb-app .tb-fpick {
+    grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "n air time price" "n legs legs go";
+    row-gap: 6px;
+  }
+  .tb-app .tb-fpick-n { grid-area: n; align-self: start; }
+  .tb-app .tb-fpick-air { grid-area: air; }
+  .tb-app .tb-fpick-time { grid-area: time; }
+  .tb-app .tb-fpick-legs { grid-area: legs; }
+  .tb-app .tb-fpick-price { grid-area: price; }
+  .tb-app .tb-fpick-go { grid-area: go; justify-self: end; }
+}
+@media (max-width: 640px) {
+  .tb-app .tb-fpicks {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .tb-app .tb-compare th:first-child,
+  .tb-app .tb-compare td:first-child {
+    width: 60px;
+  }
+  .tb-app .tb-compare th,
+  .tb-app .tb-compare td {
+    padding-left: 4px;
+    padding-right: 4px;
+    word-break: normal;
+  }
+  .tb-app .tb-compare th:first-child,
+  .tb-app .tb-compare td:first-child {
+    word-break: keep-all;
+  }
+  .tb-app .tb-cmp-head {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    font-size: 12px;
+  }
+}

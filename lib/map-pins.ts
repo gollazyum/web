@@ -58,3 +58,34 @@ export function webglOk(): boolean {
     return false;
   }
 }
+
+// ---------- 겹치는 가격 핀 묶기 (2026-11-30) ----------
+// 화면 좌표(px)와 말풍선 크기로 서로 겹치는 핀끼리 묶는다. fixed(고른·마우스를 올린 핀)는 묶지 않는다.
+// 먼저 온 핀을 기준으로 겹치는 핀을 모으고, 2곳 이상인 묶음만 돌려준다 (token 목록)
+export type ScreenPin = { id: string; x: number; y: number; w: number; h: number; fixed?: boolean };
+const GAP = 2;
+export function clusterPins(pts: ScreenPin[]): string[][] {
+  const groups: { anchor: ScreenPin; ids: string[] }[] = [];
+  for (const p of pts) {
+    if (p.fixed) continue;
+    // 핀은 좌표 위로 선다 (anchor bottom): 세로 범위는 y-h ~ y
+    const g = groups.find((g) => Math.abs(g.anchor.x - p.x) < (g.anchor.w + p.w) / 2 + GAP && Math.abs(g.anchor.y - p.y) < (g.anchor.h + p.h) / 2 + GAP);
+    if (g) g.ids.push(p.id);
+    else groups.push({ anchor: p, ids: [p.id] });
+  }
+  return groups.filter((g) => g.ids.length > 1).map((g) => g.ids);
+}
+
+// 묶음 핀 글자: '3곳 · 26만~42만'. 금액은 묶인 핀의 실제 값만. 묶인 곳이 모두 예상 금액일 때만 범위 앞에 '~'.
+// 금액이 하나도 없으면 '3곳'
+export function clusterLabel(members: { price?: number | null; est?: boolean }[]): string {
+  const priced = members.filter((m) => typeof m.price === "number" && m.price > 0);
+  const n = `${members.length}곳`;
+  if (!priced.length) return n;
+  const vals = priced.map((m) => m.price as number);
+  const lo = pinText(Math.min(...vals));
+  const hi = pinText(Math.max(...vals));
+  const allEst = priced.every((m) => m.est);
+  const range = lo === hi ? lo : `${lo}~${hi}`;
+  return `${n} · ${allEst ? "~" : ""}${range}`;
+}

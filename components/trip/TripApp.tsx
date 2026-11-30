@@ -77,7 +77,7 @@ import { getVerified, prefetchPrices, shownCost, shownPrice, useLazyPrice, usePr
 import { cityFirst } from "@/lib/city-bounds";
 import { budgetQuestion, fixAskCount, readBudget, totalBudget } from "@/lib/budget-read";
 import { checkFlightReason } from "@/lib/flight-reason";
-import { budgetFit, conditionLine, facilityTags, KID_AMENITY, partyReason, stationText } from "@/lib/stay-reason";
+import { budgetFit, conditionLine, facilityTags, KID_AMENITY, partyReason, stationOf } from "@/lib/stay-reason";
 import { setSavedList, type SavedBase } from "./saved-price";
 import type { Trip } from "@/lib/trips";
 import { flightLink } from "@/lib/flights";
@@ -2020,7 +2020,6 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
   const lowOnce = Number.isFinite(low) && totals.filter((x) => x === low).length === 1;
   const notes = rankNotes(picks.map((p) => p.h), q.taste ?? "", prices);
   const bestRating = Math.max(...picks.map((p) => p.h.rating ?? 0));
-  const short = (n: string) => (n.length > 9 ? `${n.slice(0, 8)}…` : n);
   // 선정 근거 태그: 받은 데이터로 확인되는 것만 (예약처에서 확인한 총액·평점). 무료 취소는 아래 사실 줄에 이미 있다
   const tagsOf = (i: number): string[] => {
     const h = picks[i].h;
@@ -2085,27 +2084,54 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
           <thead>
             <tr>
               <th>한눈에 비교</th>
-              {picks.map((p) => (
-                <th key={p.token}>{short(p.h.name)}</th>
+              {/* 숙소 이름 전체 (줄바꿈, 말줄임 없음). 번호는 위 추천 카드 번호와 같다 */}
+              {picks.map((p, i) => (
+                <th key={p.token} scope="col">
+                  <span className="tb-cmp-head">
+                    <i className="tb-cmp-n" aria-hidden>{i + 1}</i>
+                    <span>{p.h.name}</span>
+                  </span>
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
             <tr>
               <td>{nights}박 총액</td>
+              {/* 확인한 금액은 '확인됨', 확인 전이면 '예상' + 예상 금액. 금액 자체가 없을 때만 '확인 전' */}
               {picks.map((p, i) => (
                 <td key={p.token} className={lowOnce && totals[i] === low ? "best" : undefined}>
-                  {Number.isFinite(totals[i]) ? won(totals[i]) : "확인 전"}
+                  {!prices[i].none && prices[i].value !== null ? (
+                    <span className="tb-cmp-price">
+                      <PriceTag est={!prices[i].verified} />
+                      <b>{won(prices[i].value!)}</b>
+                    </span>
+                  ) : (
+                    "확인 전"
+                  )}
                 </td>
               ))}
             </tr>
-            {/* 이유 첫 문장과 같은 값·같은 글자 (lib/stay-reason.ts stationText). 역 시간·직선거리 둘 다 없을 때만 – */}
-            {picks.some((p) => stationText(p.h)) && (
+            {/* 이유 첫 문장과 같은 값 (lib/stay-reason.ts stationOf). 역 시간·직선거리 둘 다 없을 때만 – */}
+            {/* 첫째 줄 굵게 '직선 450m'·'도보 3분'(받은 단위 그대로), 둘째 줄 작은 회색 역 이름 */}
+            {picks.some((p) => stationOf(p.h)) && (
               <tr>
                 <td>역까지</td>
-                {picks.map((p) => (
-                  <td key={p.token}>{stationText(p.h) || "–"}</td>
-                ))}
+                {picks.map((p) => {
+                  const st = stationOf(p.h);
+                  return (
+                    <td key={p.token}>
+                      {st ? (
+                        <span className="tb-cmp-st">
+                          <b>{st.text}</b>
+                          <small>{st.name}</small>
+                        </span>
+                      ) : (
+                        "–"
+                      )}
+                    </td>
+                  );
+                })}
               </tr>
             )}
             <tr>
