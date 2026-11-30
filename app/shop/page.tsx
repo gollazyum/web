@@ -14,9 +14,9 @@ export const metadata: Metadata = {
   title: "쇼핑",
   description: DESCRIPTION,
   alternates: { canonical: "/shop" },
-  openGraph: { title: "쇼핑 | Gollazyum", description: DESCRIPTION, ...ogBase, url: "/shop" },
+  openGraph: { title: "쇼핑 | TripHint", description: DESCRIPTION, ...ogBase, url: "/shop" },
   // 설정하지 않으면 사이트 공통 설명(여행)이 나가므로 og:description과 같은 쇼핑 설명을 넣는다
-  twitter: { card: "summary_large_image", title: "쇼핑 | Gollazyum", description: DESCRIPTION, images: [ogImage] },
+  twitter: { card: "summary_large_image", title: "쇼핑 | TripHint", description: DESCRIPTION, images: [ogImage] },
 };
 
 

@@ -76,8 +76,8 @@ export function HotelResultsView({ query }: { query: HotelQuery | null }) {
     >
       {!query ? (
         <ResultsMessage title="Stays 호텔 가격">
-          도시나 호텔 이름과 날짜를 위에서 넣어 주세요. Gollazyum이 아고다·트립닷컴·부킹닷컴 같은 예약 사이트와 호텔 공식 사이트의 가격을
-          검색할 때마다 새로 받아 세금 포함 총액으로 보여 드려요. 궁금한 건 오른쪽의 Gollazyum AI에게 예산이나 원하는 조건을 물어보세요.
+          도시나 호텔 이름과 날짜를 위에서 넣어 주세요. TripHint가 아고다·트립닷컴·부킹닷컴 같은 예약 사이트와 호텔 공식 사이트의 가격을
+          검색할 때마다 새로 받아 세금 포함 총액으로 보여 드려요. 궁금한 건 오른쪽의 TripHint AI에게 예산이나 원하는 조건을 물어보세요.
         </ResultsMessage>
       ) : !revealed ? (
         <>
@@ -317,7 +317,7 @@ function HotelBoard({ data: first, query }: { data: HotelResults; query: HotelQu
     setStars(new Set((f.stars ?? []).filter((s) => starList.includes(s))));
     setAmenities(new Set((f.amenities ?? []).filter((a) => amenityList.some(([name]) => name === a))));
     setAdvisorOpen(false);
-    setToast("Gollazyum AI가 말한 조건을 필터에 넣었어요");
+    setToast("TripHint AI가 말한 조건을 필터에 넣었어요");
   }
 
   if (!data.options.length) {
@@ -536,7 +536,7 @@ function HotelBoard({ data: first, query }: { data: HotelResults; query: HotelQu
 
         <p className="flight-note">
           검색 시점 가격이에요. 총액은 세금·봉사료를 포함한 금액이며, 최종 금액은 예약 사이트 결제 화면에서 꼭 확인해 주세요.
-          {agodaAffiliateOn() && " 아고다 링크는 제휴 링크라 예약 시 Gollazyum이 수수료를 받을 수 있어요."}
+          {agodaAffiliateOn() && " 아고다 링크는 제휴 링크라 예약 시 TripHint가 수수료를 받을 수 있어요."}
         </p>
       </section>
 
@@ -558,7 +558,7 @@ function HotelBoard({ data: first, query }: { data: HotelResults; query: HotelQu
         <button type="button" className={`advisor-fab${store.compare.length ? " lifted" : ""}`} onClick={openAdvisor}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/gollazyum-mark.svg" alt="" />
-          <span className="fab-label">Gollazyum AI</span>
+          <span className="fab-label">TripHint AI</span>
         </button>
       )}
       {!sheetHotel && !filtersOpen && !compareOpen && !(advisorOpen && phoneSheet) && (
@@ -768,7 +768,7 @@ function Gallery({ images, name, badge }: { images: string[]; name: string; badg
 // 휴대폰 카드 사진 위 배지 하나. 우선순위: 로보티 추천 > 이 검색 최저가 > 평소보다 n%↓
 type Badge = { kind: "robo" | "lowest" | "deal"; text: string } | null;
 function badgeFor(h: HotelOption, picks: Set<string>, lowestToken: string): Badge {
-  if (picks.has(h.token)) return { kind: "robo", text: "Gollazyum AI" };
+  if (picks.has(h.token)) return { kind: "robo", text: "TripHint AI" };
   if (h.token === lowestToken && canTakeLowestBadge(h)) return { kind: "lowest", text: brandCopy("hotelLowestBadge") };
   const pct = h.deal.match(/(\d+)\s*%/)?.[1];
   if (pct) return { kind: "deal", text: `평소보다 ${pct}%↓` };
@@ -938,7 +938,7 @@ function HotelCard({ hotel, query, nights, flash, badge, prices, onPrices, onShe
                     <span>
                       {s.name}
                       {s.official && <em> 공식</em>}
-                      {s.name === pick && <em className="hotel-pick"> Gollazyum AI</em>}
+                      {s.name === pick && <em className="hotel-pick"> TripHint AI</em>}
                       {lowest && lowest.value !== null && lowest.cost(s) === lowest.value && <em className="best-badge">{brandCopy("hotelBestBadge")}</em>}
                       {s.name === pick && <small className="pick-why">{why}</small>}
                     </span>
@@ -985,7 +985,7 @@ function HotelSkeletons() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/gollazyum-mark.svg" alt="" />
         <p>
-          <strong>🔍 Gollazyum AI가 예약 사이트별 가격을 모으고 있어요...</strong>
+          <strong>🔍 TripHint AI가 예약 사이트별 가격을 모으고 있어요...</strong>
           <span>세금 포함 총액까지 계산하는 중 · 약 5~10초</span>
         </p>
       </div>

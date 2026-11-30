@@ -11,7 +11,7 @@ const items: Item[] = [
   // 쇼핑(/shop)은 1차 여행 앱 오픈 동안 숨긴다 (next.config.ts 에서 첫 화면으로 보낸다)
   { tab: "stay", label: "Stays", ko: "숙소" },
   { tab: "flight", label: "Flights", ko: "항공" },
-  { href: "/#top", label: "Gollazyum App", ko: "앱 다운로드", review: true },
+  { href: "/#top", label: "TripHint App", ko: "앱 다운로드", review: true },
 ];
 
 // 첫 화면이면 검색창 탭을 바로 바꾸고, 다른 페이지(약관 등)면 첫 화면의 그 탭으로 이동한다
@@ -29,7 +29,7 @@ function AppSoonSheet({ onClose }: { onClose: () => void }) {
       <div className="app-soon-dim" aria-hidden="true" onClick={onClose} />
       <div className="app-soon" role="dialog" aria-modal="true" aria-labelledby="app-soon-title">
         <span className="app-soon-badge">출시 준비 중</span>
-        <h2 id="app-soon-title">Gollazyum 앱을 준비하고 있어요</h2>
+        <h2 id="app-soon-title">TripHint 앱을 준비하고 있어요</h2>
         <p>앱이 나오면 이 메뉴에서 바로 받을 수 있어요. 지금은 웹에서 똑같이 쇼핑·숙소·항공 가격을 볼 수 있어요.</p>
         <button type="button" onClick={onClose}>
           확인

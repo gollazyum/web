@@ -3,7 +3,7 @@
 export const TRADEMARK_SAFE_MODE = process.env.NEXT_PUBLIC_TRADEMARK_SAFE_MODE !== "false"; // 기본 true
 
 // 화면 문구에 언제나 쓰면 안 되는 단어
-// AI 이름은 'Gollazyum AI'. 예전 캐릭터 이름 '로보티'는 화면에 쓰지 않는다
+// AI 이름은 'TripHint AI'. 예전 캐릭터 이름 '로보티'는 화면에 쓰지 않는다
 export const ALWAYS_BANNED_WORDS = ["실시간", "골라", "고르다", "골라주다", "골라줌", "골라쥼", "로보티"] as const;
 // 안전 모드일 때 추가로 쓰면 안 되는 단어
 export const SAFE_MODE_BANNED_WORDS = ["비교", "가격비교", "최저가", "추천"] as const;
@@ -49,12 +49,12 @@ const COPY = {
   flightButton: { safe: "항공권 가격 찾아보기", normal: "항공권 최저가 찾기" },
   comparedLabel: { safe: "모아 보는 곳", normal: "비교하는 곳" },
   stepView: { safe: "한눈에 보기", normal: "한눈에 비교" },
-  featuresTitle: { safe: "가격은 Gollazyum이,", normal: "비교는 Gollazyum이," },
+  featuresTitle: { safe: "가격은 TripHint가,", normal: "비교는 TripHint가," },
   mockBestBadge: { safe: "가장 낮은 가격", normal: "최저가" },
   // 공통 푸터 첫 문장
   footerLead: {
-    safe: "Gollazyum은 숙소와 항공권의 예약처별 세금 포함 총액을 한 화면에 모아 보여 드려요.",
-    normal: "Gollazyum은 숙소와 항공권의 예약처별 세금 포함 총액을 한 화면에서 비교해 보여 드려요.",
+    safe: "TripHint는 숙소와 항공권의 예약처별 세금 포함 총액을 한 화면에 모아 보여 드려요.",
+    normal: "TripHint는 숙소와 항공권의 예약처별 세금 포함 총액을 한 화면에서 비교해 보여 드려요.",
   },
   // 개인정보처리방침
   privacyReviewTopics: { safe: "호텔 후기 주제 숫자는 보관함 화면에 다시 쓰려고", normal: "호텔 후기 주제 숫자는 비교 화면에 다시 쓰려고" },

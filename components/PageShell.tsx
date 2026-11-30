@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { brand, brandCssVars, BRAND_NAME } from "@/lib/brand";
+import { brandCssVars } from "@/lib/brand";
 import { site } from "@/lib/site";
+import { Wordmark } from "@/components/Logo";
 
 // 약관·개인정보처리방침·404가 같이 쓰는 머리글·바닥글 (여행 앱과 같은 미색 바탕 + 먹색 글자 + 글자 로고).
 // 색은 여행 앱과 같은 lib/brand.ts 값을 .pg 안에서만 CSS 변수로 쓴다
@@ -10,9 +11,8 @@ export function PageHeader() {
     <header className="pg-head">
       <style>{`.pg{${brandCssVars()}}`}</style>
       <div className="pg-wrap pg-head-in">
-        <Link href="/" className="pg-logo" aria-label={`${BRAND_NAME} 홈`}>
-          <strong>{BRAND_NAME}</strong>
-          {brand.tentative && <em>가칭</em>}
+        <Link href="/" className="pg-logo" aria-label="TripHint 홈">
+          <Wordmark height={22} />
         </Link>
         <nav className="pg-nav" aria-label="메뉴">
           <Link href="/">홈</Link>

@@ -1,6 +1,6 @@
-# Gollazyum 웹사이트 (gollazyum.com)
+# TripHint 웹사이트 (gollazyum.com)
 
-Gollazyum: 호텔·항공권 가격을 예약 사이트별로 모아 보여주고, AI 도우미 Gollazyum AI가 조건에 맞는 곳을 같이 정리해 주는 서비스입니다.
+TripHint: 호텔·항공권 가격을 예약 사이트별로 모아 보여주고, AI 도우미 TripHint AI가 조건에 맞는 곳을 같이 정리해 주는 서비스입니다.
 
 ## 실행
 

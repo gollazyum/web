@@ -100,7 +100,7 @@ export function FlightResultsView({ query }: { query: FlightQuery | null }) {
     >
       {!query ? (
         <ResultsMessage title="Flights 항공권 운임">
-          출발지·도착지와 날짜를 위에서 입력해 주세요. Gollazyum이 검색할 때마다 항공편 운임을 새로 받아 싼 순서로 보여 드리고, 직항·경유와
+          출발지·도착지와 날짜를 위에서 입력해 주세요. TripHint가 검색할 때마다 항공편 운임을 새로 받아 싼 순서로 보여 드리고, 직항·경유와
           시간대로 걸러 볼 수 있어요. 마음에 드는 항공편은 트립닷컴에서 바로 예약할 수 있어요.
         </ResultsMessage>
       ) : !revealed ? (
@@ -402,7 +402,7 @@ function FlightBoard({ data, query, request, link }: { data: FlightResults; quer
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/gollazyum-mark.svg" alt="" />
-          <span className="fab-label">Gollazyum AI</span>
+          <span className="fab-label">TripHint AI</span>
         </button>
       )}
     </div>

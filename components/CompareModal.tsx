@@ -141,9 +141,9 @@ export function CompareModal({ items, query, nights, prices, topicCache, ensureP
   return createPortal(
     <>
       <div className="cmp-dim" aria-hidden="true" onClick={onClose} />
-      <div className="cmp" role="dialog" aria-modal="true" aria-label="Gollazyum AI 분석 결과">
+      <div className="cmp" role="dialog" aria-modal="true" aria-label="TripHint AI 분석 결과">
         <header className="cmp-head">
-          <strong>{stage === "prefs" ? "Gollazyum AI 분석" : `${items.length}곳 AI 분석 결과`}</strong>
+          <strong>{stage === "prefs" ? "TripHint AI 분석" : `${items.length}곳 AI 분석 결과`}</strong>
           <button type="button" className="cmp-close" onClick={onClose} aria-label="닫기">
             ✕
           </button>
@@ -207,7 +207,7 @@ export function CompareModal({ items, query, nights, prices, topicCache, ensureP
                           <span className="cmp-noimg" />
                         )}
                         <span className="cmp-name">{hotelNameKo(r.name)}</span>
-                        {winner?.token === r.token && <em className="cmp-win">Gollazyum AI</em>}
+                        {winner?.token === r.token && <em className="cmp-win">TripHint AI</em>}
                       </th>
                     ))}
                   </tr>
@@ -315,11 +315,11 @@ export function CompareModal({ items, query, nights, prices, topicCache, ensureP
 
             <section className="cmp-verdict" aria-live="polite">
               {!verdict || !winner ? (
-                <p className="cmp-wait">🤖 Gollazyum AI가 숫자를 맞춰 보고 있어요...</p>
+                <p className="cmp-wait">🤖 TripHint AI가 숫자를 맞춰 보고 있어요...</p>
               ) : (
                 <>
                   <p className="cmp-verdict-head">
-                    🤖 Gollazyum AI의 결론: &quot;{lead} 기준으로는 <b>{hotelNameKo(winner.name)}</b>이(가) 가장 잘 맞아요!&quot;
+                    🤖 TripHint AI의 결론: &quot;{lead} 기준으로는 <b>{hotelNameKo(winner.name)}</b>이(가) 가장 잘 맞아요!&quot;
                   </p>
                   <ul>
                     {verdict.reasons.map((t) => (

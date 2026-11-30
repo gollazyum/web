@@ -106,7 +106,7 @@ function storedText(): string | null {
   }
 }
 
-// 브라우저에 남아 있는 Gollazyum 저장을 모두 지운다. 옛 키도 함께 지운다.
+// 브라우저에 남아 있는 TripHint 저장을 모두 지운다. 옛 키도 함께 지운다.
 export function clearStoredData() {
   try {
     const drop: string[] = [];
