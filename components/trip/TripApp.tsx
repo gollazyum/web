@@ -14,7 +14,7 @@ import type { HotelOption } from "@/lib/hotels";
 import { criteriaWeights, EMPTY_PROFILE, profileLines, readSaved, TASTE_KEY, withProfile, type TasteProfile, type TasteSaved, type TasteStatus } from "@/lib/taste";
 import { site } from "@/lib/site";
 import { Wordmark } from "@/components/Logo";
-import { HOME_HERO_PHOTO, HOME_PLACES, photoUrl } from "@/lib/home-places";
+import { HOME_HERO_PHOTO, HOME_PLACES, localPhotoUrl, photoUrl } from "@/lib/home-places";
 import { hotelFromPreview, hotelFromSeed, hotelHref, hotelQueryOf, hotelTokenOf, readPreview, savePreview, type HotelSeed } from "@/lib/hotel-link";
 import { HomeExampleCard } from "./HomeWatchCard";
 import { HomeGuard } from "./HomeGuard";
@@ -1177,12 +1177,12 @@ export function TripApp() {
                       {/* next/image + Unsplash 크기 조절 주소(loader): 자리(480×360, 4:3)를 먼저 잡아 사진이 늦게 와도 화면이 밀리지 않는다.
                           첫 화면에 보이는 1~2장만 먼저 받는다(priority) */}
                       <Image
-                        loader={unsplashLoader}
-                        src={p.photo}
+                        loader={p.local ? localLoader : unsplashLoader}
+                        src={p.local ?? p.photo}
                         width={480}
                         height={360}
                         sizes="(min-width: 768px) 240px, 188px"
-                        alt={`${p.name} 숙소 사진`}
+                        alt={p.alt ?? `${p.name} 숙소 사진`}
                         priority={i < 2}
                         style={{ aspectRatio: "4 / 3" }}
                         // 사진을 못 받으면 깨진 그림 표시 대신 카드 바탕색만 보인다 (화면이 열리기 전에 이미 실패한 경우도)
@@ -1525,6 +1525,11 @@ function ViewSwitch3({ v, set }: { v: "list" | "split" | "map"; set: (v: "list" 
 // 홈 여행지 사진: Unsplash 이미지 서버가 크기를 맞춰 보낸다 (Vercel 이미지 변환을 쓰지 않는다). 4:3 비율 유지
 function unsplashLoader({ src, width }: ImageLoaderProps): string {
   return photoUrl(src, width, Math.round((width * 3) / 4));
+}
+
+// 직접 올린 홈 여행지 사진: public/images/places 에 폭별로 미리 만든 WebP를 쓴다 (Vercel 이미지 변환을 쓰지 않는다)
+function localLoader({ src, width }: ImageLoaderProps): string {
+  return localPhotoUrl(src, width);
 }
 
 function ChatPicks({ m, saved, onSave, onOpen }: { m: StayMsg; saved: Set<string>; onSave: (h: HotelOption) => void; onOpen: (h: HotelOption) => void }) {
