@@ -8,6 +8,7 @@ import { won, type StayQuery } from "@/lib/trip";
 import type { PublicWatch } from "@/lib/booking-watch-server";
 import { IconOut } from "./icons";
 import { BookingRegister, removeLocalBooking, useLocalBookings } from "./BookingRegister";
+import { NoticeInbox } from "./NoticeInbox";
 import type { SavedLike } from "./saved-price";
 
 // 가격 지킴이 (예약한 숙소 가격 지켜보기) 화면.
@@ -408,6 +409,7 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
         <strong>{drops.length ? `예약한 뒤 가격이 내렸어요 ${drops.length}곳` : notices.length ? `가격이 움직였어요 ${notices.length}곳 · 직접 확인해 보세요` : "예약한 숙소 가격 지킴이"}</strong>
         <small>무료 취소 마감 하루 전까지 지켜봐요 · 최대 {DEVICE_MAX}개</small>
       </div>
+      <NoticeInbox />
       <ul className="tb-bw-list">
         {all.map((w) => {
           const diff = w.latest !== null ? w.bookedPrice - w.latest : null;

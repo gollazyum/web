@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestForRefundable, bestOther, kstLocalToMs, nextCheckAt, parseWatchInput, shouldAlert, shouldHotelAlert, tooLate, watchUntil } from "@/lib/booking-watch";
+import { bestForRefundable, bestOther, kstLocalToMs, nextCheckAt, NO_PROXY, noticeText, REBOOK_STEPS, parseWatchInput, shouldAlert, shouldHotelAlert, tooLate, watchUntil } from "@/lib/booking-watch";
 import type { SellerRow } from "@/lib/hotels";
 
 const H = 3_600_000;
@@ -78,5 +78,25 @@ describe("가격 지킴이 규칙", () => {
     expect(parseWatchInput(ok)?.childAges).toEqual([]);
     expect(parseWatchInput({ ...ok, childAges: [5, 9] })?.childAges).toEqual([5, 9]);
     expect(parseWatchInput({ ...ok, childAges: [18] })).toBeNull();
+  });
+});
+
+describe("알림 문구", () => {
+  const base = { name: "신주쿠 그랑벨 호텔", checkIn: "2026-12-14", checkOut: "2026-12-16", booked: 354000 };
+  it("같은 조건: 금액·순서·대신 취소 안 함", () => {
+    const n = noticeText({ ...base, kind: "same", price: 340000, vendor: "아고다", taxIncluded: false });
+    expect(n.title).toContain("14,000원 더 싸졌어요");
+    expect(n.body).toContain("세금 포함으로 추정");
+    expect(n.body).toContain(REBOOK_STEPS);
+    expect(n.body).toContain(NO_PROXY);
+  });
+  it("호텔 최저가·그 밖의 요금: 비율과 직접 확인, 환불 불가 경고", () => {
+    expect(noticeText({ ...base, kind: "hotel", price: 291000, base: 300000 }).title).toContain("3% 내려갔어요");
+    expect(noticeText({ ...base, kind: "other", price: 270000, base: 300000 }).body).toContain("무료 취소가 사라질 수 있어요");
+  });
+  it("마감 하루 전 요약", () => {
+    const n = noticeText({ ...base, kind: "final", checks: 12 });
+    expect(n.body).toContain("총 12회 확인");
+    expect(n.body).toContain("직접 한 번만 확인");
   });
 });

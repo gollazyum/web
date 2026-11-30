@@ -1,5 +1,6 @@
 import { kstDate } from "@/lib/booking-watch";
-import { applyPrices, CapReached, cronAuthorized, groupKey, patchRows, stayPricesFor, type WatchRow } from "@/lib/booking-watch-server";
+import { applyPrices, CapReached, cronAuthorized, finalNotice, groupKey, patchRows, stayPricesFor, type WatchRow } from "@/lib/booking-watch-server";
+import { flushPending } from "@/lib/notify";
 import { sb, supabaseOn } from "@/lib/supabase-server";
 
 // 가격 지킴이 크론. Supabase Cron이 15분마다 부른다 (supabase/price-watch.sql).
@@ -22,21 +23,26 @@ export async function POST(req: Request) {
   const started = Date.now();
   const nowIso = new Date(started).toISOString();
   let step = "expire";
-  const out = { expired: 0, groups: 0, checked: 0, failed: 0, cap: false, timeUp: false };
+  const out = { expired: 0, groups: 0, checked: 0, failed: 0, cap: false, timeUp: false, emailed: 0 };
   try {
     // or=(…) 안에서는 시각의 ':'·'.'를 따옴표로 감싸야 해서, 두 조건을 따로 끝낸다
     const dayLater = new Date(started + 86_400_000).toISOString();
     for (const cond of [`watch_until=lte.${enc(nowIso)}`, `check_in=lte.${kstDate(started)}`, `free_cancel_until=lte.${enc(dayLater)}`]) {
-      const gone = await sb<{ id: string }[]>(`watched_bookings?status=eq.active&${cond}&select=id`, {
+      const gone = await sb<WatchRow[]>(`watched_bookings?status=eq.active&${cond}`, {
         method: "PATCH",
         body: { status: "expired" },
         prefer: "return=representation",
       });
       out.expired += gone.length;
+      // 마감 하루 전에 끝난 예약은 "끝까지 확인했어요" 요약 알림 (체크인이 지나서 끝난 예약은 알리지 않는다)
+      if (!cond.startsWith("check_in")) for (const r of gone) await finalNotice(r, started);
     }
     step = "cleanup";
     const old = new Date(started - KEEP_DAYS * 86_400_000).toISOString().slice(0, 10);
     await sb(`watched_bookings?status=neq.active&check_out=lt.${old}`, { method: "DELETE", prefer: "return=minimal" });
+    // 알림함은 90일 지나면 지운다 (표가 아직 없으면 건너뛴다)
+    const noticeOld = new Date(started - 90 * 86_400_000).toISOString();
+    await sb(`watch_notices?created_at=lt.${enc(noticeOld)}`, { method: "DELETE", prefer: "return=minimal" }).catch(() => {});
 
     step = "due";
     const due = await sb<WatchRow[]>(`watched_bookings?status=eq.active&next_check_at=lte.${enc(nowIso)}&order=next_check_at.asc&limit=200`);
@@ -66,6 +72,8 @@ export async function POST(req: Request) {
         await patchRows(rows.map((r) => r.id), { next_check_at: new Date(Date.now() + RETRY_MS).toISOString() }).catch(() => {});
       }
     }
+    step = "email";
+    if (Date.now() - started < STOP_AT_MS) out.emailed = await flushPending(Date.now());
   } catch (e) {
     console.error("[price-watch] cron", e instanceof Error ? e.message : e);
     // 어느 단계에서 멈췄는지 응답에 남긴다 (Supabase의 net._http_response 에서 볼 수 있게, 비밀값·내용은 넣지 않는다)
