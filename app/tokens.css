@@ -2,27 +2,39 @@
    글자 8단계 · 간격 4의 배수 8단계 · 모서리 3가지 · 그림자 1가지를 여기서만 정한다.
    색은 lib/brand.ts → CSS 변수 --tb-* (여행 앱·약관·404 공통) */
 :root {
-  /* 글자 크기 / 줄 간격 / 자간 (굵기는 400·500·600·700만) */
-  --fs-display: clamp(36px, 5vw, 72px);
+  /* 글자 6단계 (2026-11-30 타입 스케일 정리). 단위는 rem이라 브라우저 글꼴 크기 설정을 따른다 (1rem = 16px).
+     제목 · 소제목 · 가격 강조 · 본문 · 보조 · 캡션. 13px(캡션) 밑으로는 쓰지 않는다 (가격·세금·취소 조건 포함).
+     굵기는 400(본문) · 600(강조) · 700(제목·가격) 세 가지만. */
+  --fs-heading: 1.75rem; /* 28 · PC 44 */
+  --fs-subheading: 1.125rem; /* 18 · PC 22 */
+  --fs-price: 1.375rem; /* 22 · PC 26, 고정폭 숫자 */
+  --fs-body: 1rem; /* 16 */
+  --fs-aux: 0.875rem; /* 14 */
+  --fs-caption: 0.8125rem; /* 13, 최소 크기 */
+  --fw-regular: 400;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* 예전 이름은 같은 단계를 가리킨다 (화면별 CSS가 쓰고 있어 남겨 둔다) */
+  --fs-display: var(--fs-heading);
+  --fs-h1: var(--fs-heading);
+  --fs-h2: var(--fs-subheading);
+  --fs-h3: var(--fs-subheading);
+  --fs-title: var(--fs-subheading);
+  --fs-small: var(--fs-aux);
+
   --lh-display: 1.08;
   --ls-display: -0.045em;
-  --fs-h1: clamp(28px, 3.4vw, 48px);
   --lh-h1: 1.18;
   --ls-h1: -0.04em;
-  --fs-h2: clamp(22px, 2.4vw, 32px);
   --lh-h2: 1.25;
   --ls-h2: -0.03em;
-  --fs-h3: clamp(19px, 1.8vw, 24px);
   --lh-h3: 1.3;
   --ls-h3: -0.025em;
-  --fs-title: 18px;
   --lh-title: 1.35;
   --ls-title: -0.02em;
-  --fs-body: 16px;
   --lh-body: 1.6;
-  --fs-small: 14px;
   --lh-small: 1.5;
-  --fs-caption: 13px;
   --lh-caption: 1.4;
 
   /* 간격: 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64, 섹션 사이 72~96 */
@@ -64,6 +76,9 @@
   :root {
     --page-gutter: 64px;
     --header-h: 72px;
+    --fs-heading: 2.75rem; /* 44 */
+    --fs-subheading: 1.375rem; /* 22 */
+    --fs-price: 1.625rem; /* 26 */
   }
 }
 
@@ -113,7 +128,7 @@
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);
   letter-spacing: 0;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 /* 제목 조판: 한글 단어가 한 글자씩 떨어지지 않게 */
@@ -135,4 +150,24 @@
 .tnum {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
+}
+
+/* 가격 강조: 고정폭 숫자 + 굵게 */
+.t-price {
+  font-size: var(--fs-price);
+  line-height: 1.25;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 입력칸 글자는 16px 이상: 아이폰 사파리가 입력할 때 화면을 자동 확대하지 않게 */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  font-size: max(var(--fs-body), 1em) !important;
+}
+
+/* <small>의 브라우저 기본값(한 단계 작게 = 13.33px)도 캡션 단계로 맞춘다 */
+small {
+  font-size: var(--fs-caption);
 }
