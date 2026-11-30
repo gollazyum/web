@@ -7,7 +7,7 @@ import { sameHotelName } from "@/lib/booking-match";
 import { today as localToday } from "@/lib/dates";
 import { HOTEL_SELLER_ALLOWLIST } from "@/lib/hotel-sellers";
 import type { PublicWatch } from "@/lib/booking-watch-server";
-import { device, post, vendorKo, watchesChanged } from "./BookingWatch";
+import { device, post, reportJoin, vendorKo, watchesChanged } from "./BookingWatch";
 import { Sheet } from "./Sheet";
 import type { SavedLike } from "./saved-price";
 import { cityLabel } from "@/lib/city-key";
@@ -289,6 +289,7 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
           text: `${m.name} 예약을 등록했어요. 무료 취소 마감 하루 전까지 가격을 지켜보고, 내려가면 내 여행 맨 위에 알려 드려요${f.room.trim() && f.breakfast ? "" : ". 객실 이름과 조식 여부를 적으면 같은 방 가격까지 견줘 드려요"}`,
         });
         watchesChanged();
+        reportJoin();
         return;
       }
       why = `${r.message} · 가격 추적 없이 저장했어요`;

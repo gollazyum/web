@@ -5436,6 +5436,31 @@ html.tb-big .tb-app {
   color: #7a4b00;
   font-size: 13px;
 }
+.tb-scard {
+  display: grid;
+  gap: 8px;
+}
+.tb-scard-face {
+  display: grid;
+  gap: 4px;
+  padding: 18px 16px;
+  border-radius: var(--r-box);
+  background: #1b2a4a;
+  color: #fff;
+}
+.tb-scard-face small {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.tb-scard-face strong {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.tb-scard-face span {
+  font-size: 12px;
+  opacity: 0.8;
+}
 .tb-inbox {
   display: grid;
   gap: 8px;
