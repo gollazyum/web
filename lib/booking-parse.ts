@@ -10,7 +10,7 @@ export const PARSE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as co
 export type ParseImageType = (typeof PARSE_IMAGE_TYPES)[number];
 
 export const NOT_BOOKING = "숙소 예약 내역서만 분석할 수 있어요";
-export const PARSE_PRIVACY_NOTE = "이름·예약번호·결제정보는 가리고 올려 주세요. 분석 직후 즉시 폐기되며 저장되지 않아요";
+export const PARSE_PRIVACY_NOTE = "이름·예약번호·결제정보는 가리고 올려 주세요. 인식을 위해 외부 AI가 일시 처리한 뒤 저장되지 않고 즉시 삭제돼요";
 export const PARSE_LIMIT_MESSAGE = `AI 자동 입력은 하루 ${PARSE_DAILY_MAX}번까지예요. 직접 입력으로 이어서 등록해 주세요`;
 export const PARSE_FAIL_MESSAGE = "내용을 읽지 못했어요. 직접 입력으로 이어서 등록해 주세요";
 
@@ -48,8 +48,9 @@ export const PARSE_SCHEMA = {
     room_name: { type: ["string", "null"], description: "객실 이름 (문서에 적힌 그대로, 예: 스탠다드 더블룸 금연). 없으면 null" },
     breakfast_included: { type: ["boolean", "null"], description: "조식 포함이면 true, 조식 불포함·객실만이면 false, 적혀 있지 않으면 null" },
     rooms: { type: ["integer", "null"], description: "예약한 객실 수. 적혀 있지 않으면 null" },
+    children_ages: { type: "array", items: { type: "integer" }, description: "아동 나이 목록 (예: [5, 8]). 아동이 없거나 나이를 모르면 빈 목록" },
   },
-  required: ["is_hotel_booking", "hotel_name", "city", "check_in", "check_out", "adults", "total_price", "currency", "vendor", "free_cancel_until", "refundable", "room_name", "breakfast_included", "rooms"],
+  required: ["is_hotel_booking", "hotel_name", "city", "check_in", "check_out", "adults", "total_price", "currency", "vendor", "free_cancel_until", "refundable", "room_name", "breakfast_included", "rooms", "children_ages"],
 } as const;
 
 export const PARSE_SYSTEM = [
@@ -74,6 +75,7 @@ export type ParsedBooking = {
   roomName: string | null;
   breakfast: boolean | null;
   rooms: number | null;
+  childAges: number[] | null; // 아동 나이 (모르면 null)
 };
 
 type Raw = { [K in keyof typeof PARSE_SCHEMA.properties]: unknown };
@@ -133,6 +135,7 @@ export function shapeParsed(raw: unknown, allowedVendors: readonly string[]): Pa
     roomName: clip(r.room_name, 80),
     breakfast: typeof r.breakfast_included === "boolean" ? r.breakfast_included : null,
     rooms: Number.isInteger(r.rooms) && (r.rooms as number) >= 1 && (r.rooms as number) <= 9 ? (r.rooms as number) : null,
+    childAges: Array.isArray(r.children_ages) && r.children_ages.length > 0 && r.children_ages.length <= 6 && r.children_ages.every((a) => Number.isInteger(a) && a >= 0 && a <= 17) ? (r.children_ages as number[]) : null,
   };
 }
 

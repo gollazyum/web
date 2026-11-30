@@ -1,5 +1,5 @@
 import { kstDate } from "@/lib/booking-watch";
-import { applyPrices, CapReached, cronAuthorized, patchRows, stayPricesFor, type WatchRow } from "@/lib/booking-watch-server";
+import { applyPrices, CapReached, cronAuthorized, groupKey, patchRows, stayPricesFor, type WatchRow } from "@/lib/booking-watch-server";
 import { sb, supabaseOn } from "@/lib/supabase-server";
 
 // 가격 지킴이 크론. Supabase Cron이 15분마다 부른다 (supabase/price-watch.sql).
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     const due = await sb<WatchRow[]>(`watched_bookings?status=eq.active&next_check_at=lte.${enc(nowIso)}&order=next_check_at.asc&limit=200`);
     const groups = new Map<string, WatchRow[]>();
     for (const r of due) {
-      const k = [r.property_token, r.check_in, r.check_out, r.adults].join("|");
+      const k = groupKey(r);
       if (!groups.has(k) && groups.size >= MAX_GROUPS) continue;
       groups.set(k, [...(groups.get(k) ?? []), r]);
     }

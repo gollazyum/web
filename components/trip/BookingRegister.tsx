@@ -11,6 +11,8 @@ import { device, post, vendorKo, watchesChanged } from "./BookingWatch";
 import { Sheet } from "./Sheet";
 import type { SavedLike } from "./saved-price";
 import { cityLabel } from "@/lib/city-key";
+import type { HotelInfo } from "@/lib/hotels";
+import { stayPrices } from "./api";
 
 // 내 여행 '+ 예약 완료한 숙소 등록하기' 창 (2026-11-27).
 // [직접 입력] 숙소명(검색에 나온 숙소·찜 목록에서 자동완성, 유료 검색 0회)·날짜·인원·총액·예약처·무료 취소 기한
@@ -126,8 +128,12 @@ type Form = {
   room: string; // 예약한 객실 이름 (같은 방 가격을 견줄 때만 쓴다)
   breakfast: "" | "yes" | "no"; // 조식 포함 여부 ("" = 모름)
   rooms: number;
+  kids: number[]; // 아동 나이 (길이 = 아동 수)
 };
-const blank = (): Form => ({ name: "", place: "", checkIn: "", checkOut: "", adults: 2, price: "", vendor: "agoda", fcu: "", refundable: true, room: "", breakfast: "", rooms: 1 });
+const blank = (): Form => ({ name: "", place: "", checkIn: "", checkOut: "", adults: 2, price: "", vendor: "agoda", fcu: "", refundable: true, room: "", breakfast: "", rooms: 1, kids: [] });
+
+// 저장 전 '이 숙소가 맞나요?' 확인: 숙소 이름·주소·대표 사진, 그리고 예약처가 보낸 객실 이름 목록 (객실 이름 칸 채우기용)
+type Confirm = { m: Match; info: HotelInfo | null; rooms: string[] };
 
 const cityKo = cityLabel; // 도시 슬러그 → 한글 이름 (lib/city-key.ts)
 
@@ -151,7 +157,15 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
-  const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [okToken, setOkToken] = useState<string | null>(null); // '네, 맞아요'를 누른 숙소
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => {
+    setF((x) => ({ ...x, [k]: v }));
+    if (k === "name" || k === "checkIn" || k === "checkOut" || k === "adults" || k === "kids") {
+      setConfirm(null);
+      setOkToken(null);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -161,6 +175,8 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
     setSugs([]);
     setMsg(null);
     setDone(false);
+    setConfirm(null);
+    setOkToken(null);
   }, [open]);
 
   // 숙소명 자동완성: 찜 목록 먼저, 그다음 검색에 나온 적 있는 숙소 (입력이 멈추고 0.3초 뒤 한 번)
@@ -197,11 +213,12 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
       room: b.roomName ?? x.room,
       breakfast: b.breakfast === true ? "yes" : b.breakfast === false ? "no" : x.breakfast,
       rooms: b.rooms ?? x.rooms,
+      kids: b.childAges ?? x.kids,
     }));
     setPick(null);
   }
 
-  async function save() {
+  async function save(okFor: string | null = okToken) {
     if (busy) return;
     const name = f.name.trim();
     const n = Number(f.price.replace(/[^\d]/g, ""));
@@ -231,7 +248,19 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
     else if (tooLate(f.checkIn, until, Date.now())) why = "곧 무료취소 마감이라 가격 추적 없이 저장했어요. 예약 사이트에서 직접 한 번만 확인해 보세요";
     else if (active >= DEVICE_MAX) why = `가격 지킴이는 ${DEVICE_MAX}개까지라 가격 추적 없이 저장했어요`;
 
-    // 2) 지켜볼 수 있으면 서버 가격 지킴이에 등록
+    // 2) 지켜볼 수 있으면, 먼저 '이 숙소가 맞나요?'를 보여 준다 (같은 이름의 다른 지점 오매칭 방지).
+    //    여기서 받은 가격은 서버 저장분이 되어 첫 자동 확인이 다시 사지 않는다
+    if (!why && m && okFor !== m.token) {
+      const q = { place, checkIn: f.checkIn, checkOut: f.checkOut, adults: f.adults, budget: 0, taste: "", ...(f.kids.length ? { childAges: f.kids } : {}) };
+      const r = await stayPrices(m.token, q, m.name);
+      const info = r.ok ? (r.data.info ?? null) : null;
+      const rooms = r.ok ? [...new Set((r.data.rates ?? []).map((x) => x.room.replace(/\s*\([^)]*\)$/, "")))].slice(0, 12) : [];
+      setConfirm({ m, info, rooms });
+      setBusy(false);
+      return;
+    }
+
+    // 3) 확인한 숙소를 서버 가격 지킴이에 등록
     if (!why && m) {
       const id = device(true);
       const r = id
@@ -249,6 +278,7 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
             roomName: f.room.trim() || null,
             breakfast: f.breakfast === "" ? null : f.breakfast === "yes",
             rooms: f.rooms,
+            childAges: f.kids,
           })
         : ({ ok: false, message: "이 브라우저에서는 가격 지킴이를 쓸 수 없어요" } as const);
       if (r.ok) {
@@ -264,7 +294,7 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
       why = `${r.message} · 가격 추적 없이 저장했어요`;
     }
 
-    // 3) 이 기기에만 저장 (입력한 값 그대로)
+    // 4) 이 기기에만 저장 (입력한 값 그대로)
     writeLocal([
       {
         id: Math.random().toString(36).slice(2, 10),
@@ -373,6 +403,34 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
                 </select>
               </label>
               <label>
+                <span>아동</span>
+                <select value={f.kids.length} onChange={(e) => set("kids", Array.from({ length: Number(e.target.value) }, (_, i) => f.kids[i] ?? 7))}>
+                  {[0, 1, 2, 3, 4].map((x) => (
+                    <option key={x} value={x}>
+                      {x ? `${x}명` : "없음"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {f.kids.length > 0 && (
+              <div className="tb-breg-row tb-breg-kids">
+                {f.kids.map((age, i) => (
+                  <label key={i}>
+                    <span>아동 {i + 1} 나이</span>
+                    <select value={age} onChange={(e) => set("kids", f.kids.map((a, j) => (j === i ? Number(e.target.value) : a)))}>
+                      {Array.from({ length: 18 }, (_, n) => (
+                        <option key={n} value={n}>
+                          {n}세
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+            )}
+            <div className="tb-breg-row">
+              <label>
                 <span>객실 수</span>
                 <select value={f.rooms} onChange={(e) => set("rooms", Number(e.target.value))}>
                   {[1, 2, 3, 4].map((x) => (
@@ -382,8 +440,6 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
                   ))}
                 </select>
               </label>
-            </div>
-            <div className="tb-breg-row">
               <label>
                 <span>예약처</span>
                 <select value={f.vendor} onChange={(e) => set("vendor", e.target.value)}>
@@ -421,13 +477,61 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
               <span>무료 취소가 되는 예약이에요 (가격 추적은 무료 취소 예약만 해요)</span>
             </label>
             {msg && <p className={`tb-bw-msg${msg.ok ? "" : " bad"}`}>{msg.text}</p>}
-            {done ? (
+            {confirm && !done ? (
+              <div className="tb-breg-confirm" role="group" aria-label="이 숙소가 맞나요?">
+                <strong>이 숙소가 맞나요?</strong>
+                <div className="tb-breg-confirm-body">
+                  {(confirm.info?.images[0] || confirm.m.image) && <img src={confirm.info?.images[0] || confirm.m.image || ""} alt="" width={88} height={66} loading="lazy" />}
+                  <span>
+                    <b>{confirm.info?.name ?? confirm.m.name}</b>
+                    <small>{confirm.info?.address ?? "주소를 불러오지 못했어요. 이름과 사진으로 확인해 주세요"}</small>
+                  </span>
+                </div>
+                {confirm.rooms.length > 0 && (
+                  <label>
+                    <span>예약한 객실이 이 중에 있으면 눌러 주세요 (같은 방 가격을 견줄 때 써요)</span>
+                    <select value={confirm.rooms.includes(f.room) ? f.room : ""} onChange={(e) => e.target.value && setF((x) => ({ ...x, room: e.target.value }))}>
+                      <option value="">목록에 없어요 / 직접 적을게요</option>
+                      {confirm.rooms.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <div className="tb-breg-confirm-actions">
+                  <button
+                    type="button"
+                    className="tb-cta small"
+                    disabled={busy}
+                    onClick={() => {
+                      setOkToken(confirm.m.token);
+                      void save(confirm.m.token);
+                    }}
+                  >
+                    네, 맞아요
+                  </button>
+                  <button
+                    type="button"
+                    className="tb-btn"
+                    onClick={() => {
+                      setConfirm(null);
+                      setPick(null);
+                      setMsg({ ok: false, text: "숙소 이름을 다시 적고 추천 목록에서 같은 지점을 눌러 주세요" });
+                    }}
+                  >
+                    아니에요
+                  </button>
+                </div>
+              </div>
+            ) : done ? (
               <button type="button" className="tb-cta small" onClick={onClose}>
                 확인
               </button>
             ) : (
               <button type="submit" className="tb-cta small" disabled={busy}>
-                {busy ? "저장하는 중" : "저장하기"}
+                {busy ? "확인하는 중" : "저장하기"}
               </button>
             )}
             <p className="tb-note">입력한 내용은 가격 확인에만 써요. 이름·예약번호는 받지 않아요.</p>

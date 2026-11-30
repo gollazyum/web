@@ -43,6 +43,7 @@ type Low = { base: number | null; latest: number | null; vendor: string | null; 
 export type WatchExtra = {
   roomName?: string | null;
   breakfast?: boolean | null;
+  childAges?: number[]; // 아동 나이 (없으면 성인만)
   same?: { price: number; vendor: string; room: string; taxIncluded: boolean } | null; // 마지막 확인에서 찾은 같은 조건 최저 요금 (없으면 null)
   hotel?: Low; // 무료 취소로 확인된 호텔 최저가
   other?: Low; // 무료 취소가 확인되지 않은 요금의 최저가
@@ -76,6 +77,7 @@ export function publicRow(r: WatchRow) {
     sameRoom: x.same?.room ?? null,
     sameTaxIncluded: x.same?.taxIncluded ?? null,
     roomName: x.roomName ?? null,
+    childAges: x.childAges ?? [],
     breakfast: x.breakfast ?? null,
     hotelLow: lowOut(x.hotel, hotelDropPct()),
     otherLow: lowOut(x.other, otherDropPct()),
@@ -116,7 +118,10 @@ export async function withoutExtraIfMissing<T>(body: Partial<WatchRow>, run: (b:
   }
 }
 
-type StayKey = Pick<WatchRow, "property_token" | "hotel_name" | "check_in" | "check_out" | "adults">;
+type StayKey = Pick<WatchRow, "property_token" | "hotel_name" | "check_in" | "check_out" | "adults" | "extra">;
+export const agesOf = (r: Pick<WatchRow, "extra">): number[] => (Array.isArray(r.extra?.childAges) ? r.extra.childAges : []);
+// 같은 숙소·날짜·인원(아동 나이 포함) 묶음 키: 크론이 묶음당 한 번만 조회한다
+export const groupKey = (r: WatchRow) => [r.property_token, r.check_in, r.check_out, r.adults, agesOf(r).join(".")].join("|");
 
 // 숙소 한 곳의 예약처 가격. 화면 검색과 같은 캐시 키를 써서 30분~2시간 안에 본 값은 다시 사지 않는다.
 // 캐시에 없어 실제로 조회해야 할 때만, 오늘 유료 호출 횟수(사용자 검색 포함, daily_api_usage)가 상한 이상이면 CapReached.
@@ -133,6 +138,12 @@ export async function stayPricesFor(s: StayKey, timeoutMs: number): Promise<Hote
     gl: "kr",
     property_token: s.property_token,
   };
+  // 아동이 있으면 화면 검색(/api/hotels)과 같은 칸으로 넣는다 → 저장 키도 화면과 같다
+  const ages = agesOf(s);
+  if (ages.length) {
+    params.children = String(ages.length);
+    params.children_ages = ages.join(",");
+  }
   // 저장 키는 화면(/api/hotels/prices)과 같이 숙소 이름(q) 없이 만든다 → 화면에서 본 가격을 크론이 다시 사지 않는다
   const { q: _name, ...keyParams } = params;
   void _name;
@@ -176,7 +187,7 @@ export async function applyPrices(rows: WatchRow[], prices: HotelPrices, now: nu
     await patchRows([r.id], body);
     out.push({ ...r, ...body });
   }
-  const hist = verifiedRow(s.property_token, s.hotel_name, prices.sources, { checkIn: s.check_in, checkOut: s.check_out, adults: s.adults, childAges: [] }, now);
+  const hist = verifiedRow(s.property_token, s.hotel_name, prices.sources, { checkIn: s.check_in, checkOut: s.check_out, adults: s.adults, childAges: agesOf(s) }, now);
   if (hist) await recordPrices([hist]);
   return out;
 }

@@ -81,6 +81,7 @@ function shapeInfo(raw: Record<string, unknown>): HotelInfo | null {
     amenitiesAll,
     checkInTime: time(raw.check_in_time),
     checkOutTime: time(raw.check_out_time),
+    address: typeof raw.address === "string" && raw.address.trim() ? raw.address.normalize("NFC").trim().slice(0, 200) : null,
   };
 }
 

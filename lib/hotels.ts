@@ -57,6 +57,7 @@ export type HotelInfo = {
   amenitiesAll?: string[];
   checkInTime?: string | null;
   checkOutTime?: string | null;
+  address?: string | null; // 숙소 주소 (예약 등록 때 '이 숙소가 맞나요?' 확인용)
 };
 export type HotelPrices = { sources: HotelSource[]; topics: ReviewTopic[] | null; info?: HotelInfo | null; checkedAt?: number; rates?: RoomRate[]; taxExclusive?: boolean }; // checkedAt: 서버가 예약처 가격을 실제로 받은 시각 (Unix ms). 저장분을 다시 써도 그대로다 // topics: null이면 이 호텔은 주제 데이터가 없다
 

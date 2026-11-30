@@ -157,6 +157,7 @@ export type WatchInput = {
   roomName: string | null; // 예약한 객실 이름 (같은 방 견주기용)
   breakfast: boolean | null; // 조식 포함 여부 (모르면 null)
   rooms: number; // 객실 수 (2개 이상은 등록하지 않는다)
+  childAges: number[]; // 아동 나이 (0~17세, 최대 6명). 가격 조회에 같이 넣는다
 };
 
 export const validDevice = (v: unknown): v is string => typeof v === "string" && DEVICE.test(v);
@@ -178,6 +179,8 @@ export function parseWatchInput(body: unknown): WatchInput | null {
   const roomName = str(b.roomName, 80);
   const breakfast = typeof b.breakfast === "boolean" ? b.breakfast : null;
   const rooms = b.rooms === undefined || b.rooms === null ? 1 : Number.isInteger(b.rooms) && (b.rooms as number) >= 1 && (b.rooms as number) <= 9 ? (b.rooms as number) : null;
-  if (!device || !token || !name || !checkIn || !checkOut || checkOut <= checkIn || adults === null || bookedPrice === null || fcu === undefined || rooms === null) return null;
-  return { device, token, name, place, checkIn, checkOut, adults, bookedPrice, bookedVendor, freeCancelUntil: fcu, roomName, breakfast, rooms };
+  const ages = b.childAges === undefined || b.childAges === null ? [] : b.childAges;
+  const childAges = Array.isArray(ages) && ages.length <= 6 && ages.every((a) => Number.isInteger(a) && a >= 0 && a <= 17) ? (ages as number[]) : null;
+  if (!device || !token || !name || !checkIn || !checkOut || checkOut <= checkIn || adults === null || bookedPrice === null || fcu === undefined || rooms === null || childAges === null) return null;
+  return { device, token, name, place, checkIn, checkOut, adults, bookedPrice, bookedVendor, freeCancelUntil: fcu, roomName, breakfast, rooms, childAges };
 }

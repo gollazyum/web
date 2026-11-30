@@ -75,5 +75,8 @@ describe("가격 지킴이 규칙", () => {
     expect(parseWatchInput(ok)).toMatchObject({ roomName: null, breakfast: null, rooms: 1 });
     expect(parseWatchInput({ ...ok, roomName: "스탠다드 더블", breakfast: true, rooms: 2 })).toMatchObject({ roomName: "스탠다드 더블", breakfast: true, rooms: 2 });
     expect(parseWatchInput({ ...ok, rooms: 0 })).toBeNull();
+    expect(parseWatchInput(ok)?.childAges).toEqual([]);
+    expect(parseWatchInput({ ...ok, childAges: [5, 9] })?.childAges).toEqual([5, 9]);
+    expect(parseWatchInput({ ...ok, childAges: [18] })).toBeNull();
   });
 });

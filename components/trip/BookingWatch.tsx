@@ -59,8 +59,8 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
   const [breakfast, setBreakfast] = useState<"" | "yes" | "no">("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  // 객실 2개 이상·아이 포함 검색은 같은 조건의 가격을 정확히 받기 어려워 아직 받지 않는다
-  if ((query.rooms ?? 1) > 1 || (query.childAges?.length ?? 0) > 0) return null;
+  // 객실 2개 이상 검색은 같은 조건의 가격을 받을 수 없어 받지 않는다 (아동은 나이까지 같이 조회한다)
+  if ((query.rooms ?? 1) > 1) return null;
 
   const until = watchUntil(query.checkIn, fcu ? kstLocalToMs(fcu) : null);
   const late = tooLate(query.checkIn, until, Date.now());
@@ -88,6 +88,7 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
       roomName: room.trim() || null,
       breakfast: breakfast === "" ? null : breakfast === "yes",
       rooms: 1,
+      childAges: query.childAges ?? [],
     });
     setBusy(false);
     if (!r.ok) return setMsg({ ok: false, text: r.message });
@@ -421,7 +422,7 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
                 <span>
                   <strong>{w.name}</strong>
                   <small>
-                    {[w.place, `${md(w.checkIn)}–${md(w.checkOut)}`, `성인 ${w.adults}명`].filter(Boolean).join(" · ")}
+                    {[w.place, `${md(w.checkIn)}–${md(w.checkOut)}`, `성인 ${w.adults}명`, w.childAges?.length ? `아동 ${w.childAges.length}명` : ""].filter(Boolean).join(" · ")}
                   </small>
                 </span>
                 <span className="tb-watch-price">
