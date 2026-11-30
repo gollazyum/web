@@ -81,7 +81,7 @@
   height: 24px;
   padding: 0 8px;
   border-radius: var(--r-photo);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-style: normal;
   font-weight: 700;
   white-space: nowrap;
@@ -107,7 +107,7 @@
   padding: 0 16px;
   border-radius: 999px;
   background: var(--tb-soft) !important;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -129,7 +129,7 @@
   padding: 0 16px;
   border-radius: var(--r-box);
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--fs-body);
   white-space: nowrap;
   flex: none;
 }
@@ -139,7 +139,7 @@
 }
 .tb-link {
   color: var(--tb-sub) !important;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   text-decoration: underline !important;
   display: inline-flex;
   align-items: center;
@@ -183,7 +183,7 @@
   align-items: flex-start;
   color: var(--tb-sub);
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--fs-body);
   line-height: 1.4;
 }
 .tb-why svg {
@@ -218,7 +218,7 @@
   align-items: center;
   gap: 3px;
   color: var(--tb-mute) !important;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 600;
 }
 .tb-tabbar .tb-tabbar-logo,
@@ -312,7 +312,7 @@
   justify-content: center;
   gap: 6px;
   font-weight: 700;
-  font-size: 16px;
+  font-size: var(--fs-body);
   color: var(--tb-sub) !important;
 }
 .tb-search-tabs button[aria-selected="true"] {
@@ -324,7 +324,7 @@
 }
 .tb-search-tabs em {
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   padding: 1px 5px;
   border-radius: var(--r-photo);
   background: var(--tb-soft);
@@ -347,7 +347,7 @@
   flex-direction: column;
 }
 .tb-sf small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-sf input,
@@ -357,7 +357,7 @@
   outline: none;
   background: none;
   padding: 0;
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
 }
 .tb-sf select {
@@ -385,7 +385,7 @@
   display: block;
 }
 .tb-sf-dates b {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   white-space: nowrap;
 }
 .tb-sf-dates input {
@@ -412,7 +412,7 @@
   height: 44px;
   padding: 0 14px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 700;
   background: var(--tb-soft) !important;
 }
@@ -425,13 +425,13 @@
   padding: 8px 14px;
 }
 .tb-sf-air .airport-field > span {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-sf-air .airport-field input {
   border: 0;
   padding: 2px 0;
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   background: none;
   box-shadow: none;
@@ -462,11 +462,11 @@
   flex-direction: column;
 }
 .tb-askbar strong {
-  font-size: 16px;
+  font-size: var(--fs-body);
 }
 .tb-askbar small {
   color: var(--tb-sub);
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-askbar i {
   width: 46px;
@@ -479,7 +479,7 @@
 }
 .tb-sec h2,
 .tb-h2 {
-  font-size: 20px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 28px 0 12px;
@@ -490,7 +490,7 @@
 }
 .tb-hero-title {
   margin: 10px 0 16px;
-  font-size: 28px;
+  font-size: var(--fs-heading);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.03em;
@@ -498,8 +498,8 @@
 .tb-hero-title small {
   display: block;
   margin-top: 6px;
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--fs-body);
+  font-weight: 400;
   letter-spacing: -0.01em;
   color: var(--tb-sub);
 }
@@ -553,12 +553,12 @@
   flex-direction: column;
 }
 .tb-places strong {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   line-height: 1.25;
 }
 .tb-places small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   opacity: 0.85;
 }
@@ -583,9 +583,9 @@
   padding-top: 12px;
 }
 .tb-chip small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   opacity: 0.7;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 /* ---------- 결과 목록 (v7 05) ---------- */
@@ -612,14 +612,14 @@
   text-align: left;
 }
 .tb-qpill strong {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;
 }
 .tb-qpill span {
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
 }
 .tb-chiprow {
@@ -641,7 +641,7 @@
 }
 .tb-results-note {
   padding: 12px 16px 4px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
 }
 .tb-rlist {
@@ -712,7 +712,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: #fff;
   background: rgba(11, 11, 15, 0.55);
 }
@@ -821,37 +821,37 @@
   }
 }
 .tb-srow-name {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   line-height: 1.3;
 }
 .tb-stars {
   color: var(--tb-star);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   letter-spacing: 1px;
 }
 .tb-srow-meta {
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
 }
 .tb-score {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-score b {
   padding: 1px 6px;
   border-radius: var(--r-photo);
   background: var(--tb-ink);
   color: #fff;
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-score span {
   color: var(--tb-sub);
 }
 .tb-srow-body .tb-why {
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-srow-price {
   align-self: flex-end;
@@ -861,16 +861,16 @@
   align-items: flex-end;
 }
 .tb-srow-price strong {
-  font-size: 21px;
+  font-size: var(--fs-price);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 .tb-srow-price small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-srow-price small.tb-per-night {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 .tb-rlist.flat .tb-srow {
@@ -878,7 +878,7 @@
   padding: 14px 0;
 }
 .tb-saved-q {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
   margin: -6px 0 6px;
 }
@@ -907,10 +907,10 @@
   flex-direction: column;
 }
 .tb-chat-top strong {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
 }
 .tb-chat-top small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-good);
   font-weight: 600;
 }
@@ -924,7 +924,7 @@
   padding: 48px 24px 140px;
 }
 .tb-chat-empty h1 {
-  font-size: 22px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.03em;
@@ -960,7 +960,7 @@
   padding: 12px 16px;
   border-radius: var(--r-box-lg);
   background: var(--tb-soft);
-  font-size: 16px;
+  font-size: var(--fs-body);
   white-space: pre-wrap;
 }
 .tb-ai {
@@ -972,10 +972,10 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 .tb-ai-text {
-  font-size: 16px;
+  font-size: var(--fs-body);
   line-height: 1.6;
   white-space: pre-line; /* 여행 도움 답은 줄마다 나눠 보여 준다 */
 }
@@ -1074,15 +1074,15 @@
   cursor: pointer;
 }
 .tb-hcard-body > strong {
-  font-size: 16px;
+  font-size: var(--fs-body);
   line-height: 1.3;
 }
 .tb-hcard-meta {
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
 }
 .tb-hcard-body .tb-why {
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-hcard-foot {
   margin-top: auto;
@@ -1093,11 +1093,11 @@
   gap: 8px;
 }
 .tb-hcard-foot b {
-  font-size: 18px;
+  font-size: var(--fs-price);
   font-weight: 700;
 }
 .tb-hcard-foot small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-compare {
@@ -1107,7 +1107,7 @@
   border: 1px solid var(--tb-line);
   border-radius: var(--r-box);
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   table-layout: fixed;
 }
 .tb-compare th,
@@ -1124,7 +1124,7 @@
   background: var(--tb-soft);
   color: var(--tb-sub);
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-caption);
 }
 .tb-compare th:first-child,
 .tb-compare td:first-child {
@@ -1155,7 +1155,7 @@
   border-radius: 999px;
   border: 1px solid var(--tb-line) !important;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-dock {
   position: fixed;
@@ -1183,7 +1183,7 @@
   border: 0;
   outline: none;
   background: none;
-  font-size: 16px;
+  font-size: var(--fs-body);
   padding: 10px 0;
 }
 .tb-composer input::placeholder {
@@ -1230,7 +1230,7 @@
   border-radius: var(--r-photo);
   display: inline-grid;
   place-items: center;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-ink);
   background: var(--tb-accent-soft);
 }
@@ -1244,7 +1244,7 @@
   gap: 10px;
 }
 .tb-page h1 {
-  font-size: 28px;
+  font-size: var(--fs-heading);
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -1289,13 +1289,13 @@
 }
 .tb-empty-trip strong {
   margin-top: 6px;
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   color: var(--tb-ink);
 }
 .tb-empty-trip p {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   word-break: keep-all;
 }
 .tb-empty-art {
@@ -1312,7 +1312,7 @@
   align-items: flex-start;
   gap: 8px;
   color: var(--tb-sub);
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-toast {
   position: fixed;
@@ -1328,7 +1328,7 @@
   border-radius: var(--r-box);
   background: var(--tb-ink);
   color: #fff;
-  font-size: 15px;
+  font-size: var(--fs-body);
   box-shadow: 0 10px 30px rgba(11, 11, 15, 0.3);
 }
 .tb-toast svg {
@@ -1351,7 +1351,7 @@
   gap: 3px;
   min-height: 44px;
   margin: -6px 0 -10px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 600;
   color: var(--tb-ink) !important;
 }
@@ -1374,7 +1374,7 @@
   background: var(--tb-accent-soft);
   color: var(--tb-sub);
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-fcard:not(.ai) .tb-fcard-band {
   background: var(--tb-accent-soft);
@@ -1386,7 +1386,7 @@
   border-radius: var(--r-photo);
   background: var(--tb-ink);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   display: inline-grid;
   place-items: center;
 }
@@ -1418,7 +1418,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-leg-head b {
@@ -1438,7 +1438,7 @@
 .tb-leg-msg {
   display: block;
   padding: 8px 0 6px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
 }
 .tb-ftimes {
@@ -1457,7 +1457,7 @@
   align-items: flex-end;
 }
 .tb-ftimes strong {
-  font-size: 22px;
+  font-size: var(--fs-price);
   letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--tb-ink);
@@ -1466,12 +1466,12 @@
   gap: 3px;
 }
 .tb-ftimes span {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-plus1 {
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   line-height: 1;
   padding: 3px 5px;
@@ -1481,7 +1481,7 @@
   letter-spacing: 0;
 }
 .tb-fcard .tb-fmore {
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 600;
   color: var(--tb-sub) !important;
   text-decoration: underline;
@@ -1523,11 +1523,11 @@
 }
 .tb-fair {
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 /* 항공편 상세 시트 */
 .tb-fd-title {
-  font-size: 20px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   margin: 0 0 4px;
 }
@@ -1536,18 +1536,18 @@
   border-bottom: 1px solid var(--tb-line);
 }
 .tb-fd-leg h3 {
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 700;
   margin: 0 0 8px;
 }
 .tb-fd-leg h3 span {
-  font-weight: 500;
-  font-size: 14px;
+  font-weight: 400;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
   margin-left: 4px;
 }
 .tb-fd-note {
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
   margin: 0;
 }
@@ -1560,11 +1560,11 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 600;
 }
 .tb-fd-back-top .tb-fprice strong {
-  font-size: 16px;
+  font-size: var(--fs-body);
 }
 .tb-segs {
   list-style: none;
@@ -1575,24 +1575,24 @@
   margin-top: 10px;
 }
 .tb-seg-no {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   margin-bottom: 4px;
 }
 .tb-seg-no span {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--tb-sub);
 }
 .tb-seg-row {
   display: flex;
   gap: 10px;
   align-items: baseline;
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-seg-row strong {
   flex: none;
   width: 64px;
-  font-size: 15px;
+  font-size: var(--fs-body);
   display: inline-flex;
   gap: 3px;
   align-items: flex-start;
@@ -1601,7 +1601,7 @@
   margin: 2px 0 2px 30px;
   padding-left: 44px;
   border-left: 2px solid var(--tb-line);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
   line-height: 22px;
 }
@@ -1610,7 +1610,7 @@
   padding: 8px 12px;
   border-radius: var(--r-box);
   background: var(--tb-soft);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 600;
 }
 .tb-fd-bar {
@@ -1625,11 +1625,11 @@
   align-items: flex-end;
 }
 .tb-fprice small {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-fprice strong {
-  font-size: 20px;
+  font-size: var(--fs-price);
 }
 .tb-fbook {
   display: flex;
@@ -1642,7 +1642,7 @@
   min-height: 44px;
   background: var(--tb-soft);
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 
 /* ---------- 시트 ---------- */
@@ -1723,7 +1723,7 @@
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  font-size: 25px;
+  font-size: var(--fs-heading);
   line-height: 1.3;
   letter-spacing: -0.03em;
   margin: 8px 50px 14px 0;
@@ -1744,17 +1744,17 @@
   outline: none;
   background: none;
   resize: none;
-  font-size: 16px;
+  font-size: var(--fs-body);
 }
 .tb-taste span {
   position: absolute;
   right: 16px;
   bottom: 8px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 .tb-hint {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
   margin: 4px 4px 6px;
 }
@@ -1779,7 +1779,7 @@
   outline: none;
   background: none;
   font-weight: 700;
-  font-size: 16px;
+  font-size: var(--fs-body);
   padding: 10px 0;
   min-height: 44px;
 }
@@ -1799,7 +1799,7 @@
   border-radius: var(--r-box);
   padding: 6px 8px;
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   min-width: 0;
 }
 .tb-stepper {
@@ -1829,7 +1829,7 @@
 .tb-air .airport-field > span {
   color: var(--tb-sub);
   flex: none;
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 400;
 }
 .tb-air .airport-field input {
@@ -1840,7 +1840,7 @@
   background: none;
   text-align: right;
   font-weight: 700;
-  font-size: 16px;
+  font-size: var(--fs-body);
   padding: 16px 0;
   box-shadow: none;
 }
@@ -1869,7 +1869,7 @@
 }
 .tb-tabs3 button small {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 400;
 }
 .tb-tabs3 button[aria-pressed="true"] {
@@ -1878,7 +1878,7 @@
 }
 .tb-err {
   color: var(--tb-accent-dark);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   margin-top: 10px;
 }
 .tb-cta {
@@ -1887,13 +1887,13 @@
   border-radius: var(--r-box-lg);
   background: var(--tb-ink) !important;
   color: #fff !important;
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
 }
 .tb-cta.small {
   margin: 0;
   padding: 11px 18px;
-  font-size: 15px;
+  font-size: var(--fs-body);
   border-radius: var(--r-box);
 }
 .tb-cta:disabled {
@@ -1936,7 +1936,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: #fff;
   background: rgba(11, 11, 15, 0.55);
 }
@@ -1952,7 +1952,7 @@
   border-radius: var(--r-box);
   background: var(--tb-accent-soft);
   color: var(--tb-ink);
-  font-size: 15px;
+  font-size: var(--fs-body);
   line-height: 1.5;
 }
 .tb-detail-why svg {
@@ -1962,7 +1962,7 @@
 }
 .tb-detail-why b {
   display: block;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-ink);
 }
 .tb-detail-sec {
@@ -1971,7 +1971,7 @@
   border-top: 1px solid var(--tb-line);
 }
 .tb-detail-sec h3 {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   margin: 0 0 12px;
 }
@@ -1989,7 +1989,7 @@
   grid-template-columns: minmax(64px, 30%) 1fr auto;
   align-items: center;
   gap: 10px;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 .tb-topics span {
   overflow: hidden;
@@ -2009,7 +2009,7 @@
   background: var(--tb-ink);
 }
 .tb-topics small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
   white-space: nowrap;
 }
@@ -2017,7 +2017,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 .tb-near b {
   white-space: nowrap;
@@ -2035,7 +2035,7 @@
   border-radius: 16px 16px 4px 16px;
   background: var(--tb-ink);
   color: #fff;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 .tb-qa-a {
   margin: 0;
@@ -2043,7 +2043,7 @@
   padding: 10px 14px;
   border-radius: 16px 16px 16px 4px;
   background: var(--tb-soft);
-  font-size: 15px;
+  font-size: var(--fs-body);
   line-height: 1.55;
 }
 .tb-detail-ask {
@@ -2056,11 +2056,11 @@
   margin: 6px 52px 18px 0;
 }
 .tb-seller-head h2 {
-  font-size: 19px;
+  font-size: var(--fs-subheading);
   line-height: 1.3;
 }
 .tb-seller-head p {
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
 }
 .tb-mute {
@@ -2081,10 +2081,10 @@
   margin-bottom: 10px;
 }
 .tb-seller-title h3 {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
 }
 .tb-seller-title span {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 .tb-rows {
@@ -2114,7 +2114,7 @@
   height: 44px;
   padding: 0 14px;
   border-radius: var(--r-box);
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 700;
   background: var(--tb-soft);
   color: var(--tb-ink) !important;
@@ -2133,7 +2133,7 @@
   border-radius: var(--r-box);
   color: #fff;
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   letter-spacing: -0.02em;
   display: grid;
   place-items: center;
@@ -2146,7 +2146,7 @@
   flex-direction: column;
 }
 .tb-row-name small {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-row-price {
@@ -2155,15 +2155,15 @@
   align-items: flex-end;
 }
 .tb-row-price strong {
-  font-size: 16px;
+  font-size: var(--fs-body);
 }
 .tb-row-price small {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 .tb-low {
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--tb-accent-dark);
   background: var(--tb-accent-soft);
@@ -2175,7 +2175,7 @@
   padding: 14px 16px;
   border-radius: var(--r-box);
   background: var(--tb-card);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
 }
 /* '내 여행에 담기'는 스크롤해도 창 아래에 붙어 있다 (상세 창 PC 패널·휴대폰 시트).
@@ -2221,12 +2221,12 @@
   line-height: 1.25;
 }
 .tb-book-bar-price strong {
-  font-size: 19px;
+  font-size: var(--fs-price);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 .tb-book-bar-price small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
   white-space: nowrap;
   overflow: hidden;
@@ -2243,7 +2243,7 @@
   background: var(--tb-ink);
   color: #fff !important;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 .tb-save {
   width: 100%;
@@ -2285,20 +2285,20 @@
 }
 .tb-onb h1 {
   margin: 20px 0 0;
-  font-size: 27px;
+  font-size: var(--fs-heading);
   line-height: 1.32;
   font-weight: 700;
   letter-spacing: -0.03em;
 }
 .tb-onb-lead {
   margin: 10px 0 0;
-  font-size: 16px;
+  font-size: var(--fs-body);
   line-height: 1.55;
   color: var(--tb-sub);
 }
 .tb-q {
   margin: 28px 0 12px;
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   line-height: 1.4;
 }
@@ -2315,7 +2315,7 @@
   padding: 0 17px;
   border-radius: 999px;
   border: 1px solid var(--tb-line) !important;
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 /* 설문: 선택·포커스는 파란색 (2026-11-16 지시서) */
@@ -2332,7 +2332,7 @@
 .tb-onb-skip {
   min-height: 44px;
   padding: 0 4px;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--tb-sub) !important;
 }
@@ -2375,7 +2375,7 @@
   bottom: 10px;
   color: #fff;
   font-weight: 700;
-  font-size: 16px;
+  font-size: var(--fs-body);
 }
 .tb-onb-ck {
   position: absolute;
@@ -2408,7 +2408,7 @@
   border-radius: var(--r-box);
   border: 1px solid var(--tb-line) !important;
   text-align: left;
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--tb-sub) !important;
 }
@@ -2425,7 +2425,7 @@
   border-radius: var(--r-photo);
   display: grid;
   place-items: center;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   background: var(--tb-soft2);
   color: var(--tb-mute);
 }
@@ -2469,7 +2469,7 @@
 .tb-onb-step {
   flex: 1;
   min-width: 0;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--tb-sub);
 }
@@ -2480,12 +2480,12 @@
   border-radius: 999px;
   background: var(--tb-ink) !important;
   color: #fff !important;
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .tb-onb-next.go {
   padding: 0 20px;
-  font-size: 16px;
+  font-size: var(--fs-body);
 }
 .tb-onb-next:disabled {
   background: var(--tb-soft2) !important;
@@ -2536,7 +2536,7 @@
     gap: 8px;
     padding: 0 16px;
     border-radius: 999px;
-    font-size: 15px;
+    font-size: var(--fs-body);
   }
   .tb-tab svg {
     width: 20px;
@@ -2574,12 +2574,12 @@
   }
   .tb-hero-title {
     margin: 0 0 22px;
-    font-size: 40px;
+    font-size: var(--fs-heading);
     color: #fff;
     text-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
   }
   .tb-hero-title small {
-    font-size: 17px;
+    font-size: var(--fs-subheading);
     color: rgba(255, 255, 255, 0.9);
   }
   .tb-results-top,
@@ -2669,11 +2669,11 @@
   }
   .tb-panel-empty strong {
     color: var(--tb-ink);
-    font-size: 17px;
+    font-size: var(--fs-subheading);
   }
   .tb-panel-empty p {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-body);
   }
   .tb-main.split .tb-hcards {
     display: grid;
@@ -2726,7 +2726,7 @@
   padding: 10px 14px 10px 30px;
   border-radius: var(--r-box);
   background: var(--tb-soft);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.55;
   color: var(--tb-sub);
 }
@@ -2751,7 +2751,7 @@
 }
 .tb-list-title {
   margin: 4px 56px 4px 0;
-  font-size: 19px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
 }
 .tb-sheet .tb-results {
@@ -2761,7 +2761,7 @@
   margin: 36px 0 0;
   padding: 20px 0 8px;
   border-top: 1px solid var(--tb-line);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.65;
   color: var(--tb-mute);
   word-break: keep-all;
@@ -2791,12 +2791,12 @@
   display: block;
   margin-top: 2px;
   font-style: normal;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--tb-accent);
 }
 .tb-srow-price.none strong {
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-mute);
 }
 .tb-hcard .tb-srow-price {
@@ -2805,7 +2805,7 @@
   padding-top: 6px;
 }
 .tb-hcard .tb-srow-price strong {
-  font-size: 18px;
+  font-size: var(--fs-price);
 }
 .tb-row-price.best strong {
   color: var(--tb-price); /* 예약처 비교 1위 최저 금액 숫자 = 남색 강조 (여기와 위 비교표에만 쓴다) */
@@ -2837,7 +2837,7 @@
   min-height: 48px;
   padding: 0 6px;
   background: none !important;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -2854,20 +2854,20 @@
   padding: 0 6px;
   border-radius: 999px;
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   line-height: 20px;
   color: #fff;
   background: var(--tb-ink);
 }
 .tb-fsheet-title {
-  font-size: 20px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   margin: 0 0 8px;
 }
 .tb-fsheet-title small,
 .tb-fpanel h3 small {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--fs-caption);
+  font-weight: 400;
   color: var(--tb-sub);
   margin-left: 4px;
 }
@@ -2880,7 +2880,7 @@
 }
 .tb-fpanel h3,
 .tb-filters h3 {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   margin: 0 0 12px;
 }
@@ -2916,10 +2916,10 @@
   border-radius: var(--r-box);
   border: 1px solid var(--tb-line) !important;
   background: var(--tb-card) !important;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 .tb-fbox small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-fbox .tb-star {
@@ -2942,7 +2942,7 @@
   min-height: 48px;
   padding: 0 2px;
   background: none !important;
-  font-size: 16px;
+  font-size: var(--fs-body);
   text-align: left;
 }
 .tb-fopt span {
@@ -2950,7 +2950,7 @@
   min-width: 0;
 }
 .tb-fopt small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 .tb-fopt i {
@@ -2982,7 +2982,7 @@
   background: none !important;
   color: var(--tb-sub) !important;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 .tb-frow {
   display: flex;
@@ -3040,7 +3040,7 @@
 .tb-ffoot .tb-btn {
   border: 1px solid var(--tb-line) !important;
   background: var(--tb-card) !important;
-  font-size: 16px;
+  font-size: var(--fs-body);
 }
 .tb-sortlist {
   display: flex;
@@ -3053,7 +3053,7 @@
   min-height: 56px;
   background: none !important;
   border-bottom: 1px solid var(--tb-line) !important;
-  font-size: 16px;
+  font-size: var(--fs-body);
   text-align: left;
 }
 .tb-sortlist button:last-child {
@@ -3107,12 +3107,12 @@
     border-bottom: 1px solid var(--tb-line);
   }
   .tb-filters h3 {
-    font-size: 15px;
+    font-size: var(--fs-body);
     margin-bottom: 8px;
   }
   .tb-filters .tb-fopt {
     min-height: 44px;
-    font-size: 15px;
+    font-size: var(--fs-body);
   }
   .tb-filters .tb-fopt i {
     width: 20px;
@@ -3123,10 +3123,10 @@
   }
   .tb-filters .tb-fbox {
     min-height: 48px;
-    font-size: 14px;
+    font-size: var(--fs-aux);
   }
   .tb-filters .tb-fbox small {
-    font-size: 12px;
+    font-size: var(--fs-caption);
   }
   .tb-freset {
     width: 100%;
@@ -3134,7 +3134,7 @@
     min-height: 44px;
     border-radius: var(--r-box);
     background: var(--tb-soft) !important;
-    font-size: 14px;
+    font-size: var(--fs-aux);
     font-weight: 600;
   }
 }
@@ -3142,7 +3142,7 @@
   padding: 4px 0 24px;
   text-align: center;
   color: var(--tb-sub);
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-more .tb-btn {
   border: 1px solid var(--tb-line) !important;
@@ -3158,7 +3158,7 @@
   margin-top: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   font-style: normal;
   line-height: 1.4;
@@ -3187,7 +3187,7 @@
 }
 .tb-trip-past {
   margin: 22px 0 8px;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 700;
   color: var(--tb-sub);
 }
@@ -3216,12 +3216,12 @@
   min-width: 0;
 }
 .tb-trip-head strong {
-  font-size: 20px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 .tb-trip-head span {
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
 }
 .tb-dday {
@@ -3231,7 +3231,7 @@
   background: var(--tb-accent-soft);
   color: var(--tb-ink);
   font-style: normal;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
 }
 .tb-trip-sub {
@@ -3239,12 +3239,12 @@
   align-items: center;
   gap: 6px;
   margin: 16px 0 6px;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .tb-trip-sub small {
   margin-left: auto;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--tb-sub);
 }
@@ -3307,10 +3307,10 @@
   flex: 1;
 }
 .tb-check-text b {
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 .tb-check-text small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-trip-checks li.on .tb-check-text b {
@@ -3325,7 +3325,7 @@
   padding: 0 14px;
   border-radius: 999px;
   background: var(--tb-soft);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 700;
 }
 
@@ -3336,7 +3336,7 @@
 }
 .tb-srow-price .tb-est {
   font-style: normal;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   line-height: 1;
   padding: 4px 8px;
@@ -3355,7 +3355,7 @@
   gap: 6px;
   margin-top: 2px;
   font-style: normal;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--tb-sub);
 }
@@ -3385,17 +3385,17 @@
 
 /* 카드 한 줄 사실(가까운 역·무료 취소), AI 3곳 순위 이유·확인 못 한 조건 */
 .tb-fact {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-ink);
   font-weight: 600;
 }
 .tb-rank {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--tb-ink);
 }
 .tb-unk {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-row-name small.tb-free {
@@ -3405,7 +3405,7 @@
 
 .tb-rank,
 .tb-unk {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   line-height: 1.35;
 }
 
@@ -3427,7 +3427,7 @@
   border-radius: 999px;
   border: 1px solid var(--tb-line) !important;
   background: var(--tb-card) !important;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 700;
 }
 /* 확인 전 금액: 회색 + 얇은 굵기 + '예상' 꼬리표 */
@@ -3436,7 +3436,7 @@
   font-weight: 400;
 }
 .tb-srow-price.est .tb-est {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   padding: 3px 6px;
   color: var(--tb-sub);
@@ -3449,7 +3449,7 @@
 }
 .tb-seller-chip {
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--tb-ink);
   background: var(--tb-soft);
@@ -3475,7 +3475,7 @@
   border: 1px solid var(--tb-line);
   color: var(--tb-ink) !important;
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 /* 주소로 검색을 열 때 결과가 그려지기 전의 빈 검색 화면은 감춘다 (layout.tsx 스크립트) */
 .tb-has-q .tb-home {
@@ -3488,7 +3488,7 @@
 }
 .tb-pop small {
   display: block;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--tb-sub);
   margin-bottom: 8px;
@@ -3511,7 +3511,7 @@
   border-radius: var(--r-box);
   border: 1px solid var(--tb-line);
   background: var(--tb-card);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -3538,11 +3538,11 @@
   gap: 4px;
 }
 .tb-trust strong {
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 700;
 }
 .tb-trust span {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.45;
   color: var(--tb-sub);
 }
@@ -3563,7 +3563,7 @@
   }
   .tb-trust strong {
     flex: none;
-    font-size: 14px;
+    font-size: var(--fs-aux);
   }
 }
 /* 자주 묻는 질문 */
@@ -3579,7 +3579,7 @@
   gap: 12px;
   min-height: 48px;
   padding: 10px 0;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .tb-faq summary::-webkit-details-marker {
@@ -3601,13 +3601,13 @@
 }
 .tb-faq details p {
   margin: 0 0 14px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   line-height: 1.6;
   color: var(--tb-sub);
 }
 .tb-faq-more {
   margin: 12px 0 0;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
 }
 .tb-faq-more a {
@@ -3627,7 +3627,7 @@
   border-radius: var(--r-box);
   border: 1px solid var(--tb-line);
   background: var(--tb-card);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 600;
   color: var(--tb-ink);
 }
@@ -3646,7 +3646,7 @@
   color: inherit;
 }
 .tb-sf-datebtn b {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -3657,7 +3657,7 @@
 }
 .tb-sf-datebtn b em {
   font-style: normal;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--tb-sub);
 }
 .tb-app .date-range.custom .dp-pop:not(.dp-sheet) {
@@ -3677,14 +3677,14 @@
   color: inherit;
 }
 .tb-gp-btn b {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .tb-gp h2 {
-  font-size: 20px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   margin: 0 0 8px;
 }
@@ -3701,11 +3701,11 @@
   flex-direction: column;
 }
 .tb-gp-row b {
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .tb-gp-row small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-gp-row .tb-stepper b {
@@ -3721,14 +3721,14 @@
 .tb-gp-ages p {
   grid-column: 1 / -1;
   margin: 0 0 4px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-gp-ages label {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 600;
 }
 .tb-gp-ages select {
@@ -3736,7 +3736,7 @@
   border-radius: var(--r-box);
   border: 1px solid var(--tb-line);
   padding: 0 10px;
-  font-size: 15px;
+  font-size: var(--fs-body);
   background: var(--tb-card);
 }
 .tb-gp-cabin {
@@ -3750,7 +3750,7 @@
   border-radius: var(--r-box);
   border: 1px solid var(--tb-line);
   background: var(--tb-card);
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .tb-app .tb-gp-cabin button[aria-checked="true"] {
@@ -3760,7 +3760,7 @@
 }
 .tb-gp-note {
   margin: 12px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-app .tb-gp-done {
@@ -3770,7 +3770,7 @@
   border-radius: var(--r-box);
   background: var(--tb-ink);
   color: #fff;
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .tb-app .tb-sf-row .date-range.custom {
@@ -3808,10 +3808,10 @@
 .tb-fopt small.tb-fopt-low {
   display: block;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.3;
   color: var(--tb-sub);
-  font-weight: 500;
+  font-weight: 400;
 }
 .tb-fpanel .tb-fopt:has(.tb-fopt-low) {
   padding: 6px 2px;
@@ -3827,7 +3827,7 @@
 .tb-onb-title {
   flex: 1;
   min-width: 0;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--tb-sub);
 }
@@ -3859,11 +3859,11 @@
   min-width: 0;
 }
 .tb-taste-card strong {
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .tb-taste-card small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
   line-height: 1.45;
 }
@@ -3918,7 +3918,7 @@
   min-height: 32px;
   list-style: none;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-ainfo summary::-webkit-details-marker {
@@ -3929,7 +3929,7 @@
   padding: 10px 12px;
   border-radius: var(--r-box);
   background: var(--tb-soft);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.55;
   color: var(--tb-ink);
 }
@@ -3953,8 +3953,8 @@
   min-height: 32px;
   padding: 0 10px;
   border-radius: var(--r-photo);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--fs-caption);
+  font-weight: 400;
   color: var(--tb-sub);
 }
 .tb-app .tb-basis button[aria-pressed="true"] {
@@ -4015,26 +4015,26 @@
 }
 .tb-shared-list small {
   color: var(--tb-sub);
-  font-size: 13px;
+  font-size: var(--fs-caption);
 }
 .tb-shared-now {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-shared-now .tb-book {
   margin-left: auto;
 }
 .tb-rank,
 .tb-unk {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   line-height: 1.35;
 }
 .tb-trip-msg {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 
@@ -4048,7 +4048,7 @@
   margin: 0 0 12px;
   line-height: 1.6;
   color: var(--tb-sub);
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-clear-ask p {
   color: var(--tb-ink);
@@ -4072,7 +4072,7 @@
 /* 결과 검색 칸 아래 한 줄: 주소의 날짜를 고친 이유 */
 .tb-fixnote {
   margin: 8px 0 4px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   line-height: 1.5;
   color: var(--tb-sub);
 }
@@ -4080,9 +4080,9 @@
 /* 예상 금액이 확인한 금액으로 바뀐 카드: 검색 때 금액 한 줄 (회색) */
 .tb-app .tb-was {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 /* AI 채팅: 답을 정한 질문 카드는 한 줄로 접는다 */
@@ -4097,7 +4097,7 @@
   border: 1px solid var(--tb-line);
   border-radius: var(--r-box-lg);
   background: var(--tb-card);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-ink);
   text-align: left;
 }
@@ -4131,14 +4131,14 @@
   background: var(--tb-soft);
 }
 .tb-nophoto small {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 
 /* 홈 신뢰 칸 아래: 실제로 견주는 예약처 */
 .tb-trust-sellers {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.6;
   color: var(--tb-sub);
   word-break: keep-all;
@@ -4155,7 +4155,7 @@
   border-radius: var(--r-photo);
   background: var(--tb-soft);
   color: var(--tb-ink);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-style: normal;
   font-weight: 600;
 }
@@ -4182,14 +4182,14 @@
   }
   .tb-top3-head h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
   .tb-top3-head .tb-ainfo {
     margin: 0;
   }
   .tb-top3-head .tb-ainfo summary {
-    font-size: 13px;
+    font-size: var(--fs-caption);
   }
   .tb-top3-head .tb-ainfo[open] p {
     position: absolute;
@@ -4230,12 +4230,12 @@
     animation: tb-shine 1.2s infinite linear;
   }
   .tb-top3-rank {
-    font-size: 12px;
+    font-size: var(--fs-caption);
     font-weight: 600;
     color: var(--tb-sub);
   }
   .tb-top3-card strong {
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -4245,18 +4245,18 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 14px;
+    font-size: var(--fs-aux);
   }
   .tb-top3-price b {
     font-weight: 700;
     color: var(--tb-accent);
   }
   .tb-top3-price small {
-    font-size: 12px;
+    font-size: var(--fs-caption);
     color: var(--tb-sub);
   }
   .tb-top3-why {
-    font-size: 13px;
+    font-size: var(--fs-caption);
     color: var(--tb-sub);
     white-space: nowrap;
     overflow: hidden;
@@ -4328,8 +4328,8 @@
     border-radius: var(--r-photo);
     background: color-mix(in srgb, var(--tb-star) 14%, white);
     color: var(--tb-ink);
-    font-size: 12px;
-    font-weight: 500;
+    font-size: var(--fs-caption);
+    font-weight: 400;
     line-height: 1.4;
   }
   .tb-seller-title + .tb-estnote {
@@ -4346,7 +4346,7 @@
     display: block;
     width: fit-content;
     margin-top: 6px;
-    font-size: 12px;
+    font-size: var(--fs-caption);
     line-height: 1.4;
     color: var(--tb-sub);
   }
@@ -4355,7 +4355,7 @@
     border-radius: var(--r-photo);
     background: color-mix(in srgb, var(--tb-star) 14%, white);
     color: var(--tb-ink);
-    font-weight: 500;
+    font-weight: 400;
   }
   /* 오는 편을 불러오는 동안 한 방향 줄과 같은 높이를 잡아 두어, 불러온 뒤 카드가 늘어나지 않게 한다 */
   .tb-leg-none.wait {
@@ -4389,7 +4389,7 @@
 .tb-recheck li {
   display: flex;
   flex-direction: column;
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-recheck .tb-pchg {
   margin-top: 4px;
@@ -4417,7 +4417,7 @@
   border-left: 1px solid var(--tb-line);
   background: transparent;
   color: var(--tb-ink);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -4431,7 +4431,7 @@
     left: 8px;
     max-width: calc(100% - 16px);
     white-space: nowrap;
-    font-size: 12px;
+    font-size: var(--fs-caption);
   }
 }
 
@@ -4464,7 +4464,7 @@
 /* 정렬 시트: 기준 설명 한 줄 */
 .tb-sort-note {
   margin: -4px 0 8px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.5;
   color: var(--tb-sub);
 }
@@ -4479,7 +4479,7 @@
   padding: 10px 12px;
   border-radius: var(--r-box);
   background: var(--tb-soft);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   line-height: 1.45;
   color: var(--tb-sub);
 }
@@ -4494,7 +4494,7 @@
   border: 1px solid var(--tb-line);
   background: var(--tb-card);
   color: var(--tb-ink);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
 }
 
@@ -4518,7 +4518,7 @@
   .tb-hcard-img .tb-tag.low {
     left: 8px;
     bottom: 8px;
-    font-size: 12px;
+    font-size: var(--fs-caption);
   }
 }
 @media (max-width: 360px) {
@@ -4543,7 +4543,7 @@
 /* PC 정렬 칸 '관련도순' 기준 ⓘ */
 .tb-sortinfo {
   margin: 6px 0 2px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.5;
   color: var(--tb-sub);
 }
@@ -4592,7 +4592,7 @@
   min-height: 44px;
   padding: 0 6px;
   border-radius: var(--r-box);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 700;
   color: var(--tb-sub);
   white-space: nowrap;
@@ -4619,12 +4619,12 @@
   gap: 6px;
 }
 .tb-quick-slot strong {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
 }
 .tb-quick-slot p {
   margin: 0;
   color: var(--tb-sub);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   line-height: 1.55;
 }
 .tb-help-grid {
@@ -4665,11 +4665,11 @@
   gap: 2px;
 }
 .tb-help-text strong {
-  font-size: 16px;
+  font-size: var(--fs-body);
   line-height: 1.35;
 }
 .tb-help-text small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-help-go {
@@ -4678,7 +4678,7 @@
 }
 .tb-help-note {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.55;
   color: var(--tb-mute);
 }
@@ -4705,11 +4705,11 @@
   gap: 2px;
 }
 .tb-capture strong {
-  font-size: 15px;
+  font-size: var(--fs-body);
   line-height: 1.4;
 }
 .tb-capture small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-capture-plus {
@@ -4723,7 +4723,7 @@
 }
 .tb-capture-soon {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
 }
 
@@ -4747,11 +4747,11 @@
 }
 .tb-set-box .tb-h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--fs-subheading);
 }
 .tb-set-sub {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   line-height: 1.6;
   color: var(--tb-sub);
   white-space: pre-line;
@@ -4776,7 +4776,7 @@
   min-width: 0;
 }
 .tb-set-row small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
   line-height: 1.5;
 }
@@ -4789,10 +4789,10 @@
 }
 .tb-set-count {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 .tb-set-count strong {
-  font-size: 20px;
+  font-size: var(--fs-price);
 }
 .tb-set-links {
   width: 100%;
@@ -4814,8 +4814,8 @@
 }
 .tb-set-links small {
   color: var(--tb-sub);
-  font-weight: 500;
-  font-size: 13px;
+  font-weight: 400;
+  font-size: var(--fs-caption);
 }
 
 /* 큰 글씨 보기: 앱 전체를 약 14% 키운다 (본문 14–16px → 약 16–18px). 화면 너비 안에서 다시 배치돼 가로로 넘치지 않는다 */
@@ -4917,7 +4917,7 @@ html.tb-big .tb-app {
   color: var(--tb-ink);
 }
 .tb-tile strong {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
   letter-spacing: -0.02em;
   display: inline-flex;
@@ -4925,13 +4925,13 @@ html.tb-big .tb-app {
   gap: 6px;
 }
 .tb-tile small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.45;
   color: var(--tb-sub);
 }
 .tb-tile .tb-tag {
   height: 20px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 
 /* 최근 확인한 최저 가격 */
@@ -4968,14 +4968,14 @@ html.tb-big .tb-app {
   flex-direction: column;
 }
 .tb-snap-text strong {
-  font-size: 15px;
+  font-size: var(--fs-body);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .tb-snap-text small,
 .tb-snap-price small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-snap-price {
@@ -4985,7 +4985,7 @@ html.tb-big .tb-app {
   align-items: flex-end;
 }
 .tb-snap-price b {
-  font-size: 18px;
+  font-size: var(--fs-price);
   font-weight: 700;
   color: var(--tb-price); /* 최근 확인한 가장 낮은 금액 = 남색 강조 */
 }
@@ -4997,7 +4997,7 @@ html.tb-big .tb-app {
   gap: 8px;
   min-height: 44px;
   padding: 0 64px 0 20px;
-  font-size: 18px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
 }
 .tb-search.fixed {
@@ -5013,7 +5013,7 @@ html.tb-big .tb-app {
 .tb-hs-group legend {
   padding: 0;
   margin-bottom: 8px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 700;
 }
 .tb-hs-chips {
@@ -5027,7 +5027,7 @@ html.tb-big .tb-app {
   gap: 8px;
   margin: 16px 0 4px;
   padding: 0 10px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 700;
 }
 .tb-hs-wish input {
@@ -5036,7 +5036,7 @@ html.tb-big .tb-app {
   border-radius: var(--r-box);
   border: 1px solid var(--tb-line);
   background: var(--tb-card);
-  font-weight: 500;
+  font-weight: 400;
   min-width: 0;
 }
 /* 시트 안 주 버튼은 아래에 붙어 있게 */
@@ -5078,7 +5078,7 @@ html.tb-big .tb-app {
 }
 .tb-honest h3 {
   margin: 0 0 8px;
-  font-size: 15px;
+  font-size: var(--fs-body);
   color: var(--tb-ink);
 }
 .tb-honest-pro,
@@ -5087,7 +5087,7 @@ html.tb-big .tb-app {
   gap: 8px;
   align-items: flex-start;
   margin: 0 0 6px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   line-height: 1.5;
   color: var(--tb-ink);
 }
@@ -5102,7 +5102,7 @@ html.tb-big .tb-app {
   flex: none;
   padding: 1px 7px;
   border-radius: var(--r-photo);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   line-height: 1.6;
 }
@@ -5124,12 +5124,12 @@ html.tb-big .tb-app {
 .tb-honest-wait {
   display: block;
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 .tb-honest-line {
   display: block;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.5;
   color: var(--tb-sub);
   overflow-wrap: anywhere;
@@ -5143,7 +5143,7 @@ html.tb-big .tb-app {
   padding: 10px 12px;
   border-radius: var(--r-box);
   background: var(--tb-soft);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   line-height: 1.5;
   color: var(--tb-ink);
 }
@@ -5159,14 +5159,14 @@ html.tb-big .tb-app {
   border-radius: var(--r-box);
   background: var(--tb-price-soft);
   color: var(--tb-price);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 700;
   line-height: 1.45;
 }
 .tb-save-line small {
   display: block;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--fs-caption);
+  font-weight: 400;
   color: var(--tb-sub);
 }
 .tb-save-chip {
@@ -5207,14 +5207,14 @@ html.tb-big .tb-app {
 }
 .tb-watch-head strong {
   display: block;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 .tb-watch.down .tb-watch-head strong {
   color: var(--tb-price);
 }
 .tb-watch-head small {
   color: var(--tb-sub);
-  font-size: 13px;
+  font-size: var(--fs-caption);
 }
 .tb-watch-list {
   list-style: none;
@@ -5245,14 +5245,14 @@ html.tb-big .tb-app {
 }
 .tb-watch-list strong {
   display: block;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .tb-watch-list small {
   color: var(--tb-sub);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .tb-watch-price {
   text-align: right;
@@ -5261,11 +5261,11 @@ html.tb-big .tb-app {
 }
 .tb-watch-price b {
   display: block;
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-watch-price em {
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--tb-price);
 }
@@ -5288,7 +5288,7 @@ html.tb-big .tb-app {
 }
 .tb-bw-entry small {
   color: var(--tb-sub);
-  font-size: 13px;
+  font-size: var(--fs-caption);
 }
 .tb-bw-form {
   display: flex;
@@ -5304,7 +5304,7 @@ html.tb-big .tb-app {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-bw-form input:not([type="checkbox"]),
@@ -5319,7 +5319,7 @@ html.tb-big .tb-app {
   background: var(--tb-card);
   color: var(--tb-ink);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-body);
 }
 .tb-bw-form .tb-bw-check {
   flex-direction: row;
@@ -5327,7 +5327,7 @@ html.tb-big .tb-app {
   gap: 8px;
   min-height: 44px;
   color: var(--tb-ink);
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-bw-check input {
   width: 20px;
@@ -5335,7 +5335,7 @@ html.tb-big .tb-app {
 }
 .tb-bw-msg {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-price);
 }
 .tb-bw-msg.bad {
@@ -5382,11 +5382,11 @@ html.tb-big .tb-app {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-bw-row small {
   color: var(--tb-sub);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .tb-bw-detail {
   display: flex;
@@ -5398,7 +5398,7 @@ html.tb-big .tb-app {
   margin: 0;
   display: grid;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
 }
 .tb-bw-detail dl div {
   display: flex;
@@ -5423,7 +5423,7 @@ html.tb-big .tb-app {
   background: #fff;
 }
 .tb-abw-title {
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-abw .tb-note {
   margin: 0;
@@ -5434,7 +5434,7 @@ html.tb-big .tb-app {
   border-radius: var(--r-box);
   background: #fff7e6;
   color: #7a4b00;
-  font-size: 13px;
+  font-size: var(--fs-caption);
 }
 .tb-rebook {
   display: grid;
@@ -5453,16 +5453,16 @@ html.tb-big .tb-app {
   color: #fff;
 }
 .tb-scard-face small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   opacity: 0.85;
 }
 .tb-scard-face strong {
-  font-size: 28px;
-  font-weight: 800;
+  font-size: var(--fs-price);
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 .tb-scard-face span {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   opacity: 0.8;
 }
 .tb-inbox {
@@ -5482,12 +5482,12 @@ html.tb-big .tb-app {
   border-radius: 999px;
   background: #e5484d;
   color: #fff;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-style: normal;
 }
 .tb-inbox-head small {
   color: var(--muted, #6b7280);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .tb-inbox-list {
   display: grid;
@@ -5514,19 +5514,19 @@ html.tb-big .tb-app {
   min-width: 0;
 }
 .tb-inbox-list b {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--fs-aux);
+  font-weight: 400;
 }
 .tb-inbox-list li.new b {
   font-weight: 700;
 }
 .tb-inbox-list small {
   color: var(--muted, #6b7280);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .tb-inbox-body {
   margin: 0 0 6px 26px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.6;
   white-space: pre-line;
 }
@@ -5537,12 +5537,12 @@ html.tb-big .tb-app {
 .tb-bw-room {
   display: block;
   color: var(--muted, #6b7280);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .tb-bw-steps {
   margin: 0;
   padding-left: 20px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   line-height: 1.7;
 }
 .tb-bw-actions {
@@ -5578,7 +5578,7 @@ html.tb-big .tb-app {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.94);
   color: var(--tb-ink);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
@@ -5589,7 +5589,7 @@ html.tb-big .tb-app {
 }
 .tb-home-title {
   margin: 6px 0 14px;
-  font-size: 26px;
+  font-size: var(--fs-heading);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.03em;
@@ -5597,8 +5597,8 @@ html.tb-big .tb-app {
 .tb-home-title small {
   display: block;
   margin-top: 6px;
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--fs-body);
+  font-weight: 400;
   line-height: 1.45;
   letter-spacing: -0.01em;
   color: var(--tb-sub);
@@ -5610,7 +5610,7 @@ html.tb-big .tb-app {
   margin: 6px 10px 0;
   padding: 0 4px;
   text-align: left;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 600;
   color: var(--tb-sub);
   text-decoration: underline;
@@ -5624,7 +5624,7 @@ html.tb-big .tb-app {
   padding: 12px 14px;
   border-radius: var(--r-box);
   background: var(--tb-accent-soft);
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-reghint p {
   flex: 1;
@@ -5660,17 +5660,17 @@ html.tb-big .tb-app {
   gap: 2px;
 }
 .tb-wbanner-text small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: rgba(255, 255, 255, 0.72);
 }
 .tb-wbanner-text strong {
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 700;
   line-height: 1.35;
 }
 .tb-wbanner-text span {
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: rgba(255, 255, 255, 0.85);
 }
 .tb-wbanner-text b {
@@ -5679,7 +5679,7 @@ html.tb-big .tb-app {
 }
 .tb-wbanner-go {
   flex: none;
-  font-size: 20px;
+  font-size: var(--fs-subheading);
   font-weight: 700;
 }
 .tb-bw-add {
@@ -5705,11 +5705,11 @@ html.tb-big .tb-app {
 }
 .tb-usual-head h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .tb-usual-head strong {
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 700;
   color: var(--tb-sub);
 }
@@ -5729,7 +5729,7 @@ html.tb-big .tb-app {
   grid-template-columns: 104px 1fr auto;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
 }
 .tb-usual-bars span {
   color: var(--tb-sub);
@@ -5776,12 +5776,12 @@ html.tb-big .tb-app {
 }
 .tb-ftrend-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .tb-ftrend-badge {
   font-style: normal;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
@@ -5798,7 +5798,7 @@ html.tb-big .tb-app {
 }
 .tb-ftrend-sub {
   margin: 8px 0 0;
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-ftrend-sub small {
   color: var(--tb-sub);
@@ -5818,7 +5818,7 @@ html.tb-big .tb-app {
   stroke-width: 1;
 }
 .tb-ftrend-chart .tick {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   fill: var(--tb-mute);
 }
 .tb-ftrend-chart .line {
@@ -5841,7 +5841,7 @@ html.tb-big .tb-app {
 .tb-ftrend-tip {
   margin: 4px 0 0;
   min-height: 20px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-ftrend-tip b {
@@ -5851,10 +5851,10 @@ html.tb-big .tb-app {
 @media (min-width: 1024px) {
   .tb-home-title {
     margin-top: 28px;
-    font-size: 34px;
+    font-size: var(--fs-heading);
   }
   .tb-home-title small {
-    font-size: 17px;
+    font-size: var(--fs-subheading);
   }
 }
 .tb-usual .tb-note,
@@ -5862,7 +5862,7 @@ html.tb-big .tb-app {
   margin: 6px 0 0;
   padding: 0;
   background: none;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-ftrend {
@@ -5889,7 +5889,7 @@ html.tb-big .tb-app {
   min-height: 44px;
   padding: 0 10px;
   border-radius: var(--r-box);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 700;
   color: var(--tb-sub);
 }
@@ -5915,7 +5915,7 @@ html.tb-big .tb-app {
 }
 .tb-pick-tags em {
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -5954,7 +5954,7 @@ html.tb-big .tb-app {
   font-weight: 700;
 }
 .tb-map-count {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-map-chips {
@@ -5989,7 +5989,7 @@ html.tb-big .tb-app {
   left: 12px;
   right: 12px;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
   background: rgba(255, 255, 255, 0.92);
   border-radius: var(--r-box);
@@ -5998,7 +5998,7 @@ html.tb-big .tb-app {
 }
 .tb-map-empty {
   top: 12px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-ink);
 }
 .tb-map-note {
@@ -6024,14 +6024,14 @@ html.tb-big .tb-app {
   text-align: left;
 }
 .tb-map-card-body strong {
-  font-size: 16px;
+  font-size: var(--fs-body);
 }
 .tb-map-card-body small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-map-card-price b {
-  font-size: 18px;
+  font-size: var(--fs-price);
   font-weight: 700;
 }
 .tb-map-card-price b.low {
@@ -6184,7 +6184,7 @@ html.tb-big .tb-app {
   height: 72px;
 }
 .tb-map-why {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 
@@ -6233,7 +6233,7 @@ html.tb-big .tb-app {
   border-radius: var(--r-photo);
   background: #f3efe8;
   color: var(--tb-slate) !important;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 700;
 }
 
@@ -6290,7 +6290,7 @@ html.tb-big .tb-app {
   height: 22px;
   padding: 0 8px;
   border-radius: var(--r-photo);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-style: normal;
   font-weight: 700;
   white-space: nowrap;
@@ -6309,12 +6309,12 @@ html.tb-big .tb-app {
 .tb-srow-price .tb-seller-chip {
   background: none;
   padding: 0;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--tb-sub);
 }
 .tb-srow-price strong {
-  font-size: 21px;
+  font-size: var(--fs-price);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -6413,7 +6413,7 @@ html.tb-big .tb-app {
 .tb-map:not(.panel) .tb-map-chips .tb-chip {
   height: 36px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   border-radius: 999px;
   box-shadow: 0 1px 4px rgba(20, 20, 19, 0.08);
 }
@@ -6448,12 +6448,12 @@ html.tb-big .tb-app {
   }
   .tb-main.home .tb-home-title {
     margin: 28px 0 22px;
-    font-size: 40px;
+    font-size: var(--fs-heading);
     letter-spacing: -0.035em;
   }
   .tb-main.home .tb-home-title small {
     margin-top: 10px;
-    font-size: 17px;
+    font-size: var(--fs-subheading);
   }
   .tb-main.home .tb-search:not(.fixed) {
     display: grid;
@@ -6492,7 +6492,7 @@ html.tb-big .tb-app {
     margin: 8px 0 0 8px;
     padding: 0 16px;
     border-radius: var(--r-box);
-    font-size: 16px;
+    font-size: var(--fs-body);
   }
   .tb-main.home .tb-search.flight:not(.fixed) > .tb-cta {
     grid-row: 3;
@@ -6568,7 +6568,7 @@ html.tb-big .tb-app {
   }
   .tb-chat.empty .tb-chat-empty h1 {
     max-width: none;
-    font-size: 28px;
+    font-size: var(--fs-heading);
   }
   .tb-chat.empty .tb-examples {
     width: 100%;
@@ -6583,7 +6583,7 @@ html.tb-big .tb-app {
     border-radius: var(--r-box);
     background: var(--tb-bg) !important;
     border: 1px solid var(--tb-card-line);
-    font-size: 15px;
+    font-size: var(--fs-body);
     line-height: 1.45;
     display: flex;
     align-items: flex-start;
@@ -6630,7 +6630,7 @@ html.tb-big .tb-app {
     gap: 14px;
   }
   .tb-page > h1 {
-    font-size: 32px;
+    font-size: var(--fs-heading);
     letter-spacing: -0.03em;
     margin-bottom: 6px;
   }
@@ -6646,7 +6646,7 @@ html.tb-big .tb-app {
   border-radius: var(--r-box);
   background: var(--tb-ink) !important;
   color: #fff !important;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 .tb-clear {
   margin-top: 8px;
@@ -6697,7 +6697,7 @@ html.tb-big .tb-app {
   height: 34px;
   padding: 0 11px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   white-space: nowrap;
   background: #fff !important;
@@ -6725,7 +6725,7 @@ html.tb-big .tb-app {
   border-radius: var(--r-photo);
   background: rgba(255, 255, 255, 0.88);
   color: var(--tb-sub);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   pointer-events: none;
 }
 .tb-vibe-tag {
@@ -6749,8 +6749,8 @@ html.tb-big .tb-app {
   cursor: pointer;
 }
 .tb-vibe-tag small {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--fs-caption);
+  font-weight: 400;
   color: var(--tb-sub);
 }
 .tb-vibe-hide .tb-vibe-tag {
@@ -6784,7 +6784,7 @@ html.tb-big .tb-app {
   border-radius: var(--r-photo);
   border-left: 3px solid var(--vc);
   background: color-mix(in srgb, var(--vc) 14%, #fff);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--tb-ink);
 }
@@ -6797,11 +6797,11 @@ html.tb-big .tb-app {
   border-radius: var(--r-box);
   border-left: 4px solid var(--vc);
   background: color-mix(in srgb, var(--vc) 12%, #fff);
-  font-size: 13px;
+  font-size: var(--fs-caption);
 }
 .tb-vibe-detail small {
   color: var(--tb-sub);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .tb-vibe-tag.tb-vibe-off {
   opacity: 0;
@@ -6853,7 +6853,7 @@ html.tb-big .tb-app {
     border-radius: 0;
     background: none;
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-mute);
   }
   .tb-tab,
@@ -6865,8 +6865,8 @@ html.tb-big .tb-app {
     border-radius: 0;
     background: none !important;
     color: var(--tb-sub) !important;
-    font-size: 15px;
-    font-weight: 500;
+    font-size: var(--fs-body);
+    font-weight: 400;
     letter-spacing: 0;
     transition: color var(--dur-fast) ease;
   }
@@ -7009,7 +7009,7 @@ html.tb-big .tb-app {
     white-space: nowrap;
   }
   .tb-app .tb-qpill strong {
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
   .tb-app .tb-qpill span {
@@ -7050,7 +7050,7 @@ html.tb-big .tb-app {
     background: var(--tb-card) !important;
     color: var(--tb-ink);
     font-size: var(--fs-small);
-    font-weight: 500;
+    font-weight: 400;
     white-space: nowrap;
     transition: border-color var(--dur-fast) ease;
   }
@@ -7121,7 +7121,7 @@ html.tb-big .tb-app {
   .tb-app .tb-sheet.side .tb-fsort h3,
   .tb-app .tb-sheet.side .tb-fpanel h3 {
     margin: 0 0 var(--sp-2);
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
 
@@ -7210,7 +7210,7 @@ html.tb-big .tb-app {
   }
   .tb-app .tb-stars {
     color: var(--tb-sub);
-    font-size: 12px;
+    font-size: var(--fs-caption);
   }
   .tb-app .tb-srow-meta {
     font-size: var(--fs-small);
@@ -7238,7 +7238,7 @@ html.tb-big .tb-app {
   .tb-app .tb-srow-body .tb-why,
   .tb-app .tb-hcard-body .tb-why {
     font-size: var(--fs-small);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-ink);
   }
   .tb-app .tb-rank,
@@ -7272,11 +7272,11 @@ html.tb-big .tb-app {
     padding: 0;
     background: none;
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-sub);
   }
   .tb-app .tb-srow-price strong {
-    font-size: 26px;
+    font-size: var(--fs-price);
     line-height: 1.2;
     font-weight: 700;
     letter-spacing: -0.02em;
@@ -7290,7 +7290,7 @@ html.tb-big .tb-app {
   }
   .tb-app .tb-srow-price.none strong {
     font-size: var(--fs-small);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-sub);
   }
   .tb-app .tb-srow-price .tb-est {
@@ -7318,7 +7318,7 @@ html.tb-big .tb-app {
   .tb-app .tb-srow-price .tb-cmp {
     margin-top: var(--sp-2);
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-ink) !important;
     text-decoration: underline;
     text-decoration-thickness: 1px;
@@ -7366,8 +7366,8 @@ html.tb-big .tb-app {
     border-radius: 0;
     background: none !important;
     box-shadow: none !important;
-    font-size: 15px;
-    font-weight: 500;
+    font-size: var(--fs-body);
+    font-weight: 400;
     color: var(--tb-sub);
     transition: color var(--dur-fast) ease;
   }
@@ -7422,7 +7422,7 @@ html.tb-big .tb-app {
   .tb-app .tb-panel .tb-maplink {
     margin-top: var(--sp-2);
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-ink);
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -7444,7 +7444,7 @@ html.tb-big .tb-app {
     box-shadow: none !important;
   }
   .tb-app .tb-panel .tb-detail-why b {
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
   .tb-app .tb-panel .tb-detail-sec {
@@ -7472,7 +7472,7 @@ html.tb-big .tb-app {
   }
   .tb-app .tb-panel .tb-seller-title h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 600;
     letter-spacing: 0;
   }
@@ -7530,7 +7530,7 @@ html.tb-big .tb-app {
   .tb-app .tb-panel .tb-row-name small {
     display: inline;
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-mute);
   }
   .tb-app .tb-panel .tb-row-name small + small::before {
@@ -7538,7 +7538,7 @@ html.tb-big .tb-app {
   }
   .tb-app .tb-panel .tb-row-name small.tb-free {
     color: var(--tb-sub);
-    font-weight: 500;
+    font-weight: 400;
   }
   .tb-app .tb-panel .tb-row-price {
     display: flex;
@@ -7559,7 +7559,7 @@ html.tb-big .tb-app {
     background: none;
     font-size: var(--fs-caption);
     font-style: normal;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-price);
   }
   .tb-app .tb-panel .tb-book,
@@ -7571,7 +7571,7 @@ html.tb-big .tb-app {
     background: none !important;
     color: var(--tb-ink) !important;
     font-size: var(--fs-small);
-    font-weight: 500;
+    font-weight: 400;
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -7605,7 +7605,7 @@ html.tb-big .tb-app {
     border-radius: var(--r-pill);
     background: var(--tb-ink) !important;
     color: #fff !important;
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
   .tb-app .tb-panel .tb-save-ic {
@@ -7619,8 +7619,8 @@ html.tb-big .tb-app {
     border: 1px solid var(--tb-line) !important;
     background: var(--tb-card) !important;
     color: var(--tb-ink) !important;
-    font-size: 15px;
-    font-weight: 500;
+    font-size: var(--fs-body);
+    font-weight: 400;
   }
   .tb-app .tb-panel .tb-save-ic-label {
     display: inline;
@@ -7711,7 +7711,7 @@ html.tb-big .tb-app {
     gap: var(--sp-2);
     margin: 0 0 var(--sp-4);
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-ink);
   }
   .tb-app .tb-ai-mark i {
@@ -7781,7 +7781,7 @@ html.tb-big .tb-app {
     padding-bottom: var(--sp-3);
     border-bottom: 1px solid var(--tb-ink);
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-ink);
   }
   .tb-app .tb-chat.empty .tb-examples button,
@@ -7942,7 +7942,7 @@ html.tb-big .tb-app {
     padding: 0;
     background: none;
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-sub);
   }
   /* 한눈에 보기 표: 머리 아래 먹색 선, 행 사이 옅은 선, 가장 낮은 총액만 남색 */
@@ -8000,11 +8000,11 @@ html.tb-big .tb-app {
   }
   .tb-app .tb-chat-top small {
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-sub);
   }
   .tb-app .tb-chat-top strong {
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
   .tb-app .tb-chat-top .tb-ib {
@@ -8116,7 +8116,7 @@ html.tb-big .tb-app {
     top: var(--sp-5);
     left: var(--sp-5);
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     color: #fff;
   }
 
@@ -8209,7 +8209,7 @@ html.tb-big .tb-app {
     min-height: 32px;
     padding: 0 var(--sp-2);
     border-radius: var(--r-pill);
-    font-size: 12px;
+    font-size: var(--fs-caption);
     font-weight: 600;
     color: var(--tb-sub);
     background: none !important;
@@ -8258,14 +8258,14 @@ html.tb-big .tb-app {
   }
   .tb-app .tb-main.home .tb-search:not(.fixed) small,
   .tb-app .tb-main.home .tb-search:not(.fixed) label > span:first-child {
-    font-size: 12px;
+    font-size: var(--fs-caption);
     font-weight: 600;
     color: var(--tb-ink);
   }
   .tb-app .tb-main.home .tb-search:not(.fixed) b,
   .tb-app .tb-main.home .tb-search:not(.fixed) input {
-    font-size: 15px;
-    font-weight: 500;
+    font-size: var(--fs-body);
+    font-weight: 400;
   }
   /* 먹색 원형 검색 버튼 60px (글자는 화면 읽기 도구용으로 남긴다) */
   .tb-app .tb-main.home .tb-search:not(.fixed) > .tb-cta {
@@ -8298,7 +8298,7 @@ html.tb-big .tb-app {
     margin: var(--sp-2) 0 0 var(--sp-6);
     padding: 0;
     font-size: var(--fs-small);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-ink) !important;
     text-decoration: underline !important;
     text-decoration-thickness: 1px !important;
@@ -8365,7 +8365,7 @@ html.tb-big .tb-app {
     background: none !important;
     color: var(--tb-ink) !important;
     font-size: var(--fs-small);
-    font-weight: 500;
+    font-weight: 400;
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -8503,7 +8503,7 @@ html.tb-big .tb-app {
     min-height: 64px;
     padding: var(--sp-4) 0;
     font-size: var(--fs-body);
-    font-weight: 500;
+    font-weight: 400;
     list-style: none;
     cursor: pointer;
   }
@@ -8645,8 +8645,8 @@ html.tb-big .tb-app {
     min-height: 44px;
     padding: 0 var(--sp-4);
     border-radius: var(--r-pill);
-    font-size: 15px;
-    font-weight: 500;
+    font-size: var(--fs-body);
+    font-weight: 400;
     color: var(--tb-sub);
     transition: color var(--dur-fast) ease;
   }
@@ -8721,7 +8721,7 @@ html.tb-big .tb-app {
   .tb-app .tb-page .tb-soon-text {
     flex: none;
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-mute);
   }
   .tb-app .tb-page .tb-set-count {
@@ -8733,7 +8733,7 @@ html.tb-big .tb-app {
     color: var(--tb-sub);
   }
   .tb-app .tb-page .tb-set-count strong {
-    font-size: 28px;
+    font-size: var(--fs-price);
     line-height: 1.2;
     font-weight: 600;
     color: var(--tb-ink);
@@ -8756,7 +8756,7 @@ html.tb-big .tb-app {
     border-radius: 0;
     background: none;
     font-size: var(--fs-body);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-ink);
   }
   .tb-app .tb-page .tb-set-links a::after {
@@ -8780,11 +8780,11 @@ html.tb-big .tb-app {
     border: 1px solid var(--tb-line) !important;
     background: var(--tb-card) !important;
     color: var(--tb-ink) !important;
-    font-weight: 500;
+    font-weight: 400;
   }
   .tb-app .tb-page .tb-link {
     font-size: var(--fs-small);
-    font-weight: 500;
+    font-weight: 400;
     text-decoration: underline !important;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -8847,7 +8847,7 @@ html.tb-big .tb-app {
     border: 0 !important;
     background: var(--tb-ink) !important;
     color: #fff !important;
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
   .tb-app .tb-page .tb-watch > .tb-note {
@@ -8904,7 +8904,7 @@ html.tb-big .tb-app {
     border: 1px solid var(--tb-line) !important;
     background: var(--tb-card) !important;
     color: var(--tb-ink) !important;
-    font-weight: 500;
+    font-weight: 400;
   }
 
   /* ---------- 항공 결과: 숙소와 같은 규칙 ---------- */
@@ -8929,7 +8929,7 @@ html.tb-big .tb-app {
     background: var(--tb-card) !important;
     color: var(--tb-ink) !important;
     font-size: var(--fs-small);
-    font-weight: 500;
+    font-weight: 400;
   }
   .tb-app .tb-chiprow .tb-chip[aria-pressed="true"] {
     background: var(--tb-ink) !important;
@@ -8949,7 +8949,7 @@ html.tb-big .tb-app {
   }
   .tb-app .tb-ftrend-head strong,
   .tb-app .tb-ftrend-head h3 {
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
   /* 항공 행: 상자 없이 아래 1px 선, 왼쪽 가는 편/오는 편 두 줄, 오른쪽 26px 남색 가격 */
@@ -9048,7 +9048,7 @@ html.tb-big .tb-app {
     color: var(--tb-ink);
   }
   .tb-app .tb-ftimes strong {
-    font-size: 20px;
+    font-size: var(--fs-price);
     font-weight: 600;
     letter-spacing: -0.01em;
   }
@@ -9064,7 +9064,7 @@ html.tb-big .tb-app {
     text-align: right;
   }
   .tb-app .tb-fprice strong {
-    font-size: 26px;
+    font-size: var(--fs-price);
     line-height: 1.2;
     font-weight: 700;
     letter-spacing: -0.02em;
@@ -9077,7 +9077,7 @@ html.tb-big .tb-app {
   }
   .tb-app .tb-fcard .tb-fmore {
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tb-ink);
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -9099,7 +9099,7 @@ html.tb-big .tb-app {
     background: none !important;
     color: var(--tb-ink) !important;
     font-size: var(--fs-caption);
-    font-weight: 500;
+    font-weight: 400;
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -9119,7 +9119,7 @@ html.tb-big .tb-app {
   border-radius: 999px !important;
   background: #fff !important;
   color: var(--tb-ink);
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease;
@@ -9206,7 +9206,7 @@ button.tb-maplink {
   background: #fff;
   border: 1px solid var(--tb-line);
   color: var(--tb-ink);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   white-space: nowrap;
   box-shadow: var(--shadow-float);
 }
@@ -9247,7 +9247,7 @@ button.tb-maplink {
 .tb-mapx-count {
   margin: 14px 0 0;
   color: var(--tb-sub);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-variant-numeric: tabular-nums;
 }
 .tb-mapx-sec {
@@ -9259,7 +9259,7 @@ button.tb-maplink {
 }
 .tb-mapx-sec h3 {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--tb-sub);
 }
@@ -9269,7 +9269,7 @@ button.tb-maplink {
   gap: 4px;
 }
 .tb-mapx-pick strong {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   color: var(--tb-ink);
 }
 .tb-mapx-pick small {
@@ -9280,7 +9280,7 @@ button.tb-maplink {
   font-variant-numeric: tabular-nums;
 }
 .tb-mapx-price b {
-  font-size: 22px;
+  font-size: var(--fs-price);
   color: var(--tb-ink);
 }
 .tb-mapx-price b.low {
@@ -9304,7 +9304,7 @@ button.tb-maplink {
   display: flex;
   justify-content: space-between;
   padding: 6px 0;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-variant-numeric: tabular-nums;
 }
 .tb-mapx-dist b {
@@ -9337,11 +9337,11 @@ button.tb-maplink {
   font: inherit;
 }
 .tb-pin-tip strong {
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-ink);
 }
 .tb-pin-tip small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
   font-variant-numeric: tabular-nums;
 }
@@ -9411,18 +9411,18 @@ button.tb-maplink {
   border-bottom: 1px solid var(--tb-line);
 }
 .tb-steps-n {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--tb-mute);
   font-variant-numeric: tabular-nums;
 }
 .tb-steps li strong {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   color: var(--tb-ink);
 }
 .tb-steps li p {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   line-height: 1.6;
   color: var(--tb-sub);
 }
@@ -9433,7 +9433,7 @@ button.tb-maplink {
   justify-content: space-between;
   gap: 6px 16px;
   margin: 16px 0 0;
-  font-size: 15px;
+  font-size: var(--fs-body);
   color: var(--tb-ink);
   font-variant-numeric: tabular-nums;
 }
@@ -9441,7 +9441,7 @@ button.tb-maplink {
   font-weight: 600;
 }
 .tb-steps-ex small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 @media (min-width: 1024px) {
@@ -9474,7 +9474,7 @@ button.tb-maplink {
 }
 .tb-set-box .tb-faq p {
   margin: 8px 0 0;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   line-height: 1.65;
   color: var(--tb-sub);
 }
@@ -9537,7 +9537,7 @@ button.tb-maplink {
 .tb-map-station {
   display: block;
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.5;
   color: var(--tb-sub);
 }
@@ -9562,7 +9562,7 @@ button.tb-maplink {
 /* 예상 이동 시간: 시간은 먹색, 괄호 안 거리는 작은 회색 */
 .tb-mapx-dist b small,
 .tb-near b small {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 400;
   color: var(--tb-mute);
 }
@@ -9602,8 +9602,8 @@ button.tb-maplink {
   border-radius: 999px;
   background: var(--tb-save-soft) !important;
   color: var(--tb-save) !important;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--fs-caption);
+  font-weight: 400;
 }
 .tb-app .tb-save-line,
 .tb-app .tb-panel .tb-save-line {
@@ -9620,13 +9620,13 @@ button.tb-maplink {
 /* 예약처 비교표 아래 보조 정보: 가장 비싼 곳과의 차이 */
 .tb-app .tb-save-max {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 /* 확인 시각 한 줄 ("3분 전 확인" / "11월 27일 16:47 확인") */
 .tb-app .tb-checked {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--fs-caption);
+  font-weight: 400;
   color: var(--tb-mute);
 }
 /* 상세를 보는 중 다시 확인해 값이 바뀌었을 때 */
@@ -9635,7 +9635,7 @@ button.tb-maplink {
   padding: 8px 12px;
   border-radius: var(--r-box, 8px);
   background: var(--tb-soft);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-ink);
 }
 .tb-app .tb-rechecked.down {
@@ -9648,7 +9648,7 @@ button.tb-maplink {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -9689,7 +9689,7 @@ button.tb-maplink {
     border-radius: 999px;
     background: #1a1a18 !important;
     color: #fff !important;
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 700;
     white-space: nowrap;
     overflow: visible;
@@ -9712,14 +9712,14 @@ button.tb-maplink {
     min-height: 48px;
     margin: 8px 0 0;
     border-radius: var(--r-box, 10px);
-    font-size: 16px;
+    font-size: var(--fs-body);
   }
 }
 /* PC 머리글: 검색 결과·숙소 상세에서는 '홈' 밑줄을 그리지 않는다 */
 @media (min-width: 1024px) {
   .tb-app .tb-tabbar .tb-tab.away[aria-current="page"] {
     color: var(--tb-sub) !important;
-    font-weight: 500;
+    font-weight: 400;
   }
   .tb-app .tb-tabbar .tb-tab.away[aria-current="page"]::after {
     content: none;
@@ -9737,7 +9737,7 @@ button.tb-maplink {
 }
 .tb-app .tb-hh-title {
   margin: 0;
-  font-size: 26px;
+  font-size: var(--fs-heading);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -9745,7 +9745,7 @@ button.tb-maplink {
 }
 .tb-app .tb-hh-sub {
   margin: 10px 0 0;
-  font-size: 15px;
+  font-size: var(--fs-body);
   line-height: 1.6;
   color: var(--tb-sub);
   word-break: keep-all;
@@ -9771,7 +9771,7 @@ button.tb-maplink {
   border: 1px solid var(--tb-line);
   border-radius: 999px;
   background: var(--tb-card);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-ink);
 }
 .tb-app .tb-hs-trust {
@@ -9781,7 +9781,7 @@ button.tb-maplink {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-app .tb-hs-trust span {
@@ -9801,7 +9801,7 @@ button.tb-maplink {
   padding: 12px 16px;
 }
 .tb-app .tb-search.talk .tb-talk-in small {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--tb-ink);
 }
@@ -9811,7 +9811,7 @@ button.tb-maplink {
   outline: none;
   background: none;
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-body);
   color: var(--tb-ink);
 }
 .tb-app .tb-search.talk > .tb-cta:disabled {
@@ -9840,7 +9840,7 @@ button.tb-maplink {
   justify-content: space-between;
   align-items: center;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 .tb-app .tb-wcard-top em {
@@ -9858,13 +9858,13 @@ button.tb-maplink {
   background: var(--tb-save);
 }
 .tb-app .tb-wcard-name {
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 700;
   color: var(--tb-ink);
 }
 .tb-app .tb-wcard-sub {
   margin-top: -4px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-app .tb-wcard-nums {
@@ -9880,15 +9880,15 @@ button.tb-maplink {
   gap: 2px;
 }
 .tb-app .tb-wcard-nums small {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 .tb-app .tb-wcard-nums s {
-  font-size: 16px;
+  font-size: var(--fs-body);
   color: var(--tb-mute);
 }
 .tb-app .tb-wcard-nums b {
-  font-size: 22px;
+  font-size: var(--fs-price);
   font-weight: 700;
   color: var(--tb-price);
 }
@@ -9927,7 +9927,7 @@ button.tb-maplink {
   display: flex;
   justify-content: space-between;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 .tb-app .tb-wcard-save {
@@ -9939,7 +9939,7 @@ button.tb-maplink {
   border-radius: 10px;
   background: var(--tb-save-soft);
   color: var(--tb-save);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 600;
 }
 .tb-app .tb-wcard-save button {
@@ -9951,7 +9951,7 @@ button.tb-maplink {
   background: var(--tb-save) !important;
   color: #fff !important;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   cursor: pointer;
 }
@@ -9960,7 +9960,7 @@ button.tb-maplink {
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--tb-soft);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-app .tb-wcard-foot {
@@ -9969,7 +9969,7 @@ button.tb-maplink {
   border: 0;
   background: none !important;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub) !important;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -10015,18 +10015,18 @@ button.tb-maplink {
   min-width: 0;
 }
 .tb-app .tb-guard-name strong {
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .tb-app .tb-guard-name small,
 .tb-app .tb-guard-now small,
 .tb-app .tb-guard-fc small {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 .tb-app .tb-guard-base {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-app .tb-guard-now {
@@ -10035,14 +10035,14 @@ button.tb-maplink {
   align-items: flex-end;
 }
 .tb-app .tb-guard-now b {
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .tb-app .tb-guard-now.down b {
   color: var(--tb-save);
 }
 .tb-app .tb-guard-fc {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-app .tb-guard-chip {
@@ -10050,7 +10050,7 @@ button.tb-maplink {
   padding: 3px 10px;
   border-radius: 999px;
   background: var(--tb-soft);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--tb-sub);
   white-space: nowrap;
@@ -10066,7 +10066,7 @@ button.tb-maplink {
 }
 .tb-app .tb-guard-empty p {
   margin: 0 0 12px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-sub);
 }
 .tb-app .tb-guard-empty div {
@@ -10087,7 +10087,7 @@ button.tb-maplink {
 .tb-app .tb-place-price {
   margin-top: 2px;
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 600;
 }
 .tb-app .tb-place-price i {
@@ -10115,13 +10115,13 @@ button.tb-maplink {
     grid-area: search;
   }
   .tb-app .tb-hh-title {
-    font-size: 44px;
+    font-size: var(--fs-heading);
     line-height: 1.15;
   }
   .tb-app .tb-hh-sub {
     max-width: 30em;
     margin-top: 16px;
-    font-size: 18.5px;
+    font-size: var(--fs-subheading);
   }
   .tb-app .tb-guard-th,
   .tb-app .tb-guard-row {
@@ -10132,7 +10132,7 @@ button.tb-maplink {
   }
   .tb-app .tb-guard-th {
     padding: 8px 0;
-    font-size: 12px;
+    font-size: var(--fs-caption);
     color: var(--tb-mute);
   }
   .tb-app .tb-guard-name {
@@ -10147,7 +10147,7 @@ button.tb-maplink {
 }
 @media (min-width: 1024px) {
   .tb-app .tb-hh-title {
-    font-size: 56px;
+    font-size: var(--fs-heading);
   }
   .tb-app .tb-hh {
     margin-top: 32px;
@@ -10210,7 +10210,7 @@ button.tb-maplink {
   grid-template-columns: repeat(3, 1fr);
 }
 .tb-app .tb-hh .tb-search-tabs button {
-  font-size: 14px;
+  font-size: var(--fs-aux);
 }
 .tb-app .tb-search.talk .tb-talk-in {
   align-items: flex-start;
@@ -10286,7 +10286,7 @@ button.tb-maplink {
 .tb-app .tb-hh.hero-b .tb-hh-title {
   max-width: 16em;
   color: #fff;
-  font-size: 26px;
+  font-size: var(--fs-heading);
   line-height: 1.3;
   word-break: keep-all;
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.25);
@@ -10315,11 +10315,11 @@ button.tb-maplink {
     border-radius: 24px;
   }
   .tb-app .tb-hh.hero-b .tb-hh-title {
-    font-size: 40px;
+    font-size: var(--fs-heading);
     line-height: 1.2;
   }
   .tb-app .tb-hh.hero-b .tb-hh-sub {
-    font-size: 18px;
+    font-size: var(--fs-subheading);
   }
   .tb-app .tb-hh.hero-b .tb-hh-search {
     margin: -56px 32px 0;
@@ -10330,7 +10330,7 @@ button.tb-maplink {
     padding: 80px 56px 112px;
   }
   .tb-app .tb-hh.hero-b .tb-hh-title {
-    font-size: 48px;
+    font-size: var(--fs-heading);
   }
 }
 
@@ -10345,7 +10345,7 @@ button.tb-maplink {
 }
 .tb-app .tb-after-sub {
   margin: 0 0 16px;
-  font-size: 15px;
+  font-size: var(--fs-body);
   line-height: 1.6;
   color: var(--tb-sub);
   word-break: keep-all;
@@ -10364,12 +10364,12 @@ button.tb-maplink {
   border-bottom: 1px solid var(--tb-line);
 }
 .tb-app .tb-after .tb-steps-ol strong {
-  font-size: 16px;
+  font-size: var(--fs-body);
   color: var(--tb-ink);
 }
 .tb-app .tb-after .tb-steps-ol p {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   line-height: 1.55;
   color: var(--tb-sub);
 }
@@ -10378,7 +10378,7 @@ button.tb-maplink {
 }
 .tb-app .tb-ex-cap {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
   text-align: center;
 }
@@ -10411,7 +10411,7 @@ button.tb-maplink {
   border: 0;
   border-radius: 9px;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 600;
   color: var(--tb-sub);
   word-break: keep-all;
@@ -10451,7 +10451,7 @@ button.tb-maplink {
   border-radius: 8px;
   background: transparent;
   text-align: left;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-ink);
 }
 .tb-app .tb-breg-sugs button:hover {
@@ -10460,11 +10460,11 @@ button.tb-maplink {
 .tb-app .tb-breg-sugs small,
 .tb-app .tb-bw-why {
   color: var(--tb-mute);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .tb-app .tb-breg-ok {
   color: var(--tb-save);
-  font-size: 12.5px;
+  font-size: var(--fs-caption);
 }
 .tb-app .tb-breg-confirm {
   display: grid;
@@ -10493,7 +10493,7 @@ button.tb-maplink {
 }
 .tb-app .tb-breg-confirm-body small {
   color: var(--muted, #6b7280);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   overflow-wrap: anywhere;
 }
 .tb-app .tb-breg-confirm-actions {
@@ -10514,7 +10514,7 @@ button.tb-maplink {
   border-radius: 10px;
   background: var(--tb-save-soft, #e5f0e9);
   color: var(--tb-ink);
-  font-size: 14px;
+  font-size: var(--fs-aux);
   line-height: 1.55;
   word-break: keep-all;
 }
@@ -10523,7 +10523,7 @@ button.tb-maplink {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-app .tb-breg-text textarea {
@@ -10533,7 +10533,7 @@ button.tb-maplink {
   border-radius: 10px;
   background: #fff;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-ink);
   resize: vertical;
 }
@@ -10542,7 +10542,7 @@ button.tb-maplink {
   color: var(--tb-mute);
 }
 .tb-app .tb-breg-agree span {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.5;
 }
 .tb-app .tb-num {
@@ -10579,7 +10579,7 @@ button.tb-maplink {
   border: 1px solid var(--tb-line);
   border-radius: 999px;
   background: #fff;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--tb-ink);
 }
@@ -10614,13 +10614,13 @@ button.tb-maplink {
   transform: translateX(12px);
 }
 .tb-app .tb-track small {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 .tb-app .tb-track-note {
   flex-basis: 100%;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-caption);
   color: #b3261e;
 }
 .tb-app .tb-breg-row label {
@@ -10649,7 +10649,7 @@ button.tb-maplink {
   border: 1px solid var(--tb-line);
   border-radius: 999px;
   background: #fff;
-  font-size: 12.5px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--tb-ink);
   white-space: nowrap;
@@ -10674,7 +10674,7 @@ button.tb-maplink {
   box-shadow: 0 12px 32px rgba(20, 20, 19, 0.14);
 }
 .tb-app .tb-taste-pop > strong {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-ink);
 }
 .tb-app .tb-taste-opts {
@@ -10688,7 +10688,7 @@ button.tb-maplink {
   border: 1px solid var(--tb-line);
   border-radius: 999px;
   background: #fff;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-ink);
 }
 .tb-app .tb-taste-opts button[aria-checked="true"],
@@ -10699,7 +10699,7 @@ button.tb-maplink {
 }
 .tb-app .tb-taste-note {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-mute);
 }
 .tb-app .tb-taste-act {
@@ -10774,7 +10774,7 @@ button.tb-maplink {
   padding: 3px 10px;
   border-radius: 999px;
   background: rgba(20, 20, 19, 0.7);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: #fff;
 }
 @media (min-width: 768px) {
@@ -10835,7 +10835,7 @@ button.tb-maplink {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: rgba(255, 255, 255, 0.85);
 }
 .tb-app .tb-hf-score {
@@ -10852,7 +10852,7 @@ button.tb-maplink {
   height: 48px;
   border-radius: 12px;
   background: var(--tb-price, #1e3a5f);
-  font-size: 22px;
+  font-size: var(--fs-price);
   font-weight: 700;
   color: #fff;
 }
@@ -10862,11 +10862,11 @@ button.tb-maplink {
   gap: 2px;
 }
 .tb-app .tb-hf-score strong {
-  font-size: 17px;
+  font-size: var(--fs-subheading);
   color: var(--tb-ink);
 }
 .tb-app .tb-hf-score small {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-app .tb-hf-times {
@@ -10881,12 +10881,12 @@ button.tb-maplink {
   background: var(--tb-soft2, #f2efe9);
 }
 .tb-app .tb-hf-times dt {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-app .tb-hf-times dd {
   margin: 2px 0 0;
-  font-size: 16px;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--tb-ink);
 }
@@ -10900,7 +10900,7 @@ button.tb-maplink {
   margin: 0 0 8px;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-ink);
 }
 .tb-app .tb-hf-amen li::before {
@@ -10909,7 +10909,7 @@ button.tb-maplink {
 }
 .tb-app .tb-hp-near-h {
   margin: 16px 0 6px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   color: var(--tb-ink);
 }
 .tb-app .tb-hp-sim {
@@ -10917,7 +10917,7 @@ button.tb-maplink {
 }
 .tb-app .tb-hp-sim h2 {
   margin: 0 0 4px;
-  font-size: 20px;
+  font-size: var(--fs-subheading);
 }
 .tb-app .tb-sim-row {
   display: grid;
@@ -10952,13 +10952,13 @@ button.tb-maplink {
 }
 .tb-app .tb-sim-card strong {
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 .tb-app .tb-sim-card small {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--tb-sub);
 }
 .tb-app .tb-sim-price b {
@@ -10979,8 +10979,8 @@ button.tb-maplink {
 /* 배치로 저장한 가격의 확인 시각 ("오늘 기준" / "오늘 오전 9시 기준") */
 .tb-app .tb-places .tb-place-price .tb-checked {
   display: block;
-  font-size: 11px;
-  font-weight: 500;
+  font-size: var(--fs-caption);
+  font-weight: 400;
   color: rgba(255, 255, 255, 0.78);
 }
 @media (min-width: 768px) {
@@ -10994,19 +10994,19 @@ button.tb-maplink {
   margin: 12px 0 0;
   padding: 12px 16px 4px;
   border-top: 1px solid var(--tb-line, #e5e5e5);
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .tb-nearby-head small {
   margin-left: 6px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 400;
   color: var(--tb-sub);
 }
 /* AI 3곳 카드 묶음 머리 (예산 안일 가능성 · 예산보다 높은 곳) */
 .tb-pick-group {
   margin: 8px 0 4px;
-  font-size: 14px;
+  font-size: var(--fs-aux);
   font-weight: 700;
   color: var(--tb-sub);
 }

@@ -66,7 +66,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://images.unsplash.com" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
         {/* 화면 문구용 작은 글꼴(굵기마다 하나)을 CSS와 함께 바로 받기 시작한다. 시스템 글꼴로 먼저 그렸다가 바뀌며 줄이 밀리는 흔들림(CLS)을 줄인다 */}
-        {Object.values(uiFont.files).map((href) => (
+        {/* 화면에서 쓰는 굵기는 400·600·700 세 가지라 그 셋만 미리 받는다 (500·800은 필요할 때만) */}
+        {Object.entries(uiFont.files).filter(([w]) => ["400", "600", "700"].includes(w)).map(([, href]) => (
           <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="anonymous" />
         ))}
       </head>
