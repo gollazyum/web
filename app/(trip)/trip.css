@@ -5436,6 +5436,10 @@ html.tb-big .tb-app {
   color: #7a4b00;
   font-size: 13px;
 }
+.tb-rebook {
+  display: grid;
+  gap: 6px;
+}
 .tb-scard {
   display: grid;
   gap: 8px;
