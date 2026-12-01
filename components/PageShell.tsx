@@ -12,7 +12,7 @@ export function PageHeader() {
       <style>{`.pg{${brandCssVars()}}`}</style>
       <div className="pg-wrap pg-head-in">
         <Link href="/" className="pg-logo" aria-label="TripHint 홈">
-          <Wordmark height={22} />
+          <Wordmark height={22} tone="onBlue" />
         </Link>
         <nav className="pg-nav" aria-label="메뉴">
           <Link href="/">홈</Link>
