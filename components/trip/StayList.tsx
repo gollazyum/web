@@ -462,7 +462,8 @@ export function StayRow({ h, query, reason, note, check, cheapest, saved, active
             {h.reviews ? <span>후기 {h.reviews.toLocaleString("ko-KR")}개</span> : null}
           </span>
         ) : null}
-        {stayFactLine(h, t.fc) && <span className="tb-fact">{stayFactLine(h, t.fc)}</span>}
+        {stayFactLine(h, t.fc, false) && <span className="tb-fact">{stayFactLine(h, t.fc, false)}</span>}
+        <CancelTag free={hasFreeCancel(h) || !!t.fc} />
         {dealPct(h) && (
           <em className="tb-deal" title={DEAL_TIP} data-tip={DEAL_TIP}>
             평소보다 {dealPct(h)}%↓
@@ -474,7 +475,8 @@ export function StayRow({ h, query, reason, note, check, cheapest, saved, active
           </span>
         )}
         {note && <RankLines note={note} />}
-        <CheckLine c={check} fc={hasFreeCancel(h) || !!t.fc} />
+        {/* 취소 조건은 바로 위 CancelTag가 늘 보여 주므로, 확인 줄에서는 무료 취소 확인 문구를 뺀다 */}
+        <CheckLine c={check} fc />
         <PriceBlock p={t} nights={nights} />
         {pending ? <span className="tb-pchg wait">최신 가격 확인 중...</span> : diff !== null && <PriceChange diff={diff} />}
         <RowSellers h={h} query={query} />
@@ -580,11 +582,27 @@ export function PriceChange({ diff }: { diff: number }) {
 // 확인 후: 예약처 시트 1위 총액과 같은 금액 + '확인한 최저가 · 아고다' 칩
 
 // 모바일: '예상' 금액과 예약처에서 확인한 금액이 다르면 차분한 주황 바탕으로 작게 알린다 (PC는 회색 '검색 때' 줄)
+// 환불(취소) 조건을 모든 카드에 글자+기호로 보여 준다. 색만으로 구분하지 않는다 (색각 점검 2026-11-30)
+// 받은 데이터로는 '무료 취소 가능'과 '확인 필요'만 알 수 있다. '환불 불가'는 데이터가 오면 danger 색과 ⓧ로 붙인다
+export function CancelTag({ free }: { free: boolean }) {
+  return free ? (
+    <span className="tb-cancel ok">
+      <span aria-hidden="true">✓ </span>무료 취소 가능한 예약처 있음
+    </span>
+  ) : (
+    <span className="tb-cancel unknown">
+      <span aria-hidden="true">? </span>취소·환불 조건은 예약처에서 확인
+    </span>
+  );
+}
+
 export function EstNote({ est, cost, at, noTime }: { est: number | null; cost: number; at: number; noTime?: boolean }) {
   if (est === null || Math.abs(est - cost) < 100) return null;
   return (
-    <small className="tb-estnote">
-      예상보다 {won(Math.abs(cost - est))} {cost > est ? "높아요" : "낮아요"}
+    <small className={`tb-estnote ${cost > est ? "up" : "down"}`}>
+      {/* 색만으로 오르내림을 알리지 않는다: 화살표 + 글자 (색각 점검 2026-11-30) */}
+      <span aria-hidden="true">{cost > est ? "↑ " : "↓ "}</span>
+      예상보다 {won(Math.abs(cost - est))} {cost > est ? "비싸요" : "싸요"}
       {noTime ? null : ` · ${checkedText(at || Date.now())}`}
     </small>
   );
@@ -626,7 +644,7 @@ export function PriceBlock({ p, nights }: { p: ReturnType<typeof shownPrice>; ni
       <small className="tb-price-sub">
         {nights}박 총액 {perNight}
       </small>
-      {p.save ? <small className="tb-save-chip">두 번째로 싼 곳보다 <b>{won(p.save)}</b> 저렴해요</small> : null}
+      {p.save ? <small className="tb-save-chip"><span aria-hidden="true">↓ </span>두 번째로 싼 곳보다 <b>{won(p.save)}</b> 더 싸요</small> : null}
       {p.at ? <small className="tb-checked">{checkedText(p.at)}</small> : null}
       {p.was !== undefined && p.value !== null && <EstNote est={p.was} cost={p.value} at={p.at ?? 0} noTime />}
       <em className="tb-cmp">{p.count ? `예약처 ${p.count}곳 비교 · 상세 보기` : "가격 비교 · 상세 보기"} ↗</em>

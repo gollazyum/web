@@ -82,7 +82,7 @@ export function HomeWatchCard({ onGo, onTrips, onExampleCity }: Props) {
               {won(diff)} 아낄 수 있어요{left !== null ? ` · 취소 기한까지 ${left}일` : ""}
             </span>
             <button type="button" onClick={() => onGo(href)}>
-              다시 예약하기
+              다시 예약하기 <span aria-hidden="true">→</span>
             </button>
           </div>
         ) : (
@@ -128,7 +128,7 @@ export function HomeExampleCard({ onTrips, onExampleCity }: Pick<Props, "onTrips
           {won(EX.booked - EX.now)} 아낄 수 있어요 · 취소 기한까지 {EX.cancelDays}일
         </span>
         <button type="button" onClick={onTrips}>
-          이렇게 지켜보기
+          이렇게 지켜보기 <span aria-hidden="true">→</span>
         </button>
       </div>
       <button type="button" className="tb-wcard-foot" onClick={onExampleCity}>

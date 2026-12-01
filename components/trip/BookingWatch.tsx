@@ -165,8 +165,14 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
         <input type="checkbox" checked={refundable} onChange={(e) => setRefundable(e.target.checked)} />
         <span>무료 취소가 되는 예약이에요</span>
       </label>
-      {late ? <p className="tb-bw-msg bad">{LATE_MESSAGE}</p> : <p className="tb-note">무료 취소 마감 하루 전 낮({kstText(new Date(until).toISOString())})까지 지켜봐요. 마감을 비워 두면 체크인 전날 18시를 마감으로 봐요.</p>}
-      {msg && <p className={`tb-bw-msg${msg.ok ? "" : " bad"}`}>{msg.text}</p>}
+      {late ? <p className="tb-bw-msg bad"><span aria-hidden="true">ⓧ </span>{LATE_MESSAGE}</p> : <p className="tb-note">무료 취소 마감 하루 전 낮({kstText(new Date(until).toISOString())})까지 지켜봐요. 마감을 비워 두면 체크인 전날 18시를 마감으로 봐요.</p>}
+      {/* 성공·오류를 색만으로 나누지 않는다: ✓ / ⓧ (색각 점검 2026-11-30) */}
+      {msg && (
+        <p className={`tb-bw-msg${msg.ok ? "" : " bad"}`} role={msg.ok ? "status" : "alert"}>
+          <span aria-hidden="true">{msg.ok ? "✓ " : "ⓧ "}</span>
+          {msg.text}
+        </p>
+      )}
       {!msg?.ok && (
         <button type="submit" className="tb-cta small" disabled={busy || late}>
           {busy ? "등록하는 중" : "가격 지킴이 등록"}
@@ -496,7 +502,7 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
                   {down && (
                     <>
                       <p className="tb-bw-warn">
-                        {w.latestFreeCancel ? "무료 취소 요금으로 확인했어요." : "무료 취소 여부는 결제 화면에서 확인해 주세요."} 세금·객실 종류·조식 조건이 처음 예약과 같은지 꼭 확인해 주세요.
+                        <b className="tb-warn-label">⚠ 주의:</b> {w.latestFreeCancel ? "무료 취소 요금으로 확인했어요." : "무료 취소 여부는 결제 화면에서 확인해 주세요."} 세금·객실 종류·조식 조건이 처음 예약과 같은지 꼭 확인해 주세요.
                       </p>
                       <RebookSteps />
                       <SavingsCard amount={diff!} place={w.place} nights={Math.round((Date.parse(w.checkOut) - Date.parse(w.checkIn)) / 86_400_000)} />
@@ -506,6 +512,7 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
                   {(hotelNote || otherNote) && (
                     <>
                       <p className="tb-bw-warn">
+                        <b className="tb-warn-label">⚠ 주의:</b>{" "}
                         {hotelNote
                           ? `이 호텔의 무료 취소 요금 최저가가 처음 확인한 ${won(hotelNote.base)}보다 ${hotelNote.dropPct}% 내려갔어요. 다른 객실일 수 있어서, 내가 예약한 방도 내려갔는지 예약 사이트에서 직접 확인해 보세요.`
                           : `무료 취소가 확인되지 않은 요금의 최저가가 처음 확인한 ${won(otherNote!.base)}보다 ${otherNote!.dropPct}% 내려갔어요. 환불이 안 되는 요금일 수 있어서, 갈아타면 무료 취소가 사라질 수 있어요. 다른 객실일 수도 있으니 조건을 꼭 확인해 주세요.`}

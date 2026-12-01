@@ -1,7 +1,9 @@
 // 가격 추이 선 그래프 (SVG, 외부 라이브러리 없음). 홈 히어로 카드·숙소 상세 '담을 때부터 지금까지'에서 같이 쓴다.
 // - base: 기준 금액(예약한 총액·찜할 때 총액) → 점선 가로줄
-// - points: 시간 순 금액. 네이비 실선, 마지막 점이 기준보다 낮으면 초록 점
+// - points: 시간 순 금액. 네이비 실선, 마지막 점이 기준보다 낮으면 초록 ▼, 끝 글자에 차액과 ↓/↑
 // - 가로축 양 끝 글자: startLabel ~ endLabel
+import { won } from "@/lib/trip";
+
 export type TrendPoint = { t: number; v: number };
 
 type Props = {
@@ -34,7 +36,11 @@ export function PriceTrendChart({ points, base, startLabel, endLabel, height = 9
   const y = (v: number) => padTop + (1 - (v - lo) / (hi - lo)) * (H - padTop - padBottom);
   const d = points.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join(" ");
   const last = points[points.length - 1];
-  const down = base ? last.v < base : last.v < points[0].v;
+  const ref = base || points[0].v;
+  const down = last.v < ref;
+  const delta = last.v - ref;
+  // 색각 점검(2026-11-30): 끝 점 색만으로 오르내림을 알리지 않는다. 끝 글자에 금액과 ↓/↑, 내림은 ▼ 모양
+  const deltaText = Math.abs(delta) >= 100 ? ` · ${won(Math.abs(delta))}${delta < 0 ? "↓" : "↑"}` : "";
   return (
     <figure className="tb-trend">
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" role="img" aria-label={label}>
@@ -49,7 +55,10 @@ export function PriceTrendChart({ points, base, startLabel, endLabel, height = 9
       />
       <figcaption>
         <span>{startLabel}</span>
-        <span>{endLabel}</span>
+        <span>
+          {endLabel}
+          {deltaText ? <b className={`tb-trend-delta ${down ? "down" : "up"}`}>{deltaText}</b> : null}
+        </span>
       </figcaption>
     </figure>
   );

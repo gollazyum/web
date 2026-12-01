@@ -11,29 +11,42 @@ export const brand = {
   tentative: siteConfig.showProvisionalBadge,
   aiName: siteConfig.aiName,
   legalName: siteConfig.legalName,
-  // 2026-11-26 PC 디자인 고급화(북유럽식): 미색 바탕 · 먹색 글자(본문/보조/각주 3단계) · 옅은 베이지 회색 선.
-  // 강조색은 깊은 남색(price) 하나 — 확인한 최저가 숫자·'평소보다 N%↓' 배지·지도 최저가 핀에만 쓴다. 버튼·배너·아이콘에는 쓰지 않는다
+  // 2026-11-30 색 역할표(접근성): 색은 뜻 하나에만 쓴다. 모든 글자 조합은 4.5:1 이상, 버튼·입력칸 테두리는 3:1 이상.
+  // - 행동(action): 깊은 남색. 한 화면의 주요 행동 한 종류(꽉 찬 버튼·주요 링크)에만 쓴다. 가격 숫자·배지·그래프에는 쓰지 않는다
+  // - 절약(save): 가격 내림·아낄 수 있음. 항상 ↓ 아이콘이나 '저렴해요' 같은 글자와 함께 쓴다
+  // - 주의(caution): 마감 임박·조건 확인. ⚠ 아이콘과 함께
+  // - 위험(danger): 환불 불가·오류에만 쓴다. 홍보 배지에는 빨강을 쓰지 않는다
+  // - 중립: ink / sub / mute 글자, bg(페이지) / card(표면) 바탕 2단계
   colors: {
-    bg: "#FAF8F5", // 아주 옅은 따뜻한 미색 바탕
-    card: "#FFFFFF", // 패널·입력창·떠 있는 것만 흰색
-    soft: "#F2EFE9", // 칩·보조 바탕, 마이 현재 메뉴 알약
+    bg: "#FAF8F5", // 페이지 바탕 (bg-page)
+    card: "#FFFFFF", // 패널·입력창·떠 있는 것 (bg-surface)
+    soft: "#F2EFE9", // 칩·보조 바탕. 경계로 쓰지 않는다 (흰 바탕 대비 1.15:1)
     soft2: "#E8E4DC",
-    ink: "#1A1A18", // 먹색: 본문 글자·주 버튼·선택 표시
-    sub: "#5F5E59", // 중간 회색: 보조 글자, '예상' 가격
-    mute: "#6E6C66", // 옅은 회색: 각주 (미색 바탕 대비 4.9:1)
-    line: "#E6E1D8", // 옅은 베이지 회색 구분선
-    accent: "#1A1A18", // 선택·초점 표시 (먹색. 남색 강조는 price만)
+    ink: "#1A1A18", // 먹색: 본문 글자·가격 숫자·선택 표시
+    sub: "#5F5E59", // 보조 글자 (흰 바탕 6.5:1)
+    mute: "#6E6C66", // 각주 (soft 바탕에서도 4.57:1)
+    line: "#E6E1D8", // 장식용 구분선만. 버튼·입력칸 테두리는 borderControl
+    borderControl: "#8A867D", // 버튼·입력칸·선택 칩 테두리 (흰 바탕 3.63:1, 미색 3.42:1)
+    accent: "#1A1A18", // 선택·초점 표시 (먹색)
     accentDark: "#000000",
     accentSoft: "#F2EFE9",
-    price: "#1E3A5F", // 깊은 남색: 확인한 최저가 숫자 전용 (예전 주황 #FF5A1F 대체)
-    priceSoft: "#EEF1F5", // 남색 강조의 아주 옅은 바탕 (내림 표시)
-    save: "#2F7A55", // 절약·하락 전용 초록 (두 번째로 싼 곳보다 저렴한 금액, 가격 내려감). 다른 곳에는 쓰지 않는다
-    saveSoft: "#E5F0E9",
-    good: "#0E9F6E",
-    goodSoft: "#E3F7EE",
-    warn: "#E5484D",
-    warnSoft: "#FDECEC",
-    star: "#1A1A18", // 별점도 먹색 (노랑·주황 강조색 없음)
+    action: "#1E3A5F", // 행동: 주요 버튼·링크 (흰 글자 11.5:1)
+    actionHover: "#152B47",
+    actionSoft: "#EDF1F6",
+    onAction: "#FFFFFF",
+    price: "#1A1A18", // 가격 숫자는 먹색 (남색은 행동 전용으로 옮김)
+    priceSoft: "#F2EFE9",
+    save: "#25694A", // 절약: 가격 내림·아낄 수 있음 (saveSoft 바탕 5.8:1)
+    saveSoft: "#E8F3EC",
+    good: "#25694A", // 예전 밝은 초록(#0E9F6E, 흰 바탕 3.4:1)은 절약 색으로 합침
+    goodSoft: "#E8F3EC",
+    caution: "#8A4B00", // 주의: 마감 임박·조건 확인 (cautionSoft 바탕 6.2:1)
+    cautionSoft: "#FFF3D9",
+    danger: "#B3261E", // 위험: 환불 불가·오류 전용 (dangerSoft 바탕 5.7:1)
+    dangerSoft: "#FDECEA",
+    warn: "#B3261E", // 예전 이름. danger와 같다
+    warnSoft: "#FDECEA",
+    star: "#1A1A18", // 별점도 먹색
   },
 } as const;
 
@@ -49,7 +62,7 @@ export function cssVarName(key: string): string {
   return `--tb-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
 }
 
-// 일괄 교체용 대표 색 3개 (--bg 바탕, --primary 먹색, --accent 남색 강조). --tb-bg·--tb-ink·--tb-price는 이 셋을 따라간다
+// 일괄 교체용 대표 색 3개 (--bg 바탕, --primary 먹색, --accent 가격 숫자). --tb-bg·--tb-ink·--tb-price는 이 셋을 따라간다
 const CORE_VARS: Partial<Record<BrandColorKey, string>> = { bg: "--bg", ink: "--primary", price: "--accent" };
 
 // :root에 넣을 CSS 변수 묶음

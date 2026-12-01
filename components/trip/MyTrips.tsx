@@ -35,8 +35,9 @@ export function MyTrips<T extends TripItem>({ saved, onOpen, onSave, onHome, onM
           <TripCardsArt />
           <strong>아직 찜한 숙소가 없어요</strong>
           <p>마음에 드는 숙소의 ♡를 누르면 여행별로 여기에 모이고, 가격이 내려가면 맨 위에 알려 드려요.</p>
-          <button type="button" className="tb-cta small" onClick={onHome}>
-            숙소 찾으러 가기
+          {/* 이 화면의 주요 행동은 가격 지킴이 '등록하기' 하나. 이 버튼은 테두리 버튼 (2026-11-30) */}
+          <button type="button" className="tb-cta small tb-outline" onClick={onHome}>
+            숙소 찾으러 가기 <span aria-hidden="true">→</span>
           </button>
         </div>
       </>
