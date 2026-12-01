@@ -97,6 +97,8 @@ export function HomeSheet({ kind, stay, flight, onClose, onStay, onFlight }: Pro
 // 검색 바 아래 예시 칩: 누르면 '한 줄로 말하기'로 바뀌고 입력창에 채워진다
 export const TALK_EXAMPLES = ["부모님과 온천 2박, 1박 20만 원 이하", "신주쿠역 도보 10분 이내, 조식 포함", "오사카 난바 대욕장 있는 깔끔한 호텔"];
 const TRUST = ["검색과 비교는 바로 무료", "예약과 결제는 공식 예약처에서", "수수료 추가 없음"];
+// 검색 바 바로 아래: 어느 예약처 총액을 함께 비교하는지 한 줄로 (lib/hotel-sellers.ts에서 숙소 가격을 받는 곳)
+const COMPARED = ["부킹닷컴", "아고다", "트립닷컴", "익스피디아", "호텔스닷컴", "클룩"];
 
 // 홈 첫 화면 검색 칸: [숙소 | 항공권 | 한 줄로 말하기].
 // '한 줄로 말하기'는 자연어 입력창 하나만 열고, 보내면 기존 AI 추천(/chat) 흐름으로 이어진다 (보낼 때만 AI 1회)
@@ -157,6 +159,9 @@ export function HomeSearch({ kind, onKind, stay, flight, onStay, onFlight, onTal
           onFlight={(q) => onFlight(q, [])}
         />
       )}
+      <p className="tb-hs-sites">
+        함께 비교하는 예약처 <b>{COMPARED.join(" · ")}</b>
+      </p>
       <div className="tb-hs-under">
         <div className="tb-talk-chips" role="group" aria-label="한 줄로 말하기 예시">
           {TALK_EXAMPLES.map((x) => (

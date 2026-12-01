@@ -14,7 +14,7 @@ import type { HotelOption } from "@/lib/hotels";
 import { criteriaWeights, EMPTY_PROFILE, profileLines, readSaved, TASTE_KEY, withProfile, type TasteProfile, type TasteSaved, type TasteStatus } from "@/lib/taste";
 import { site } from "@/lib/site";
 import { Wordmark } from "@/components/Logo";
-import { HOME_HERO_PHOTO, HOME_PLACES, localPhotoUrl, photoUrl } from "@/lib/home-places";
+import { HOME_PLACES, localPhotoUrl, photoUrl } from "@/lib/home-places";
 import { hotelFromPreview, hotelFromSeed, hotelHref, hotelQueryOf, hotelTokenOf, readPreview, savePreview, type HotelSeed } from "@/lib/hotel-link";
 import { HomeExampleCard } from "./HomeWatchCard";
 import { HomeGuard } from "./HomeGuard";
@@ -58,6 +58,7 @@ import { parseText, pickFlights, pickStays, searchFlights, searchStays, searchSt
 import { FlightSheet, StaySheet } from "./InputSheets";
 import type { SearchKind, StayCond } from "./SearchCard";
 import { HomeSearch } from "./HomeSheet";
+import { HeroDeck, type DeckCard } from "./HeroDeck";
 import { HomeLows } from "./HomeLows";
 import { flightFilterOf, optsParam, readOpts, stayFilterOf } from "@/lib/home-opts";
 import { agoText, readActive, readSnaps, saveActive, writeSnap, type Snapshot } from "@/lib/home-snapshot";
@@ -297,6 +298,26 @@ export function TripApp() {
     };
   }, [condKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const cityPrice = (name: string) => (cityLow.key === condKey ? cityLow.map.get(name) : undefined);
+  // 홈 도시 카드: 같은 조건의 저장된 가격이 있는 도시를 앞에 (순서만 바꾼다. 가격 없는 도시도 그대로 보여 주고 금액은 쓰지 않는다)
+  const placesByPrice = [...HOME_PLACES].sort((a, b) => Number(!!cityPrice(b.name)) - Number(!!cityPrice(a.name)));
+  // 첫 화면 사진 카드: 저장소에 직접 올린 실제 사진이 있는 도시만. 저장된 기록이 있는 도시를 앞에
+  const homeNights = homeCond ? nightsOf({ checkIn: homeCond.checkIn, checkOut: homeCond.checkOut }) : 2;
+  const deckCards: DeckCard[] = placesByPrice
+    .filter((p) => p.local)
+    .map((p) => {
+      const c = cityPrice(p.name);
+      const at = c?.at ? recordedText(c.at) : "";
+      return {
+        name: p.name,
+        country: p.country,
+        local: p.local as string,
+        alt: p.alt ?? `${p.name} 사진`,
+        line: c ? (c.pct ? `지난주 같은 조건보다 ${c.pct}% 낮아요` : `${homeNights}박 총액 ${won(c.from)}부터`) : `${p.name} 숙소 총액, 비교해 볼까요?`,
+        sub: c
+          ? [c.pct ? `${homeNights}박 총액 ${won(c.from)}부터` : "", at, "최종 금액은 결제 화면에서 확인"].filter(Boolean).join(" · ")
+          : "검색하면 예약처별 총액을 바로 보여 드려요",
+      };
+    });
   // 사람이 화면을 처음 만지면(누르기·입력·스크롤) 결과 화면 코드를 미리 받아 둔다. 첫 화면을 그리는 동안에는 받지 않는다
   useEffect(() => {
     const go = () => warmChunks();
@@ -1111,15 +1132,24 @@ export function TripApp() {
             <main className="tb-home">
               <header className="tb-top">
                 <span className="tb-logo">
-                  <Wordmark height={24} tone="onBlue" />
+                  <Wordmark height={24} />
                 </span>
               </header>
-              {/* 2026-11-27 B안: 첫 화면은 '총액 비교 & 예약' 하나만. 여행 사진 위 헤드라인·설명, 바로 아래 통합 검색 바(총액으로 찾기·예시 칩·안내).
-                  가격 지킴이 카드는 아래 '예약하고 끝나지 않아요' 고정 예시로 옮겼다. 홈에 들어올 때 유료 검색 0회 */}
-              <section className="tb-hh hero-b">
-                <div className="tb-hh-copy tb-hh-photo" style={{ backgroundImage: `url(${photoUrl(HOME_HERO_PHOTO, 1600, 700)})` }}>
-                  <h1 className="tb-hh-title">사이트마다 다른 숙소 총액, 한 화면에서 비교해 보세요</h1>
-                  <p className="tb-hh-sub">예약처별 예상 총액을 비교해 가장 유리한 곳을 찾고, 예약 후 가격 변동까지 이어서 지켜봐요.</p>
+              {/* 2026-12-01 흰 바탕 90 : 블루 7 : 앰버 3. 왼쪽 '예약 전에, 힌트 한 번.' + 오른쪽 실제 여행 사진 카드, 아래 통합 검색 바.
+                  카드 금액은 홈 검색 칸과 같은 조건의 저장된 기록만 쓴다(유료 검색 0회). 기록 없는 도시는 금액 없이 안내만.
+                  가격 지킴이 카드는 아래 '예약하고 끝나지 않아요' 고정 예시에 있다 */}
+              <section className="tb-hh hero-c">
+                <div className="tb-hh-copy">
+                  <p className="tb-hh-eyebrow">숙소 · 항공권 예약처별 총액 비교</p>
+                  <h1 className="tb-hh-title">
+                    예약 전에,
+                    <br />
+                    <em>힌트</em> 한 번.
+                  </h1>
+                  <p className="tb-hh-sub">사이트마다 다른 숙소 총액을 한 화면에서 비교해요. 무료 취소로 예약한 숙소는 체크인 전까지 가격을 다시 확인해요.</p>
+                </div>
+                <div className="tb-hh-deck">
+                  <HeroDeck cards={deckCards} onPick={placeStay} />
                 </div>
                 <div className="tb-hh-search" ref={homeSearchRef}>
                   <HomeSearch kind={kind} onKind={setKind} stay={prefStay} flight={prefFlight} onStay={homeStay} onFlight={homeFlight} onTalk={(t) => send(t)} onStayCond={setHomeCond} />
@@ -1172,7 +1202,7 @@ export function TripApp() {
               <section className="tb-sec">
                 <h2>지금 많이 찾는 관심 여행지</h2>
                 <div className="tb-places r43">
-                  {HOME_PLACES.map((p, i) => (
+                  {placesByPrice.map((p, i) => (
                     <button key={p.name} type="button" onClick={() => placeStay(p.name)}>
                       {/* next/image + Unsplash 크기 조절 주소(loader): 자리(480×360, 4:3)를 먼저 잡아 사진이 늦게 와도 화면이 밀리지 않는다.
                           첫 화면에 보이는 1~2장만 먼저 받는다(priority) */}
@@ -1382,7 +1412,7 @@ export function TripApp() {
         <nav className="tb-tabbar" aria-label="메뉴">
           {/* PC 머리글 왼쪽 글자 로고 (구슬은 파비콘·앱 아이콘에만) */}
           <span className="tb-logo tb-tabbar-logo">
-            <Wordmark height={22} tone="onBlue" />
+            <Wordmark height={22} />
           </span>
           {/* 4탭 (2026-11-25 돈 아끼는 예약에 집중): 홈 · AI 추천 · 내 여행 · 마이. 모두 같은 크기. PC에서는 위쪽 머리글 메뉴가 된다 */}
           {(
