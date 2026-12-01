@@ -14,7 +14,7 @@ export function Logo({ height = 40, tone = "color" }: { height?: number; tone?: 
 }
 
 // 글자 로고만 (자리 여백 없이). 여행 앱 머리글·약관 머리글에 쓴다. height는 글자 로고 전체 높이(px)
-// tone="onBlue": 파란 머리글(#0065D2) 위 — Trip 흰색 + Hint 노랑 #FDDE00
+// tone="onBlue": 파란 바탕 위용 (2026-12-01 머리글은 흰 바탕으로 돌아가 지금은 쓰지 않는다. 파란 배경 홍보물용으로 남긴다)
 const WORDMARK_SRC = {
   color: "/brand/triphint-wordmark.svg",
   white: "/brand/triphint-wordmark-white.svg",

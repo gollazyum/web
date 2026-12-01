@@ -5420,15 +5420,3 @@ body:has(.compare-bar) .hcards {
   }
 }
 
-
-/* ===== 2026-12-01 약관·개인정보 머리글도 파란 바탕 ===== */
-.pg-head {
-  background: #0065d2;
-  border-bottom: 0;
-}
-.pg-nav a {
-  color: rgba(255, 255, 255, 0.82);
-}
-.pg-nav a:hover {
-  color: #fff;
-}
