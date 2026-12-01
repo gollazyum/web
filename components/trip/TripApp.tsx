@@ -1111,7 +1111,7 @@ export function TripApp() {
             <main className="tb-home">
               <header className="tb-top">
                 <span className="tb-logo">
-                  <Wordmark height={24} />
+                  <Wordmark height={24} tone="onBlue" />
                 </span>
               </header>
               {/* 2026-11-27 B안: 첫 화면은 '총액 비교 & 예약' 하나만. 여행 사진 위 헤드라인·설명, 바로 아래 통합 검색 바(총액으로 찾기·예시 칩·안내).
@@ -1382,7 +1382,7 @@ export function TripApp() {
         <nav className="tb-tabbar" aria-label="메뉴">
           {/* PC 머리글 왼쪽 글자 로고 (구슬은 파비콘·앱 아이콘에만) */}
           <span className="tb-logo tb-tabbar-logo">
-            <Wordmark height={22} />
+            <Wordmark height={22} tone="onBlue" />
           </span>
           {/* 4탭 (2026-11-25 돈 아끼는 예약에 집중): 홈 · AI 추천 · 내 여행 · 마이. 모두 같은 크기. PC에서는 위쪽 머리글 메뉴가 된다 */}
           {(

@@ -14,11 +14,17 @@ export function Logo({ height = 40, tone = "color" }: { height?: number; tone?: 
 }
 
 // 글자 로고만 (자리 여백 없이). 여행 앱 머리글·약관 머리글에 쓴다. height는 글자 로고 전체 높이(px)
-export function Wordmark({ height = 22, tone = "color" }: { height?: number; tone?: "color" | "white" }) {
+// tone="onBlue": 파란 머리글(#0065D2) 위 — Trip 흰색 + Hint 노랑 #FDDE00
+const WORDMARK_SRC = {
+  color: "/brand/triphint-wordmark.svg",
+  white: "/brand/triphint-wordmark-white.svg",
+  onBlue: "/brand/triphint-wordmark-on-blue.svg",
+} as const;
+export function Wordmark({ height = 22, tone = "color" }: { height?: number; tone?: keyof typeof WORDMARK_SRC }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={tone === "white" ? "/brand/triphint-wordmark-white.svg" : "/brand/triphint-wordmark.svg"}
+      src={WORDMARK_SRC[tone]}
       alt="TripHint"
       className="brand-wordmark"
       height={height}

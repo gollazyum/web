@@ -11010,3 +11010,44 @@ button.tb-maplink {
   font-weight: 700;
   color: var(--tb-sub);
 }
+
+
+/* ===== 2026-12-01 파란 머리글: 바탕 #0065D2 · 로고 Trip 흰색 + Hint 노랑 · 메뉴 흰색 ===== */
+:root {
+  --th-blue: #0065d2;
+  --th-yellow: #fdde00;
+}
+/* 휴대폰 홈 맨 위 로고 줄: 화면 끝까지 파란 띠 (.tb-home 안쪽 여백 10px 20px을 상쇄) */
+.tb-app .tb-home .tb-top {
+  margin: -10px -20px 16px;
+  padding: 0 20px;
+  background: var(--th-blue);
+}
+@media (min-width: 1024px) {
+  .tb-app .tb-tabbar {
+    background: var(--th-blue) !important;
+    border-bottom: 0 !important;
+  }
+  .tb-app .tb-tabbar .tb-tab,
+  .tb-app .tb-tabbar .tb-tab.ai {
+    color: rgba(255, 255, 255, 0.82) !important;
+  }
+  .tb-app .tb-tabbar .tb-tab:hover {
+    color: #fff !important;
+  }
+  .tb-app .tb-tabbar .tb-tab[aria-current="page"] {
+    color: #fff !important;
+    font-weight: 700;
+  }
+  .tb-app .tb-tabbar .tb-tab[aria-current="page"]::after {
+    height: 3px;
+    background: var(--th-yellow);
+  }
+  .tb-app .tb-tabbar .tb-tab:focus-visible:not([aria-current="page"])::after {
+    background: rgba(255, 255, 255, 0.7);
+  }
+  .tb-app .tb-tabbar .tb-tab-dot {
+    background: var(--th-yellow);
+    box-shadow: 0 0 0 2px var(--th-blue);
+  }
+}
