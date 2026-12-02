@@ -49,6 +49,9 @@ export async function POST(req: Request) {
     // 알림함은 90일 지나면 지운다 (표가 아직 없으면 건너뛴다)
     const noticeOld = new Date(started - 90 * 86_400_000).toISOString();
     await sb(`watch_notices?created_at=lt.${enc(noticeOld)}`, { method: "DELETE", prefer: "return=minimal" }).catch(() => {});
+    // 검색 저장분(2026-12-02 새 표)은 재사용 시간(3·6시간)이 지나면 쓰지 않으므로 이틀 지난 것만 지운다 (표가 아직 없으면 건너뛴다)
+    const cacheOld = new Date(started - 2 * 86_400_000).toISOString();
+    for (const t of ["stay_search_cache", "flight_search_cache"]) await sb(`${t}?checked_at=lt.${enc(cacheOld)}`, { method: "DELETE", prefer: "return=minimal" }).catch(() => {});
 
     step = "due";
     const due = await sb<WatchRow[]>(`watched_bookings?status=eq.active&next_check_at=lte.${enc(nowIso)}&order=next_check_at.asc&limit=200`);

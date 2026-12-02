@@ -1,3 +1,5 @@
+import { placeLabel } from "./city-key";
+
 // 숙소 상세 '평소 가격과 비교'. 화면과 서버가 같이 쓰는 계산만 둔다 (외부 검색 호출 없음).
 // 1) 같은 숙소·같은 성인 수의 가격 기록이 서로 다른 날짜로 HISTORY_MIN_DAYS일 이상이면 그 기록의 평균(체크인 평일/주말을 맞춰서)
 // 2) 아니면 이번 검색 결과 안의 같은 성급 숙소 평균 (PEER_MIN곳 이상일 때만)
@@ -93,7 +95,7 @@ export function homeLows(recent: RecentRow[], history: (HistoryRow & { property_
     if (pct < LOW_MIN_RATIO * 100) continue;
     const prev = best.get(r.property_token);
     if (prev && prev.pct >= pct) continue;
-    best.set(r.property_token, { token: r.property_token, name: r.hotel_name, place: r.place, stayDate: r.stay_date, nights: r.nights, total: r.total_krw, avg, pct, days: s.days, at: r.recorded_at });
+    best.set(r.property_token, { token: r.property_token, name: r.hotel_name, place: placeLabel(r.place), stayDate: r.stay_date, nights: r.nights, total: r.total_krw, avg, pct, days: s.days, at: r.recorded_at });
   }
   return [...best.values()].sort((a, b) => b.pct - a.pct).slice(0, max);
 }

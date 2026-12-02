@@ -1,4 +1,4 @@
-import { cityKey, CITY_ALIASES } from "./city-key";
+import { cityKey, CITY_ALIASES, placeVariants } from "./city-key";
 
 // 홈 도시 카드 "N박 총액 ○원부터" 계산 (app/api/home/cities)
 export type CityRow = { place: string | null; total_krw: number | null; recorded_at: string; updated_at?: string | null };
@@ -13,6 +13,7 @@ export function placeAliases(names: string[]): string[] {
     if (!k) continue;
     out.add(k);
     for (const a of CITY_ALIASES.find((c) => c.key === k)?.names ?? []) out.add(a);
+    for (const a of placeVariants(k)) out.add(a); // '오사카부' · '도쿄도' 같은 예전 기록 이름까지 (2026-12-02 D-12)
   }
   return [...out];
 }
@@ -39,4 +40,11 @@ export function cityLows(recent: CityRow[], lastWeek: CityRow[], places: string[
       .pop();
     return [{ place, from, pct: pct && pct >= 1 ? pct : null, ...(at ? { at } : {}) }];
   });
+}
+
+// 검색 화면과 같은 저장 목록의 가장 낮은 예상 총액과 그 목록을 받은 시각 (총액이 없으면 1박 × 박 수, 0·빈 값은 뺀다)
+export function listLow(list: { options?: { total: number | null; perNight: number | null }[]; at?: number } | null, nights: number): { from: number; at?: number } | null {
+  const vals = (list?.options ?? []).map((h) => (h.total && h.total > 0 ? h.total : h.perNight && h.perNight > 0 ? h.perNight * nights : 0)).filter((v) => v > 0);
+  if (!vals.length) return null;
+  return { from: Math.round(Math.min(...vals)), ...(list?.at ? { at: list.at } : {}) };
 }

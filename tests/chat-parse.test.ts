@@ -12,7 +12,7 @@ describe("AI 채팅 문장에서 도시·날짜 뽑기 (A2)", () => {
     expect(datesIn("12월 오사카 2박", T)).toEqual({ checkIn: "2026-12-04", checkOut: "2026-12-06" });
     expect(datesIn("12월 24일 3박", T)).toEqual({ checkIn: "2026-12-24", checkOut: "2026-12-27" });
     expect(datesIn("3월", T)?.checkIn).toBe("2027-03-05");
-    expect(datesIn("11월", T)?.checkIn).toBe("2026-11-20");
+    expect(datesIn("11월", T)?.checkIn).toBe("2026-11-27"); // 첫 금요일(11/6)이 지났으면 오늘+7일 이후 첫 금요일 (2026-12-02 규칙)
     expect(datesIn("온천", T)).toBeNull();
   });
   it("인원", () => {

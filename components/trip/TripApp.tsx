@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import Image, { type ImageLoaderProps } from "next/image";
-import { recordedText } from "@/lib/checked-at";
+import { recordedText, staleText } from "@/lib/checked-at";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { labelForCode, loadAirports, searchCities, searchPlaces } from "@/lib/airports";
 import { unknownPlace } from "@/lib/place-check";
 import { brand, BRAND_AI_NAME, BRAND_NAME } from "@/lib/brand";
 import { today as localToday } from "@/lib/dates";
-import { HOTEL_SELLERS_LIVE, HOTEL_SELLERS_PENDING, sellerDef, sellerSearchUrl } from "@/lib/hotel-sellers";
+import { COMPARED_VENDOR_NAMES, HOTEL_SELLERS_PENDING, sellerDef, sellerSearchUrl } from "@/lib/hotel-sellers";
 import type { HotelOption } from "@/lib/hotels";
-import { criteriaWeights, EMPTY_PROFILE, profileLines, readSaved, TASTE_KEY, withProfile, type TasteProfile, type TasteSaved, type TasteStatus } from "@/lib/taste";
+import { EMPTY_PROFILE, profileLines, readSaved, TASTE_KEY, withProfile, type TasteProfile, type TasteSaved, type TasteStatus } from "@/lib/taste";
 import { site } from "@/lib/site";
 import { Wordmark } from "@/components/Logo";
 import { HOME_PLACES, localPhotoUrl, photoUrl } from "@/lib/home-places";
@@ -29,7 +29,6 @@ import { maxWait, TOO_LONG_WAIT, waitText } from "@/lib/flight-legs";
 import { adultsIn, datesIn, placeIn } from "@/lib/chat-parse";
 import {
   fallbackFlightPicks,
-  fallbackStayPicks,
   FLIGHT_REFINES,
   flightFactReason,
   flightReady,
@@ -54,7 +53,9 @@ import {
   type StayRefineId,
   type StayQuery,
 } from "@/lib/trip";
-import { parseText, pickFlights, pickStays, searchFlights, searchStays, searchStaysPage } from "./api";
+import { parseText, pickFlights, rankStaysAi, searchFlights, searchStays, searchStaysPage } from "./api";
+import { rankStays } from "@/lib/stay-rank";
+import { fixStayPair } from "@/lib/stay-dates";
 import { FlightSheet, StaySheet } from "./InputSheets";
 import type { SearchKind, StayCond } from "./SearchCard";
 import { HomeSearch } from "./HomeSheet";
@@ -75,7 +76,7 @@ import { hasFreeCancel } from "@/lib/stay-filters";
 import { CheckLine } from "./CheckBox";
 import { useCheckpoints } from "./useCheckpoints";
 import { rankNotes, stayFactLine, type RankNote } from "@/lib/stay-facts";
-import { getVerified, prefetchPrices, shownCost, shownPrice, useLazyPrice, usePriceVersion, useServerLastPrices, verifiedCost } from "./prices";
+import { getVerified, prefetchPrices, rankItemsOf, shownCost, shownPrice, useLazyPrice, usePriceVersion, useServerLastPrices, verifiedCost } from "./prices";
 import { cityFirst } from "@/lib/city-bounds";
 import { budgetQuestion, fixAskCount, readBudget, totalBudget } from "@/lib/budget-read";
 import { checkFlightReason } from "@/lib/flight-reason";
@@ -139,7 +140,7 @@ type Msg =
     }
   // home: 홈 검색 카드에서 찾은 결과 (대화에는 보이지 않는다). aiPending: 규칙으로 먼저 보여 주고 AI 결과를 기다리는 중
   // next·pages·more: 스크롤 끝에서 다음 쪽 더 불러오기 (next가 없으면 끝)
-  | { id: string; t: "stay"; home?: boolean; query: StayQuery; status: Status; err?: number | null; options?: HotelOption[]; picks?: StayPick[]; aiPending?: boolean; note?: string; unknown?: boolean; next?: string | null; pages?: number; more?: "loading" | "error"; cls?: string; base?: { options: HotelOption[]; next: string | null; pages: number }; aiOff?: boolean }
+  | { id: string; t: "stay"; home?: boolean; query: StayQuery; status: Status; err?: number | null; options?: HotelOption[]; picks?: StayPick[]; aiPending?: boolean; note?: string; savedNote?: string; unknown?: boolean; next?: string | null; pages?: number; more?: "loading" | "error"; cls?: string; base?: { options: HotelOption[]; next: string | null; pages: number }; aiOff?: boolean }
   | { id: string; t: "flight"; home?: boolean; query: FlightQuery; status: Status; err?: number | null; options?: FlightOption[]; insights?: FlightInsights; picks?: { n: number; reason: string }[]; aiPending?: boolean; note?: string; aiOff?: boolean }; // aiOff: AI가 두 번 다 실패해 가격순 3편을 보여 줌
 
 type StayMsg = Extract<Msg, { t: "stay" }>;
@@ -494,56 +495,55 @@ export function TripApp() {
       if (o.home) setHomeId(id);
       let options = o.reuse;
       let next: string | null = null;
+      let savedNote = "";
       if (!options) {
         const r = await searchStays(query);
         if (!r.ok) return patch(id, { status: "error", err: r.status });
         options = r.data.options;
         next = r.data.next;
+        // 검색이 잠시 막혀 저장된 예상가로 보여 줄 때: 언제 받은 값인지 같이 알린다
+        if (r.data.saved) savedNote = `지금은 가격 검색이 잠시 어려워 ${r.data.at ? recordedText(new Date(r.data.at).toISOString()) : "최근"}으로 저장된 예상가를 보여 드려요. 숙소를 열면 예약처 가격을 다시 확인해요.`;
         // 없는 도시(예: asdfqwer)면 엉뚱한 지역 숙소가 오므로 목록 대신 안내를 보여 준다
         if (unknownPlace(query.place, options, await isKnownPlace(query.place))) return patch(id, { status: "done", options: [], picks: [], unknown: true });
       }
       if (!options.length) return patch(id, { status: "done", options: [], picks: [] });
-      patch(id, { next, pages: 0 });
+      patch(id, { next, pages: 0, savedNote: savedNote || undefined });
       const nights = nightsOf(query);
       // 검색 도시 경계 안 숙소가 3곳 이상이면 그 안에서만 3곳을 정한다 (lib/city-bounds.ts). 예산은 확인한 총액이 있으면 그 값으로 본다
       const { list: pool, over } = withinBudget(cityFirst(options, query.place), query.budget, nights, (h) => shownCost(h, query));
       // 성인 2명 이상이면 캡슐·도미토리는 AI 추천 후보에서 뺀다 (목록에는 남는다). 모두 빠지면 원래 목록 그대로
       const fit = pool.filter((h) => fitsParty(h, query.adults));
-      const head = (fit.length ? fit : pool).slice(0, 40);
+      // 2026-12-02 C-8: 3곳 순서는 코드로만 정한다 (lib/stay-rank.ts, 서버와 같은 함수). AI는 그 3곳의 이유만 쓴다
+      const head = (fit.length ? fit : pool).slice(0, 80);
+      const kidsN = (query.childAges ?? []).length;
       const toPicks = (ps: { n: number; reason: string; tags?: string[] }[]) => ps.map((p) => ({ token: head[p.n - 1].token, reason: p.reason, ...(p.tags?.length ? { tags: p.tags } : {}) }));
       const want = withProfile(query.taste, profileRef.current, "stay"); // 그때 적은 말 + 온보딩 취향
-      const fb = o.sorted ? head.slice(0, 3).map((h, i) => ({ n: i + 1, reason: stayFactReason(h, want) })) : fallbackStayPicks(head, want, query.budget, nights, criteriaWeights(profileRef.current));
-      const overNote = over ? `예산(${Math.round(query.budget / 10000)}만 원) 안의 숙소가 없어서 가장 가까운 곳을 보여 드려요.` : "";
+      const items = rankItemsOf(head, query, kidsN);
+      const ruled = rankStays(items, { budget: query.budget, taste: want }).order.map((i) => ({ n: i + 1, reason: stayFactReason(head[i], want) }));
+      const fb = o.sorted ? head.slice(0, 3).map((h, i) => ({ n: i + 1, reason: stayFactReason(h, want) })) : ruled;
+      const overNote = [savedNote, over ? `예산(${Math.round(query.budget / 10000)}만 원) 안의 숙소가 없어서 가장 가까운 곳을 보여 드려요.` : ""].filter(Boolean).join(" ");
       patch(id, { status: "done", options, picks: toPicks(fb), aiPending: !o.local, note: overNote });
       setActiveId(id);
       if (o.local) return; // 받은 목록 안에서 다시 거른 결과는 예약처 가격도 새로 부르지 않는다 (이미 받은 금액만 씀)
-      // 같은 조건(도시·날짜·인원·취향·예산)이면 저장해 둔 AI 결과를 그대로 써서 다시 열어도 순위가 바뀌지 않게 한다
-      const memo = readPickMemo(query, want);
-      const memoPicks = memo?.picks.map((p) => ({ n: head.findIndex((h) => h.token === p.token) + 1, reason: p.reason, tags: p.tags })).filter((p) => p.n > 0);
-      if (memo && memoPicks && memoPicks.length === memo.picks.length) {
-        patch(id, { picks: toPicks(memoPicks), aiPending: false, note: [overNote, memo.note].filter(Boolean).join(" ") });
-        prefetchPrices(memoPicks.slice(0, 1).map((p) => head[p.n - 1]), query);
-        return;
-      }
       const askAi = async () => {
-        const ai = await pickStays(head, want, query.budget, { adults: query.adults, kids: (query.childAges ?? []).length }); // 실패하면 api 쪽에서 한 번 다시 부른다
+        const ai = await rankStaysAi(items, want, query.budget, { adults: query.adults, kids: kidsN });
         if (!ai.ok) {
-          // 그래도 실패: AI 없이 검색 때 받은 총액이 낮은 3곳 (총액이 없는 곳은 뒤로). '다시 시도'는 AI만 다시 부른다
-          const cheap = head.map((h, i) => ({ i, v: h.total && h.total > 0 ? h.total : Infinity })).sort((a, b) => a.v - b.v).slice(0, 3);
+          // AI·서버를 못 쓰면: 같은 규칙(rankStays)으로 정한 3곳과 사실 이유. '다시 시도'는 다시 부른다
           aiRetry.current.set(id, () => {
             patch(id, { aiPending: true, aiOff: false });
             void askAi();
           });
-          patch(id, { picks: toPicks(cheap.map((c) => ({ n: c.i + 1, reason: stayFactReason(head[c.i], want) }))), aiPending: false, aiOff: true, note: overNote });
-          prefetchPrices(cheap.slice(0, 1).map((c) => head[c.i]), query);
+          patch(id, { picks: toPicks(ruled), aiPending: false, aiOff: true, note: overNote });
+          prefetchPrices(ruled.slice(0, 1).map((p) => head[p.n - 1]), query);
           return;
         }
         aiRetry.current.delete(id);
-        const picks = mergePicks(ai.data.picks, fb, head.length, (n) => stayFactReason(head[n - 1], want));
-        writePickMemo(query, want, { picks: toPicks(picks), note: ai.data.note ?? "" });
+        // 서버가 정한 순서 그대로. 이유가 비어 있으면(AI 없이 답한 경우) 사실로 채운다
+        const picks = ai.data.picks
+          .filter((p) => Number.isInteger(p.n) && p.n >= 1 && p.n <= head.length)
+          .map((p) => ({ n: p.n, reason: p.reason || stayFactReason(head[p.n - 1], want), ...(p.tags?.length ? { tags: p.tags } : {}) }));
         patch(id, { picks: toPicks(picks), aiPending: false, aiOff: false, note: [overNote, ai.data.note].filter(Boolean).join(" ") });
-        // AI 추천 1위만 예약처 가격을 미리 받아 카드 금액을 시트 1위 총액과 맞춰 둔다.
-        // 2·3위는 카드가 화면에 보이거나 눌렀을 때 받는다 (검색 한 번당 가격 조회를 줄이기 위해)
+        // 추천 1위만 예약처 가격을 미리 받아 카드 금액을 시트 1위 총액과 맞춰 둔다 (2·3위는 화면에 보이거나 눌렀을 때)
         prefetchPrices(picks.slice(0, 1).map((p) => head[p.n - 1]), query);
       };
       await askAi();
@@ -603,7 +603,7 @@ export function TripApp() {
         if (!r.ok) return patch(id, { status: "error", err: r.status });
         options = r.data.options;
         // 가격 흐름 카드: 응답에 온 가격 정보만 (받은 목록 안에서 다시 거른 결과에는 붙이지 않는다)
-        patch(id, { insights: { level: r.data.level, typical: r.data.typical, history: r.data.history ?? null } });
+        patch(id, { insights: { level: r.data.level, typical: r.data.typical, history: r.data.history ?? null, checkedAt: r.data.checkedAt ?? r.at } });
       }
       if (!options.length) return patch(id, { status: "done", options: [], picks: [] });
       const want = withProfile(query.taste, profileRef.current, "flight");
@@ -765,6 +765,11 @@ export function TripApp() {
       const local = b ? {} : keep(localStay(said));
       const stay: Partial<StayQuery> = { ...(b ? b.query : {}), ...local, ...parsed, taste: b && !parsed.place ? joinTaste(b.query.taste, parsed.taste ?? "") : (parsed.taste ?? local.taste ?? "") };
       if (!stay.adults) stay.adults = 2;
+      // 날짜는 한 쌍으로: 체크아웃이 비었거나 체크인보다 같거나 앞서면 체크인 + 1박으로 바로잡는다 (lib/stay-dates.ts, 화면이 멈추지 않게)
+      if (stay.checkIn) {
+        const pair = fixStayPair(stay.checkIn, stay.checkOut);
+        if (pair) Object.assign(stay, { checkIn: pair.checkIn, checkOut: pair.checkOut });
+      }
       // 예산: "N박, X원 안에서/이하/까지"는 숙박 총액, "1박에 X원"만 1박 기준 (lib/budget-read.ts. AI 해석보다 먼저).
       // 둘 중 어느 쪽인지 애매하면 "X원은 N박 총액인가요, 1박 기준인가요?"를 질문 칸 맨 앞에 넣는다
       const br = readBudget(said);
@@ -1270,7 +1275,7 @@ export function TripApp() {
                 ))}
               </ul>
               {/* 실제로 가격을 받아 견주는 예약처 (lib/hotel-sellers.ts 허용 목록과 같다) */}
-              <p className="tb-trust-sellers">비교하는 예약처: {HOTEL_SELLERS_LIVE.map((k) => sellerDef(k).ko).join(" · ")}</p>
+              <p className="tb-trust-sellers">비교하는 예약처: {COMPARED_VENDOR_NAMES.join(" · ")}</p>
               {HOTEL_SELLERS_PENDING.length > 0 && <p className="tb-trust-sellers sub">국내 예약처는 준비 중이에요</p>}
               <TripFooter />
             </main>
@@ -1573,7 +1578,8 @@ function ChatPicks({ m, saved, onSave, onOpen }: { m: StayMsg; saved: Set<string
   const GROUP = { fit: 0, maybe: 1, over: 2 } as const;
   const picks = (m.picks ?? [])
     .map((p) => ({ ...p, h: options.find((o) => o.token === p.token)! }))
-    .filter((p) => p.h)
+    // 확인했더니 예약처가 0곳인 숙소는 추천 3곳에서 뺀다
+    .filter((p) => p.h && !shownPrice(p.h, q).none)
     .slice(0, 3)
     .map((p) => {
       const fit = budgetFit(shownPrice(p.h, q), q.budget);
@@ -1660,7 +1666,7 @@ function ChatPickRow({ i, h, reason, q, saved: on, onSave, onOpen }: { i: number
           <small>확인한 예약처 가격 없음</small>
         ) : t.value !== null ? (
           <>
-            <small>{t.verified ? `확인한 최저가${t.seller ? ` · ${sellerDef(t.seller).ko}` : ""}` : "예약처 확인 전"}</small>
+            <small>{t.verified ? `확인한 최저가${t.seller ? ` · ${sellerDef(t.seller).ko}` : ""}` : t.stale && t.at ? staleText(t.at) : "예약처 확인 전"}</small>
             <span className="tb-price-line">
               <PriceTag est={!t.verified} />
               <b>{won(t.value)}</b>
@@ -1688,26 +1694,7 @@ function AllList({ m, saved, onSave, onOpen, onClose, onMore, onStars, onMap }: 
   );
 }
 
-// AI 추천 결과를 같은 검색 조건마다 이 브라우저에 하루 저장 (마이 '기록 지우기'로 지워진다)
-const PICK_MEMO = "tb-ai-pick-v1:";
-const PICK_KEEP_MS = 24 * 60 * 60 * 1000;
-type PickMemo = { at: number; picks: StayPick[]; note: string };
-const pickMemoKey = (q: StayQuery, want: string) => `${PICK_MEMO}${q.place}|${q.checkIn}|${q.checkOut}|${guestText(q)}|${(q.childAges ?? []).join(".")}|${q.budget}|${want}`;
-function readPickMemo(q: StayQuery, want: string): PickMemo | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(pickMemoKey(q, want)) ?? "null") as PickMemo | null;
-    return v && Date.now() - v.at < PICK_KEEP_MS && v.picks?.length ? v : null;
-  } catch {
-    return null;
-  }
-}
-function writePickMemo(q: StayQuery, want: string, v: Omit<PickMemo, "at">) {
-  try {
-    localStorage.setItem(pickMemoKey(q, want), JSON.stringify({ ...v, at: Date.now() }));
-  } catch {
-    // 저장소를 못 쓰면 이번 화면에서만
-  }
-}
+// (2026-12-02) 예전 'AI 추천 결과 하루 저장(tb-ai-pick-v1)'은 뺐다: 순서를 코드가 정해 같은 조건이면 늘 같은 3곳이다
 
 // 공항·도시 목록, 인기 여행지, 나라 이름에 있는 말이면 '아는 곳'
 const COUNTRY = /일본|한국|대만|태국|베트남|중국|홍콩|마카오|필리핀|싱가포르|말레이시아|인도네시아|미국|괌|사이판|하와이|호주|유럽|몽골/;
@@ -1819,7 +1806,7 @@ function HomeResult({ m, saved, onBack, onSave, onOpen, onRetry, onAiRetry, onPl
   if (m.t === "stay")
     return (
       <main>
-        <StayList query={m.query} options={m.options} picks={m.picks ?? []} aiPending={!!m.aiPending} aiOff={m.aiOff} onAiRetry={onAiRetry} saved={saved} onSave={onSave} onOpen={onOpen} onBack={onBack} active={active} more={moreOf(m)} onMore={onMore} onStars={onStars} notice={fixNote} initFilter={opts.length ? stayFilterOf(opts) : undefined} onMap={onMap} onShown={onShown} onHover={onHover} only={only} onAllArea={onAllArea} viewSwitch={viewSwitch} />
+        <StayList query={m.query} options={m.options} picks={m.picks ?? []} aiPending={!!m.aiPending} aiOff={m.aiOff} onAiRetry={onAiRetry} saved={saved} onSave={onSave} onOpen={onOpen} onBack={onBack} active={active} more={moreOf(m)} onMore={onMore} onStars={onStars} notice={[fixNote, m.savedNote].filter(Boolean).join(" ")} initFilter={opts.length ? stayFilterOf(opts) : undefined} onMap={onMap} onShown={onShown} onHover={onHover} only={only} onAllArea={onAllArea} viewSwitch={viewSwitch} />
       </main>
     );
   return (
@@ -2041,7 +2028,7 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
   // 예산이 있으면: 확인한 총액이 예산 이하인 곳만 '조건에 맞는' 곳, 확인 전은 '예산 안일 가능성', 넘으면 '예산보다 N원 높아요' (순위 순서는 묶음 안에서 그대로)
   const ranked = (m.picks ?? [])
     .map((p) => ({ ...p, reason: partyReason(p.reason, kids), h: options.find((o) => o.token === p.token)! }))
-    .filter((p) => p.h)
+    .filter((p) => p.h && !shownPrice(p.h, q).none) // 확인했더니 예약처가 0곳인 숙소는 추천에서 뺀다
     .map((p) => ({ ...p, fit: budgetFit(shownPrice(p.h, q), q.budget) }));
   const GROUP = { fit: 0, maybe: 1, over: 2 } as const;
   const picks = q.budget ? [...ranked].sort((a, b) => GROUP[a.fit!.kind] - GROUP[b.fit!.kind]) : ranked;
@@ -2057,7 +2044,7 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
   const tagsOf = (i: number): string[] => {
     const h = picks[i].h;
     const out: string[] = [];
-    if (lowOnce && totals[i] === low) out.push(q.budget && low <= q.budget ? "예산 안 최저" : "3곳 중 최저 총액");
+    if (lowOnce && totals[i] === low) out.push(q.budget && low <= q.budget ? "예산 안 최저" : `${picks.length}곳 중 최저 총액`);
     if (h.rating && h.rating >= 4.3 && h.rating === bestRating && picks.filter((x) => x.h.rating === bestRating).length === 1) out.push("평점 가장 높음");
     // 시설 태그: AI가 준 것(그 숙소 편의시설로 확인된 것만), 없으면 편의시설에서. 아동이 없으면 어린이 시설은 뺀다
     const fac = picks[i].tags?.length ? picks[i].tags!.filter((x) => kids || !KID_AMENITY.test(x)) : facilityTags(h.amenities, kids);

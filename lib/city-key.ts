@@ -141,3 +141,49 @@ export function cityLabel(key: string | null | undefined): string {
   const c = CITY_ALIASES.find((x) => x.key === k);
   return c?.names.find((n) => HANGUL.test(n)) ?? key ?? "";
 }
+
+// 가격 기록의 place 칸 → 화면에 쓸 도시 이름. 새 기록은 영어 슬러그('osaka'), 예전 기록은 한글('오사카')이 섞여 있다.
+// 슬러그면 한글 이름으로 바꾸고(표에 없으면 그대로), 한글 등 다른 글자는 그대로 둔다
+export function placeLabel(place: string): string {
+  const t = place.trim();
+  return SLUG.test(t) ? cityLabel(t) : t;
+}
+
+// 새 가격 기록에 넣을 place: 알 수 있는 도시면 영어 소문자 슬러그 하나로, 모르는 지명은 입력 글자 그대로 (지어내지 않는다)
+export function placeForRecord(q: string): string {
+  const pop = popularCity(cityText(q));
+  if (pop) return pop;
+  const t = cityText(q);
+  const hit = CITY_ALIASES.find((c) => c.names.some((n) => hasName(t, n)));
+  return hit ? hit.key : q.trim();
+}
+
+// 검색어가 도시 이름 그 자체일 때만 (예: '오사카' · 'Osaka' · '오사카부' · ' OSAKA ') 대표 한글 이름 하나로 맞춘다 (2026-12-02 B-4).
+// 같은 도시를 다른 글자로 찾아도 같은 검색·같은 저장분(3시간 재사용)을 쓰게. '오사카 난바'처럼 동네가 붙으면 그대로 둔다
+export function canonicalCityQuery(q: string): string {
+  const raw = q.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
+  const t = cityText(q);
+  if (!t) return q;
+  const hit = CITY_ALIASES.find((c) => c.names.some((n) => n.toLowerCase() === t || n.toLowerCase() === raw));
+  if (!hit) return q;
+  return hit.names.find((n) => HANGUL.test(n)) ?? q;
+}
+
+// 기록을 읽을 때 쓰는 place 별칭: 슬러그 + 표의 이름 + 행정 구역 접미사를 붙인 한글 이름 ('오사카부' · '도쿄도' 등, 예전 기록에 섞여 있다)
+export function placeVariants(keyOrName: string): string[] {
+  const k = cityKey(keyOrName);
+  if (!k) return [];
+  const names = CITY_ALIASES.find((c) => c.key === k)?.names ?? [];
+  const out = new Set<string>([k, keyOrName.trim(), ...names]);
+  for (const n of names) if (HANGUL.test(n)) for (const suf of ["부", "도", "현", "시"]) out.add(`${n}${suf}`);
+  return [...out].filter(Boolean);
+}
+
+// 아는 도시면 영어 소문자 슬러그, 모르면 "" (2026-12-02 D-12). 새 가격 기록의 place 는 이 값만 쓴다 → 호텔 이름·모르는 글자가 place 에 들어가지 않는다
+export function knownCityKey(v: string | null | undefined): string {
+  const t = cityText(v ?? "");
+  if (!t) return "";
+  const pop = popularCity(t);
+  if (pop) return pop;
+  return CITY_ALIASES.find((c) => c.key === t || c.names.some((n) => hasName(t, n)))?.key ?? "";
+}

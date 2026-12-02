@@ -5,8 +5,11 @@ import { sellerRows, type HotelOption } from "@/lib/hotels";
 import { hotelSellerKey, type HotelSellerKey } from "@/lib/hotel-sellers";
 import { nightsOf, stayTotal, type StayQuery } from "@/lib/trip";
 import { stayPrices } from "./api";
-import { priceCacheSec } from "@/lib/stay-cache";
+import { PRICE_CACHE_SEC, priceCacheSec } from "@/lib/stay-cache";
 import { savingsOf } from "@/lib/savings";
+import { sellerDef } from "@/lib/hotel-sellers";
+import { stationText } from "@/lib/stay-reason";
+import { stationMinutes, type RankItem } from "@/lib/stay-rank";
 
 // 전 화면 가격·확인 시각 단일화 (2026-11-27).
 // 숙소 한 곳의 예약처 가격 확인 결과를 (숙소 token, 체크인, 체크아웃, 성인, 아동 나이, 객실) 한 키로 묶어
@@ -37,7 +40,7 @@ let version = 0;
 
 const keyOf = (token: string, q: Pick<StayQuery, "checkIn" | "checkOut" | "adults" | "childAges" | "rooms">) => `${token}:${q.checkIn}:${q.checkOut}:${q.adults}${q.childAges?.length ? `:c${q.childAges.join(".")}` : ""}${(q.rooms ?? 1) > 1 ? `:r${q.rooms}` : ""}`;
 const checkInOf = (k: string) => /:(\d{4}-\d{2}-\d{2}):\d{4}-\d{2}-\d{2}:/.exec(k)?.[1] ?? "";
-// fresh: 다시 사지 않고 그대로 쓰는 시간 안 (12시간, 체크인 7일 안은 60분)
+// fresh: 다시 사지 않고 그대로 쓰는 시간 안 (12시간)
 const alive = (k: string, v: Verified, now = Date.now()) => !v.db && now - v.at <= priceCacheSec(checkInOf(k), now) * 1000;
 // [2026-11-30] 확인가는 12시간이 지나도 지우지 않고 '마지막 확인가'로 계속 보여 준다 (확인 시각을 같이 쓴다).
 // 체크인 날짜가 지났거나 14일 넘게 지난 값만 지운다
@@ -113,7 +116,7 @@ export function getLastVerified(token: string, q: Pick<StayQuery, "checkIn" | "c
   }
 }
 
-// 다시 사지 않아도 되는 확인가만 (12시간, 체크인 7일 안은 60분 안). 지난 값은 undefined
+// 다시 사지 않아도 되는 확인가만 (12시간 안). 지난 값은 undefined
 export function getVerified(token: string, q: Pick<StayQuery, "checkIn" | "checkOut" | "adults">): Verified | undefined {
   const v = getLastVerified(token, q);
   return v && alive(keyOf(token, q), v) ? v : undefined;
@@ -191,15 +194,23 @@ export function usePriceVersion(): number {
 
 // 카드에 보여 줄 금액. verified: 시트 1위 총액과 같은 값, none: 허용 예약처 0곳, checking: 예약처 가격을 받는 중
 // verified가 아니면 검색 목록에 같이 온 '예상' 금액이다 (예약처마다 달라질 수 있어 화면에 '예상'을 크게 붙인다)
-export type ShownPrice = { value: number | null; verified: boolean; none: boolean; count: number | null; checking?: boolean; seller?: HotelSellerKey; fc?: boolean; was?: number; at?: number; save?: number; stale?: boolean }; // at: 예약처 가격을 확인한 시각, was: 검색 때 보였던 예상 금액 (확인한 금액과 다를 때만), stale: 12시간(체크인 7일 안은 60분)이 지난 마지막 확인가
+export type ShownPrice = { value: number | null; verified: boolean; none: boolean; count: number | null; checking?: boolean; seller?: HotelSellerKey; fc?: boolean; was?: number; at?: number; save?: number; stale?: boolean }; // at: 예약처 가격을 확인한 시각, was: 검색 때 보였던 예상 금액 (확인한 금액과 다를 때만), stale: 12시간이 지난 마지막 확인가 (verified는 false, value·at은 마지막 확인 값)
+
+// 확인가가 '지금 값'으로 보일 수 있는 시간 (12시간). 넘으면 금액·확인 시각은 그대로 두고 '예상 · 변동 가능'으로 내린다
+export const isStaleAt = (at: number, now = Date.now()) => now - at > PRICE_CACHE_SEC * 1000;
 
 export function shownPrice(h: HotelOption, q: StayQuery): ShownPrice {
   const v = getLastVerified(h.token, q);
   if (v) {
     const est = stayTotal(h, nightsOf(q))?.value ?? null;
+    const stale = isStaleAt(v.at);
+    const busy = checking.has(keyOf(h.token, q)) ? { checking: true } : {};
+    // 12시간이 지난 '예약처 0곳' 결과는 단정하지 않고 검색 목록의 예상가로 돌아간다
+    if (stale && v.total === null) return { value: est, verified: false, none: false, count: null, ...busy };
+    // 12시간이 지난 확인가: 마지막 확인 금액과 확인 시각을 그대로 보여 주되 '예상'으로 내린다 (최신 확정가로 오해하지 않게)
+    if (stale) return { value: v.total, verified: false, none: false, count: v.count, seller: v.seller, fc: v.fc, at: v.at, stale: true, ...busy };
     const was = est !== null && v.total !== null && Math.abs(est - v.total) >= 100 ? est : undefined;
-    const stale = !alive(keyOf(h.token, q), v);
-    return { value: v.total, verified: v.total !== null, none: v.total === null, count: v.count, seller: v.seller, fc: v.fc, at: v.at, ...(was ? { was } : {}), ...(v.save ? { save: v.save } : {}), ...(stale ? { stale: true } : {}), ...(checking.has(keyOf(h.token, q)) ? { checking: true } : {}) };
+    return { value: v.total, verified: v.total !== null, none: v.total === null, count: v.count, seller: v.seller, fc: v.fc, at: v.at, ...(was ? { was } : {}), ...(v.save ? { save: v.save } : {}), ...busy };
   }
   return { value: stayTotal(h, nightsOf(q))?.value ?? null, verified: false, none: false, count: null, checking: checking.has(keyOf(h.token, q)) };
 }
@@ -302,4 +313,27 @@ export function useServerLastPrices(list: HotelOption[], q: StayQuery) {
       })
       .catch(() => undefined);
   }, [tokens, q.checkIn, q.checkOut, q.adults, q.rooms, (q.childAges ?? []).join(".")]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// /chat 추천 3곳 순서를 정할 후보 (2026-12-02 C-8). 화면에 보이는 금액(확인가 우선, 없으면 예상가)·예약처 0곳 여부·역 거리만 보낸다.
+// 아직 예약처를 확인하지 않은 숙소(예상가)는 빼지 않고 예상가로 후보에 남는다. 확인했더니 0곳(none)인 곳만 서버가 3곳에서 뺀다
+export function rankItemsOf(list: HotelOption[], q: StayQuery, kids: number): RankItem[] {
+  return list.map((h) => {
+    const p = shownPrice(h, q);
+    const station = stationText(h);
+    return {
+      token: h.token,
+      name: h.name,
+      total: p.value !== null && p.value > 0 ? Math.round(p.value) : 0,
+      verified: p.verified,
+      none: p.none,
+      stationMin: station ? stationMinutes(station) : null,
+      station,
+      stars: h.stars ?? 0,
+      rating: h.rating ?? 0,
+      reviews: h.reviews ?? 0,
+      amenities: h.amenities.filter((a) => kids || !/키즈|어린이|아동|유아|가족/.test(a)).slice(0, 12).join(", "),
+      seller: p.verified && p.seller ? sellerDef(p.seller).ko : "",
+    };
+  });
 }

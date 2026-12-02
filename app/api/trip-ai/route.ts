@@ -3,6 +3,10 @@ import { jsonError, jsonReply, rateLimited } from "@/lib/claudeChat";
 import { brand } from "@/lib/brand";
 import { checkFacts, readCheckInput, shapeCheck } from "@/lib/checkpoints";
 import { checkTags, partyReason } from "@/lib/stay-reason";
+import { kstDay, nightsBetween, resolveStayDates } from "@/lib/stay-dates";
+import { rankFacts, rankStays, type RankItem } from "@/lib/stay-rank";
+import { isMonitorReq } from "@/lib/monitor";
+import { adultsIn, placeIn } from "@/lib/chat-parse";
 import { ASK_SLOTS, cleanCopy, isDate, pickNote, stayReason, MAX_QUESTIONS, TOP_PICKS, type AskQuestion, type ParseResult, type Pick, type PickResult } from "@/lib/trip";
 
 // 탐색 탭 AI. 두 가지 일을 한다.
@@ -120,7 +124,7 @@ function cleanLines(text: unknown): string {
     .join("\n");
 }
 
-function shapeParse(raw: RawParse, today: string): ParseResult {
+function shapeParse(raw: RawParse, today: string, text = ""): ParseResult {
   const questions: AskQuestion[] = (Array.isArray(raw.questions) ? raw.questions : [])
     .filter((q) => q && ASK_SLOTS.includes(q.slot))
     .slice(0, MAX_QUESTIONS)
@@ -134,14 +138,18 @@ function shapeParse(raw: RawParse, today: string): ParseResult {
     }))
     .filter((q) => q.q && q.options.length >= 2);
   const kind = raw.kind === "stay" || raw.kind === "flight" ? raw.kind : "other";
+  // 숙박 날짜는 서버 규칙 한 곳(lib/stay-dates.ts)으로 한 쌍을 맞춘다: 체크아웃 > 체크인(최소 1박), 달만 말하면 늘 같은 금요일
+  const stayDates = resolveStayDates(text, today, { checkIn: date(raw.checkIn, today), checkOut: date(raw.checkOut, today) });
+  const depart = date(raw.depart, today);
+  const ret = raw.oneWay ? "" : date(raw.ret, today);
   return {
     kind,
     // 여행 도움 답(other)은 줄 단위로 다듬어 줄바꿈을 살린다. 금지어가 든 줄만 빠진다
     reply: kind === "other" ? cleanLines(raw.reply) : cleanCopy(raw.reply, 400),
     stay: {
       place: str(raw.place, 60),
-      checkIn: date(raw.checkIn, today),
-      checkOut: date(raw.checkOut, today),
+      checkIn: stayDates?.checkIn ?? "",
+      checkOut: stayDates?.checkOut ?? "",
       adults: int(raw.adults, 1, 9),
       budget: int(raw.budget, 10_000, 100_000_000),
       taste: str(raw.taste, 200),
@@ -151,12 +159,13 @@ function shapeParse(raw: RawParse, today: string): ParseResult {
       fromLabel: str(raw.fromLabel, 30),
       to: code(raw.to),
       toLabel: str(raw.toLabel, 30),
-      depart: date(raw.depart, today),
-      ret: raw.oneWay ? "" : date(raw.ret, today),
+      depart,
+      ret: depart && ret && ret >= depart ? ret : "", // 오는 날이 가는 날보다 빠르면 비워서 다시 묻는다
       adults: int(raw.adults, 1, 9),
       taste: str(raw.taste, 200),
     },
-    questions,
+    // 날짜를 서버에서 채웠으면 날짜 질문은 뺀다
+    questions: kind === "stay" && stayDates ? questions.filter((q) => q.slot !== "dates") : questions,
   };
 }
 
@@ -266,6 +275,81 @@ function pickInput(body: Record<string, unknown>): string | null {
   return `[취향] ${taste || "따로 없음"}${party}${budget ? `\n[예산] 숙박 총액 ${budget.toLocaleString("ko-KR")}원 이하` : ""}\n\n[목록] ${head}\n${items.join("\n")}`;
 }
 
+// mode "rank" (2026-12-02 C-8): 순서는 서버 코드(lib/stay-rank.ts)가 정하고, AI는 정해진 3곳의 한 줄 이유만 쓴다.
+// 바뀌지 않는 지시문이 앞(프롬프트 캐시), 3곳 정보가 뒤. 예전 "pick"(목록 40곳을 AI에 통째로)보다 입력이 크게 준다
+const REASON_SYSTEM = `너는 여행 앱 "${brand.appName}"의 "${brand.aiName}"야. 이미 순서가 정해진 숙소 [3곳]마다 한 줄 이유와 시설 태그를 붙여. 순서는 바꾸지 마.
+
+${RULES}
+
+할 일 (받은 순서대로, 숙소마다 하나씩)
+- reason: 25자 안팎 한 문장. [3곳]에 적힌 사실(평점·성급·편의시설·취향 조건)만 근거로 써. 위치·방 크기·조용함처럼 적혀 있지 않은 건 지어내지 마.
+- 평점·리뷰 수·성급 숫자는 카드 윗줄에 이미 보여. 숫자를 되풀이하지 말고 "후기 만족도가 높아요"처럼 말로 풀어 써.
+- reason에는 금액(원)·예산 판단·역 거리·이동 시간을 쓰지 마. 화면이 같은 값을 따로 보여 줘.
+- 와이파이처럼 거의 모든 숙소에 있는 시설은 이유로 쓰지 마.
+- tags: 그 숙소 편의시설에 적힌 것만 짧은 이름으로 최대 3개 (예: ["대욕장", "조식"]). 없으면 [].
+- [인원]에 아동이 없으면 어린이·키즈·가족 시설은 reason과 tags 모두에 쓰지 마.
+- note: 취향 조건이 [3곳] 정보로 확인되지 않으면 "역 거리는 예약 사이트에서 확인해 주세요"처럼 한 문장. 따로 할 말이 없으면 "".
+- 이 앱 화면에는 지도가 있지만 "지도"라는 말은 쓰지 마.`;
+
+const REASON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["items", "note"],
+  properties: {
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["reason", "tags"],
+        properties: { reason: { type: "string" }, tags: { type: "array", items: { type: "string" } } },
+      },
+    },
+    note: { type: "string" },
+  },
+} as const;
+
+const MAX_RANK = 80;
+const num = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : 0);
+
+// 화면이 보낸 후보를 검사해 RankItem 으로 (모양이 틀리면 null)
+function readRankItems(v: unknown): RankItem[] | null {
+  if (!Array.isArray(v) || !v.length) return null;
+  return v.slice(0, MAX_RANK).map((x) => {
+    const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+    const sm = o.stationMin;
+    return {
+      token: str(o.token, 500),
+      name: str(o.name, 120),
+      total: Math.round(num(o.total, 0, 1_000_000_000)),
+      verified: o.verified === true,
+      none: o.none === true,
+      stationMin: typeof sm === "number" && Number.isFinite(sm) && sm >= 0 && sm <= 600 ? sm : null,
+      station: str(o.station, 60),
+      stars: num(o.stars, 0, 5),
+      rating: num(o.rating, 0, 5),
+      reviews: Math.round(num(o.reviews, 0, 10_000_000)),
+      amenities: str(o.amenities, 400),
+      seller: str(o.seller, 30),
+    };
+  });
+}
+
+// 점검 모드·AI 없을 때: 문장에서 규칙으로만 조건을 뽑는다 (AI 호출 0번). 날짜 규칙은 서버와 같은 lib/stay-dates.ts
+function ruleParse(text: string, today: string): ParseResult {
+  const flightish = /항공|비행|왕복|편도|출국/.test(text);
+  const place = placeIn(text);
+  const d = resolveStayDates(text, today);
+  const adults = adultsIn(text) || 2;
+  return {
+    kind: flightish ? "flight" : place ? "stay" : "other",
+    reply: flightish || place ? "이 조건으로 찾아볼게요." : "어디로, 언제 가시는지 알려 주시면 바로 찾아 드릴게요.",
+    stay: { place, checkIn: d?.checkIn ?? "", checkOut: d?.checkOut ?? "", adults, budget: 0, taste: "" },
+    flight: { from: "", fromLabel: "", to: "", toLabel: "", depart: "", ret: "", adults, taste: "" },
+    questions: [],
+  };
+}
+
 // 상태 확인: 브라우저로 /api/trip-ai 를 열면 AI 연결이 되는지 짧게 알려 준다 (아주 작은 요청 1번. 키 값·요청 내용은 보이지 않는다)
 const CHECK_SCHEMA = { type: "object", additionalProperties: false, required: ["ok"], properties: { ok: { type: "boolean" } } } as const;
 export async function GET(req: Request) {
@@ -279,11 +363,23 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) return jsonError(503, "not_configured");
-  if (rateLimited(req)) return jsonError(429, "rate_limited");
+  // 점검용 테스트 모드: AI·외부 유료 호출 없이 규칙으로만 답하고 monitor_run 만 센다 (손님 통계에 넣지 않는다)
+  const monitor = isMonitorReq(req);
+  if (!monitor && rateLimited(req)) return jsonError(429, "rate_limited");
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body !== "object") return jsonError(400, "bad_request");
-  const today = isDate(body.today) ? body.today : new Date().toISOString().slice(0, 10);
+  // 오늘: 한국 날짜. 화면이 보낸 날짜가 하루 안쪽이면 그 값 (자정 근처 기기 시계 차이)
+  const kst = kstDay();
+  const today = isDate(body.today) && Math.abs(nightsBetween(kst, body.today)) <= 1 ? body.today : kst;
+  if (monitor) countStat("monitor_run");
+
+  if (body.mode === "rank") return rankReply(body, monitor);
+  if (monitor && body.mode === "parse") {
+    const text = str(body.text, 500);
+    return text ? Response.json(ruleParse(text, today)) : jsonError(400, "bad_request");
+  }
+  if (monitor) return jsonError(503, "monitor_no_ai");
+  if (!process.env.ANTHROPIC_API_KEY) return jsonError(503, "not_configured");
 
   if (body.mode === "parse") {
     const text = str(body.text, 500);
@@ -295,7 +391,7 @@ export async function POST(req: Request) {
     countStat("ai_trip");
     const raw = await jsonReply<RawParse>(PARSE_SYSTEM, user, PARSE_SCHEMA, 4000, (w) => (why = w));
     if (!raw) return jsonError(502, "ai_failed", why || "unknown");
-    return Response.json(shapeParse(raw, today));
+    return Response.json(shapeParse(raw, today, text));
   }
 
   if (body.mode === "pick") {
@@ -345,4 +441,37 @@ export async function POST(req: Request) {
   }
 
   return jsonError(400, "bad_request");
+}
+
+// mode "rank": 서버 코드로 3곳을 정하고(lib/stay-rank.ts), AI는 그 3곳 이유만. AI가 없거나 실패해도 같은 3곳 (이유는 화면이 사실로 채운다)
+async function rankReply(body: Record<string, unknown>, monitor: boolean): Promise<Response> {
+  const items = readRankItems(body.items);
+  if (!items) return jsonError(400, "bad_request");
+  const taste = str(body.taste, 300);
+  const budget = int(body.budget, 0, 100_000_000);
+  const kids = int(body.kids, 0, 6);
+  const adults = int(body.adults, 0, 9);
+  const r = rankStays(items, { budget, taste });
+  const base = { count: r.count, fit: r.fit, over: r.over };
+  const plain = () => Response.json({ ...base, ai: false, note: "", picks: r.order.map((i) => ({ n: i + 1, reason: "" })) });
+  if (!r.order.length || monitor || !process.env.ANTHROPIC_API_KEY) return plain();
+  const top = r.order.map((i) => items[i]);
+  const party = adults ? `\n[인원] 성인 ${adults}명${kids ? ` · 아동 ${kids}명` : " · 아동 없음"}` : "";
+  const user = `[취향] ${taste || "따로 없음"}${party}\n\n[3곳]\n${rankFacts(top)}`;
+  let why = "";
+  countStat("ai_trip");
+  const raw = await jsonReply<{ items: { reason: string; tags: unknown }[]; note: string }>(REASON_SYSTEM, user, REASON_SCHEMA, 1200, (w) => (why = w));
+  if (!raw || !Array.isArray(raw.items)) {
+    console.info("[trip-ai] rank reasons fallback", why || "bad_shape");
+    return plain();
+  }
+  return Response.json({
+    ...base,
+    ai: true,
+    note: pickNote(raw.note),
+    picks: r.order.map((i, k) => {
+      const it = raw.items[k];
+      return { n: i + 1, reason: it ? partyReason(stayReason(it.reason), kids) : "", tags: it ? checkTags(it.tags, items[i].amenities, kids) : [] };
+    }),
+  });
 }

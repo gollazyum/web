@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AirportInput } from "@/components/AirportInput";
 import { addDays, today as localToday } from "@/lib/dates";
 import { nightsOf, type FlightQuery, type StayQuery } from "@/lib/trip";
+import { fixStayPair } from "@/lib/stay-dates";
 import { Sheet } from "./Sheet";
 import { IconBed, IconPlane } from "./icons";
 
@@ -41,26 +42,34 @@ function Taste({ value, onChange, placeholder }: { value: string; onChange: (v: 
 export function StaySheet({ open, init, onClose, onSubmit }: { open: boolean; init: Partial<StayQuery>; onClose: () => void; onSubmit: (q: StayQuery) => void }) {
   const [q, setQ] = useState<StayQuery>(() => blankStay(init));
   const [err, setErr] = useState("");
+  const [field, setField] = useState<"" | "place" | "checkIn" | "checkOut">(""); // 오류가 난 입력칸 (그 칸 바로 아래 한국어 한 줄)
   useEffect(() => {
     if (open) {
       setQ(blankStay(init));
       setErr("");
+      setField("");
     }
   }, [open, init]);
-  const set = (p: Partial<StayQuery>) => setQ((x) => ({ ...x, ...p }));
+  const set = (p: Partial<StayQuery>) => {
+    setQ((x) => ({ ...x, ...p }));
+    setField("");
+  };
   const t = localToday();
   const nights = q.checkOut > q.checkIn ? nightsOf(q) : 0;
 
+  // 브라우저 기본(영어) 검사는 끄고(noValidate) 여기서 한국어로 알린다
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!q.place.trim()) return setErr("어디로 가시는지 적어 주세요.");
-    if (q.checkIn < t || q.checkOut <= q.checkIn) return setErr("날짜를 다시 봐 주세요. 체크아웃은 체크인 다음 날부터예요.");
+    if (!q.place.trim()) return setField("place");
+    if (!q.checkIn || q.checkIn < t) return setField("checkIn");
+    if (!q.checkOut || q.checkOut <= q.checkIn) return setField("checkOut");
+    setErr("");
     onSubmit({ ...q, place: q.place.trim(), taste: q.taste.trim() });
   }
 
   return (
     <Sheet open={open} onClose={onClose} label="숙소 찾기" tall>
-      <form className="tb-form" onSubmit={submit}>
+      <form className="tb-form" onSubmit={submit} noValidate>
         <h2 className="tb-form-title">
           <IconBed size={28} />
           <span>
@@ -73,16 +82,19 @@ export function StaySheet({ open, init, onClose, onSubmit }: { open: boolean; in
         <p className="tb-hint">편하게 적어 주세요. 아는 것만 채워도 괜찮아요.</p>
         <label className="tb-field">
           <span>어디로</span>
-          <input value={q.place} maxLength={60} placeholder="예: 오사카 난바, 후쿠오카" onChange={(e) => set({ place: e.target.value })} />
+          <input value={q.place} maxLength={60} placeholder="예: 오사카 난바, 후쿠오카" onChange={(e) => set({ place: e.target.value })} aria-invalid={field === "place" || undefined} />
         </label>
+        {field === "place" && <p className="tb-err">어디로 가시는지 적어 주세요</p>}
         <div className="tb-field">
           <span>언제</span>
           <span className="tb-dates">
             <input type="date" aria-label="체크인" min={t} value={q.checkIn} onChange={(e) => set({ checkIn: e.target.value, checkOut: e.target.value >= q.checkOut ? addDays(e.target.value, 1) : q.checkOut })} />
             <span aria-hidden>–</span>
-            <input type="date" aria-label="체크아웃" min={addDays(q.checkIn, 1)} value={q.checkOut} onChange={(e) => set({ checkOut: e.target.value })} />
+            <input type="date" aria-label="체크아웃" min={addDays(q.checkIn, 1)} value={q.checkOut} onChange={(e) => set({ checkOut: e.target.value })} aria-invalid={field === "checkOut" || undefined} />
           </span>
         </div>
+        {field === "checkIn" && <p className="tb-err">체크인 날짜를 다시 확인해 주세요</p>}
+        {field === "checkOut" && <p className="tb-err">체크아웃 날짜를 다시 확인해 주세요</p>}
         <div className="tb-field">
           <span>누구와</span>
           <Stepper value={q.adults} onChange={(adults) => set({ adults })} />
@@ -109,10 +121,13 @@ export function StaySheet({ open, init, onClose, onSubmit }: { open: boolean; in
 
 function blankStay(init: Partial<StayQuery>): StayQuery {
   const [a, b] = defaultDates();
+  // 받은 날짜가 지났거나 체크아웃이 체크인보다 같거나 앞서면 바로 고쳐서 연다 (12/04–12/03 같은 값으로 멈추지 않게)
+  const inn = init.checkIn && init.checkIn >= localToday() ? init.checkIn : "";
+  const pair = inn ? fixStayPair(inn, init.checkOut) : fixStayPair(a, b);
   return {
     place: init.place ?? "",
-    checkIn: init.checkIn || a,
-    checkOut: init.checkOut || b,
+    checkIn: pair?.checkIn ?? a,
+    checkOut: pair?.checkOut ?? b,
     adults: init.adults || 2,
     budget: init.budget || 0,
     taste: init.taste ?? "",
@@ -131,21 +146,28 @@ export function FlightSheet({ open, init, onClose, onSubmit }: { open: boolean; 
       setErr("");
     }
   }, [open, init]);
-  const set = (p: Partial<FlightQuery>) => setQ((x) => ({ ...x, ...p }));
+  const [field, setField] = useState<"" | "depart" | "ret">("");
+  const set = (p: Partial<FlightQuery>) => {
+    setQ((x) => ({ ...x, ...p }));
+    setField("");
+  };
   const t = localToday();
 
+  // 브라우저 기본(영어) 검사는 끄고(noValidate) 여기서 한국어로 알린다
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!q.from || !q.to) return setErr("출발·도착은 목록에 뜬 도시나 공항을 눌러 주세요.");
     if (q.from === q.to) return setErr("출발과 도착이 같아요.");
+    setErr("");
     const ret = oneWay ? "" : q.ret;
-    if (q.depart < t || (!oneWay && (!ret || ret < q.depart))) return setErr("날짜를 다시 봐 주세요.");
+    if (!q.depart || q.depart < t) return setField("depart");
+    if (!oneWay && (!ret || ret < q.depart)) return setField("ret");
     onSubmit({ ...q, ret, taste: q.taste.trim() });
   }
 
   return (
     <Sheet open={open} onClose={onClose} label="항공편 찾기" tall>
-      <form className="tb-form" onSubmit={submit}>
+      <form className="tb-form" onSubmit={submit} noValidate>
         <h2 className="tb-form-title">
           <IconPlane size={28} />
           <span>
@@ -176,11 +198,13 @@ export function FlightSheet({ open, init, onClose, onSubmit }: { open: boolean; 
             {!oneWay && (
               <>
                 <span aria-hidden>–</span>
-                <input type="date" aria-label="오는 날" min={q.depart} value={q.ret} onChange={(e) => set({ ret: e.target.value })} />
+                <input type="date" aria-label="오는 날" min={q.depart} value={q.ret} onChange={(e) => set({ ret: e.target.value })} aria-invalid={field === "ret" || undefined} />
               </>
             )}
           </span>
         </div>
+        {field === "depart" && <p className="tb-err">가는 날짜를 다시 확인해 주세요</p>}
+        {field === "ret" && <p className="tb-err">오는 날짜를 다시 확인해 주세요</p>}
         <div className="tb-field">
           <span>누구와</span>
           <Stepper value={q.adults} onChange={(adults) => set({ adults })} />

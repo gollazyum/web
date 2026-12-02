@@ -12,7 +12,7 @@ describe("가격 기록 place 채우기", () => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
-  it("비어 있으면 hotels_master.city_key(슬러그)로, 있으면 그대로", async () => {
+  it("비어 있으면 hotels_master.city_key(슬러그)로, 있으면 표준 슬러그로 (2026-12-02: 오사카 → osaka)", async () => {
     vi.stubEnv("SUPABASE_URL", "https://db.example");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_x");
     const urls: string[] = [];
@@ -22,7 +22,7 @@ describe("가격 기록 place 채우기", () => {
     });
     const { fillPlaces } = await import("@/lib/price-history");
     const out = await fillPlaces([row("A", null), row("B", ""), row("C", "오사카")]);
-    expect(out.map((r) => r.place)).toEqual(["beppu", null, "오사카"]);
+    expect(out.map((r) => r.place)).toEqual(["beppu", null, "osaka"]);
     expect(urls).toHaveLength(1);
     expect(decodeURIComponent(urls[0])).toContain('property_token=in.("A","B")');
   });

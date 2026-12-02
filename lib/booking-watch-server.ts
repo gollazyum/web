@@ -8,7 +8,8 @@ import { recordPrices } from "./price-history";
 import { cached, cacheKey, normalizeText } from "./search-cache";
 import { searchOnce } from "./serpapi";
 import { priceCacheSec } from "./stay-cache";
-import { dailyCap, paidCountToday } from "./paid-usage";
+import { dailyCap, paidCountToday, type PaidSource } from "./paid-usage";
+import { readDurable, STAY_REUSE_SEC, writeDurable } from "./durable-cache";
 import { sb } from "./supabase-server";
 import { notify } from "./notify";
 import { sellerDef, HOTEL_SELLER_ALLOWLIST, type HotelSellerKey } from "./hotel-sellers";
@@ -126,10 +127,11 @@ export const agesOf = (r: Pick<WatchRow, "extra">): number[] => (Array.isArray(r
 // 같은 숙소·날짜·인원(아동 나이 포함) 묶음 키: 크론이 묶음당 한 번만 조회한다
 export const groupKey = (r: WatchRow) => [r.property_token, r.check_in, r.check_out, r.adults, agesOf(r).join(".")].join("|");
 
-// 숙소 한 곳의 예약처 가격. 화면 검색과 같은 캐시 키를 써서 30분~2시간 안에 본 값은 다시 사지 않는다.
+// 숙소 한 곳의 예약처 가격. 화면 검색과 같은 캐시 키를 써서 12시간 안에 본 값은 다시 사지 않는다.
 // 캐시에 없어 실제로 조회해야 할 때만, 오늘 유료 호출 횟수(사용자 검색 포함, daily_api_usage)가 상한 이상이면 CapReached.
 // 횟수를 올리는 일은 실제 호출하는 곳(lib/serpapi.ts)이 한다
-export async function stayPricesFor(s: StayKey, timeoutMs: number): Promise<HotelPrices> {
+// source: 크론 = batch (하루 상한 적용), 손님이 누른 '지금 다시 확인' = manual_refresh (상한으로 막지 않는다, 예약마다 10분 쿨다운은 화면 주소에서)
+export async function stayPricesFor(s: StayKey, timeoutMs: number, source: PaidSource = "batch"): Promise<HotelPrices> {
   const params: Record<string, string> = {
     engine: "google_hotels",
     q: normalizeText(s.hotel_name.slice(0, 100)),
@@ -150,9 +152,15 @@ export async function stayPricesFor(s: StayKey, timeoutMs: number): Promise<Hote
   // 저장 키는 화면(/api/hotels/prices)과 같이 숙소 이름(q) 없이 만든다 → 화면에서 본 가격을 크론이 다시 사지 않는다
   const { q: _name, ...keyParams } = params;
   void _name;
-  const { data } = await cached<HotelPrices>(cacheKey("travel", keyParams, null), priceCacheSec(s.check_in), async () => {
-    if ((await paidCountToday()) >= dailyCap()) throw new CapReached();
-    return shapePrices(await searchOnce(params, timeoutMs));
+  const ck = cacheKey("travel", keyParams, null);
+  const { data } = await cached<HotelPrices>(ck, priceCacheSec(s.check_in), async () => {
+    // 같은 숙소·날짜·인원이 3시간 안에 조회돼 Supabase 에 남아 있으면 그 값 (화면 검색과 같은 키)
+    const saved = await readDurable<HotelPrices>("stay_search_cache", ck, STAY_REUSE_SEC);
+    if (saved) return saved.data;
+    if (source === "batch" && (await paidCountToday()) >= dailyCap()) throw new CapReached();
+    const fresh = shapePrices(await searchOnce(params, timeoutMs, source));
+    writeDurable("stay_search_cache", ck, fresh, { kind: "price", source });
+    return fresh;
   });
   return data;
 }

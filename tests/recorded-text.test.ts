@@ -5,10 +5,10 @@ import { recordedText } from "@/lib/checked-at";
 const now = Date.parse("2026-11-28T06:00:00Z");
 
 describe("recordedText (배치 가격 확인 시각)", () => {
-  it("시각이 있으면 오전/오후 몇 시 기준", () => {
-    expect(recordedText("2026-11-28T00:00:00Z", now)).toBe("오늘 오전 9시 기준");
-    expect(recordedText("2026-11-27T09:30:00Z", now)).toBe("어제 오후 6시 30분 기준");
-    expect(recordedText("2026-11-26T03:00:00Z", now)).toBe("11월 26일 오후 12시 기준");
+  it("시각이 있으면 24시간제 + 하루 안이면 몇 시간 전 확인", () => {
+    expect(recordedText("2026-11-28T00:00:00Z", now)).toMatch(/^오늘 9:00 기준 · /);
+    expect(recordedText("2026-11-27T09:30:00Z", now)).toMatch(/^어제 18:30 기준/);
+    expect(recordedText("2026-11-26T03:00:00Z", now)).toBe("11월 26일 12:00 기준");
   });
   it("날짜만 있으면 날짜 기준", () => {
     expect(recordedText("2026-11-28", now)).toBe("오늘 기준");

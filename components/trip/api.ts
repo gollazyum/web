@@ -10,6 +10,7 @@ import { KID_AMENITY, stationText } from "@/lib/stay-reason";
 import { hhmm } from "@/lib/trip";
 import { priceCacheSec, stayCacheSec } from "@/lib/stay-cache";
 import type { FlightOption } from "@/lib/flights";
+import type { RankItem } from "@/lib/stay-rank";
 import type { HotelOption } from "@/lib/hotels";
 
 // 화면 → 서버 호출. 실패하면 status(연결 실패는 null)만 돌려준다 (서버 오류 원문은 화면에 쓰지 않는다)
@@ -68,7 +69,8 @@ async function cached<T>(key: string, load: () => Promise<Res<T>>, fresh = false
   if (going) return going as Promise<Res<T> & { at?: number }>;
   const run = load().then((r) => {
     pending.delete(key);
-    if (r.ok) writeCache(key, r.data);
+    // 검색이 막혀 저장된 예상가로 만든 목록(saved)은 이 탭에 담지 않는다 (검색이 돌아오면 바로 새 목록을 받게)
+    if (r.ok && !(r.data as { saved?: boolean } | null)?.saved) writeCache(key, r.data);
     return r.ok ? { ...r, at: Date.now() } : r;
   });
   pending.set(key, run);
@@ -162,6 +164,17 @@ const pickStaysOnce = (list: HotelOption[], taste: string, budget: number, party
       distance: [h.near ? `${h.near.name} ${h.near.how} ${h.near.mins}분` : "", ...nearby(h.gps).slice(0, 2).map((n) => `${n.name} 직선 ${distText(n.km)}`)].filter(Boolean).join(", "),
     })),
   });
+
+// /chat 숙소 추천 (2026-12-02 C-8): 순서는 서버 코드가 정하고 AI는 3곳 이유만 (mode "rank"). 같은 후보·조건이면 이 탭에 담아 다시 부르지 않는다.
+// 서버가 AI를 못 써도 같은 3곳(이유 빈 칸)을 돌려준다 → 화면이 사실로 이유를 채운다
+export type RankResult = PickResult & { count: number; fit: number; over: boolean; ai: boolean };
+export async function rankStaysAi(items: RankItem[], taste: string, budget: number, party: Party = { adults: 0, kids: 0 }) {
+  const body = { mode: "rank", taste, budget, ...(party.adults ? { adults: party.adults, kids: party.kids } : {}), items };
+  const key = `rank:${hashOf(JSON.stringify(body))}`;
+  const first = await cached(key, () => post<RankResult>("/api/trip-ai", body));
+  if (first.ok || first.status === 429 || first.status === 400) return first;
+  return cached(key, () => post<RankResult>("/api/trip-ai", body));
+}
 
 // 항공 AI: 실패하면(사용량 초과·설정 없음 제외) 한 번만 다시 부른다
 export async function pickFlights(list: FlightOption[], taste: string) {

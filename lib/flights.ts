@@ -43,6 +43,7 @@ export type FlightResults = {
   level: string | null; // low · typical · high
   typical: [number, number] | null;
   history?: [number, number][] | null; // 가격 흐름 (시각 초, 원). 응답에 있을 때만
+  checkedAt?: number; // 이 결과를 받은 시각 (ms). 저장된 결과를 다시 보여 줄 때 '○분 전 확인'
 };
 
 // 결과 페이지 주소 (/flights?from=SEL&to=TYO…). from·to는 고른 도시·공항 코드 하나
