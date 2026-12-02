@@ -7,6 +7,9 @@ import { nightsOf, stayTotal, type StayQuery } from "@/lib/trip";
 import { stayPrices } from "./api";
 import { PRICE_CACHE_SEC, priceCacheSec } from "@/lib/stay-cache";
 import { savingsOf } from "@/lib/savings";
+import { sellerDef } from "@/lib/hotel-sellers";
+import { stationText } from "@/lib/stay-reason";
+import { stationMinutes, type RankItem } from "@/lib/stay-rank";
 
 // 전 화면 가격·확인 시각 단일화 (2026-11-27).
 // 숙소 한 곳의 예약처 가격 확인 결과를 (숙소 token, 체크인, 체크아웃, 성인, 아동 나이, 객실) 한 키로 묶어
@@ -310,4 +313,27 @@ export function useServerLastPrices(list: HotelOption[], q: StayQuery) {
       })
       .catch(() => undefined);
   }, [tokens, q.checkIn, q.checkOut, q.adults, q.rooms, (q.childAges ?? []).join(".")]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// /chat 추천 3곳 순서를 정할 후보 (2026-12-02 C-8). 화면에 보이는 금액(확인가 우선, 없으면 예상가)·예약처 0곳 여부·역 거리만 보낸다.
+// 아직 예약처를 확인하지 않은 숙소(예상가)는 빼지 않고 예상가로 후보에 남는다. 확인했더니 0곳(none)인 곳만 서버가 3곳에서 뺀다
+export function rankItemsOf(list: HotelOption[], q: StayQuery, kids: number): RankItem[] {
+  return list.map((h) => {
+    const p = shownPrice(h, q);
+    const station = stationText(h);
+    return {
+      token: h.token,
+      name: h.name,
+      total: p.value !== null && p.value > 0 ? Math.round(p.value) : 0,
+      verified: p.verified,
+      none: p.none,
+      stationMin: station ? stationMinutes(station) : null,
+      station,
+      stars: h.stars ?? 0,
+      rating: h.rating ?? 0,
+      reviews: h.reviews ?? 0,
+      amenities: h.amenities.filter((a) => kids || !/키즈|어린이|아동|유아|가족/.test(a)).slice(0, 12).join(", "),
+      seller: p.verified && p.seller ? sellerDef(p.seller).ko : "",
+    };
+  });
 }

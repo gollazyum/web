@@ -4,7 +4,7 @@ import { VibeTag } from "./VibeTag";
 import { SellerBadge } from "./SellerBadge";
 import { PriceTrendChart } from "./PriceTrendChart";
 import { freeCancelGap, maxGapOf, savingsOf } from "@/lib/savings";
-import { checkedText } from "@/lib/checked-at";
+import { checkedText, needsRecheck } from "@/lib/checked-at";
 import { useEffect, useRef, useState } from "react";
 import { sellerRows, type HotelInfo, type HotelOption, type ReviewTopic, type SellerRow } from "@/lib/hotels";
 import { distText, nearby } from "@/lib/landmarks";
@@ -98,6 +98,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
   const [ask, setAsk] = useState("");
   const near = nearby(hotel.gps);
   const [again, setAgain] = useState(0);
+  const lastRecheck = useRef(0);
   const nights = nightsOf(query);
   usePriceVersion(); // 다른 화면·탭에서 같은 숙소 가격을 새로 확인하면 바로 다시 그린다
   // "12분 전 확인"이 멈춰 보이지 않게 1분마다 다시 그린다
@@ -199,9 +200,14 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
       {checkedAt && own?.status === "ok" ? (
         <span className="tb-checked">
           {!page && checkedText(checkedAt)}
-          {!capped && (
-            <button type="button" className="tb-recheck-btn" onClick={() => setAgain((n) => n + 1)} disabled={!rows}>
-              다시 확인
+          {/* 확인한 지 6시간이 넘은 가격에만 '다시 확인하기' (누를 때만 유료 조회 1번, 연타는 60초 쉬었다가) */}
+          {!capped && needsRecheck(checkedAt) && (
+            <button type="button" className="tb-recheck-btn" onClick={() => {
+              if (Date.now() - lastRecheck.current < 60_000) return;
+              lastRecheck.current = Date.now();
+              setAgain((n) => n + 1);
+            }} disabled={!rows}>
+              다시 확인하기
             </button>
           )}
         </span>

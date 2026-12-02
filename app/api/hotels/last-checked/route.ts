@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   if (!(nights >= 1 && nights <= 30) || !supabaseOn()) return Response.json({ items: [] });
   try {
     const inList = `in.(${tokens.map((t) => encodeURIComponent(`"${t.replace(/"/g, "")}"`)).join(",")})`;
-    const qs = new URLSearchParams({ select: "property_token,total_krw,nightly_krw,best_vendor,updated_at", price_kind: "eq.verified", stay_date: `eq.${checkIn}`, nights: `eq.${nights}`, adults: `eq.${adults}`, order: "updated_at.desc", limit: "500" });
+    const qs = new URLSearchParams({ select: "property_token,total_krw,nightly_krw,best_vendor,updated_at", price_kind: "eq.verified", stay_date: `eq.${checkIn}`, nights: `eq.${nights}`, adults: `eq.${adults}`, total_krw: "gt.0", order: "updated_at.desc", limit: "500" });
     const rows = await sb<LastRow[]>(`hotel_price_history?${qs}&property_token=${inList}`);
     return Response.json({ items: pickLast(rows ?? [], nights) }, { headers: { "Cache-Control": "no-store" } });
   } catch {

@@ -1,6 +1,8 @@
-import { countPaidCall } from "./paid-usage";
-import { cached, cacheKey, NoStore, put } from "./search-cache";
-import { countStat, searchMetric } from "./site-stats";
+import { countPaidCall, type PaidSource } from "./paid-usage";
+import { cached, cacheKey, memoryHit, NoStore, put } from "./search-cache";
+import { countStat, isHumanReq, searchMetric } from "./site-stats";
+import { isMonitorReq, MONITOR_EMPTY } from "./monitor";
+import { readDurable, writeDurable, type DurableTable } from "./durable-cache";
 
 // 검색 API 공통 호출. 서버에서만 쓴다. API 키는 Vercel 환경변수 SERPAPI_API_KEY 에만 둔다.
 // 검색 1번마다 요금이 나가서 같은 조건의 성공 응답은 서버 캐시(lib/search-cache.ts)에 저장해 두고 다시 쓰고,
@@ -89,15 +91,15 @@ const NO_RESULTS = "hasn't returned any results";
 // 검색 한 번. 실패하면 SearchFail을 던진다.
 // 외부 유료 검색을 실제로 부르는 곳은 여기 하나뿐이다: 부를 때마다(성공·실패 상관없이 시도 1번) 오늘 유료 호출 횟수를 +1 한다.
 // 저장된 응답을 다시 쓰는 경우(캐시)는 여기까지 오지 않아 세지 않는다. 세는 일은 검색과 동시에 해서 기다리는 시간이 늘지 않는다
-async function call(params: Record<string, string>, key: string, timeoutMs = 25_000): Promise<Record<string, unknown>> {
+async function call(params: Record<string, string>, key: string, timeoutMs = 25_000, source: PaidSource = "guest"): Promise<Record<string, unknown>> {
   const engine = params.engine ?? "";
-  const counted = countPaidCall(engine);
+  const counted = countPaidCall(engine, source);
   try {
     return await callOnce(params, key, engine, timeoutMs);
   } finally {
     const n = await counted;
     // 유료 호출 로그 (Vercel 로그에서 같은 조건 반복 호출을 찾을 수 있게). 키는 남기지 않는다
-    console.info("[paid-call]", JSON.stringify({ engine, today: n, token: params.property_token ? params.property_token.slice(0, 24) : undefined, q: params.property_token ? undefined : params.q, in: params.check_in_date ?? params.outbound_date, out: params.check_out_date ?? params.return_date, adults: params.adults, page: params.next_page_token ? 1 : undefined, cls: params.hotel_class }));
+    console.info("[paid-call]", JSON.stringify({ engine, source, today: n, token: params.property_token ? params.property_token.slice(0, 24) : undefined, q: params.property_token ? undefined : params.q, in: params.check_in_date ?? params.outbound_date, out: params.check_out_date ?? params.return_date, adults: params.adults, page: params.next_page_token ? 1 : undefined, cls: params.hotel_class }));
   }
 }
 
@@ -155,19 +157,33 @@ function fresh<T>(cb: ((data: T) => void) | undefined, data: T) {
   }
 }
 
-// 관리자 통계: 화면에서 온 검색 1번 (저장된 결과로 답했으면 hit). 실패한 검색은 세지 않는다
-function seen(params: Record<string, string>, hit: boolean) {
+// 관리자 통계: 화면에서 온 검색 1번 (저장된 결과로 답했으면 hit). 실패한 검색은 세지 않는다.
+// 예전 항목(search_stay 등)은 예전과 똑같이 세고, 사람/자동은 새 항목(human_search_* / auto_search)으로 따로 센다
+function seen(params: Record<string, string>, hit: boolean, human: boolean) {
   const m = searchMetric(params);
   if (!m) return;
   countStat(m);
   if (!hit) countStat(`${m}_new`);
+  countStat(human ? `human_${m}` : "auto_search");
 }
 
 // 서버 작업(가격 지킴이 크론 등)에서 검색 한 번. 키가 없으면 SearchFail("upstream")
-export function searchOnce(params: Record<string, string>, timeoutMs = 25_000): Promise<Record<string, unknown>> {
+// source: 크론·정기 갱신은 batch, 손님이 누른 '지금 다시 확인'은 manual_refresh
+export function searchOnce(params: Record<string, string>, timeoutMs = 25_000, source: PaidSource = "batch"): Promise<Record<string, unknown>> {
   const key = process.env.SERPAPI_API_KEY;
   if (!key) throw new SearchFail("upstream");
-  return call(params, key, timeoutMs);
+  return call(params, key, timeoutMs, source);
+}
+
+// '다시 확인하기' 연타 막기: 같은 접속 주소·같은 조건은 60초에 한 번만 새로 조회한다 (그 안에 또 누르면 저장된 값). 인스턴스마다 따로 센다
+export const REFRESH_COOLDOWN_MS = 60_000;
+const refreshed = new Map<string, number>();
+export function refreshAllowed(key: string, now = Date.now()): boolean {
+  const last = refreshed.get(key);
+  if (last && now - last < REFRESH_COOLDOWN_MS) return false;
+  if (refreshed.size > 5_000) refreshed.clear();
+  refreshed.set(key, now);
+  return true;
 }
 
 // params로 검색하고 shape로 화면용 데이터를 만들어 응답한다.
@@ -183,29 +199,48 @@ export async function serpSearch<T>(
   // follow: 받은 쪽에서 다음 쪽 조건을 만들어 followPages쪽(기본 1)까지 이어서 받는다 (인기 도시 숙소 60곳). 다음 쪽이 없으면 멈춘다
   // dailyCap: 새로 검색할 때만 세는 하루 상한 (상세 페이지 가격 조회)
   // keyParams: 저장 키를 만들 조건 (없으면 params). 숙소 한 곳 가격은 숙소 이름(q) 없이 token·날짜·인원만으로 저장해 목록·상세가 같은 저장분을 쓴다
-  opts: { fresh?: boolean; onFresh?: (data: T) => void; ttlSec?: number; follow?: (json: Record<string, unknown>) => Record<string, string> | null; followPages?: number; dailyCap?: { scope: string; max: number }; keyParams?: Record<string, string> } = {},
+  // durable: 유료 호출 전에 Supabase 에 남긴 같은 조건 결과를 maxAgeSec 안이면 다시 쓴다 (lib/durable-cache.ts)
+  opts: { fresh?: boolean; onFresh?: (data: T) => void; ttlSec?: number; follow?: (json: Record<string, unknown>) => Record<string, string> | null; followPages?: number; dailyCap?: { scope: string; max: number }; keyParams?: Record<string, string>; durable?: { table: DurableTable; maxAgeSec: number; kind: string } } = {},
 ): Promise<Response> {
+  // 점검용 테스트 모드: 유료 호출 0번, 저장된 값만 (lib/monitor.ts). 키가 없어도 저장분은 읽는다
+  const monitor = isMonitorReq(req);
   const key = process.env.SERPAPI_API_KEY;
-  if (!key) return Response.json({ error: "not_configured" }, { status: 503 });
+  if (!key && !monitor) return Response.json({ error: "not_configured" }, { status: 503 });
 
   const ck = cacheKey("travel", opts.keyParams ?? params, typeof extra === "function" ? "chain" : (extra ?? null), ...(opts.follow ? [`p${(opts.followPages ?? 1) + 1}`] : []));
   // 요청 헤더는 캐시 함수 밖에서 읽는다 (Next 캐시 안에서는 요청 데이터를 못 쓴다)
   const ip = ipOf(req);
   const batch = isBatchReq(req);
+  const human = isHumanReq(req);
   // x-cache-only: 저장된 응답만 읽는다 (없으면 cache_miss, 유료 호출 0번). 홈 카드가 검색 화면과 같은 저장분을 읽을 때 쓴다
-  const cacheOnly = req.headers.get("x-cache-only") === "1";
+  const cacheOnly = req.headers.get("x-cache-only") === "1" || monitor;
+  // 유료 호출 출처: 정기 갱신 = batch, '다시 확인하기' = manual_refresh, 그 밖의 화면 검색 = guest
+  // '다시 확인하기'는 같은 접속 주소·같은 조건 60초에 한 번만 새로 조회한다 (연타 방지). 그 안이면 저장된 값으로 답한다
+  const wantFresh = !!opts.fresh && !cacheOnly; // 정기 갱신(batch)은 오늘 기록이 없을 때만 fresh 로 부른다 (lib/home-batch.ts)
+  const doFresh = wantFresh && refreshAllowed(`${ip}|${ck}`);
+  const source: PaidSource = batch ? "batch" : doFresh ? "manual_refresh" : "guest";
+  if (monitor) countStat("monitor_run");
+  let fromDb = false;
   try {
-    const load = async (): Promise<T | NoStore<T>> => {
-      if (cacheOnly) throw new SearchFail("cache_miss");
+    const load = async (useDb = true): Promise<T | NoStore<T>> => {
+      // 같은 조건이 Supabase 에 maxAgeSec 안의 값으로 남아 있으면 유료 호출 없이 그 값 (배치·점검·손님 검색 모두)
+      if (opts.durable && useDb) {
+        const saved = await readDurable<T>(opts.durable.table, ck, opts.durable.maxAgeSec);
+        if (saved) {
+          fromDb = true;
+          return saved.data;
+        }
+      }
+      if (cacheOnly || !key) throw new SearchFail("cache_miss");
       if (rateLimited(ip)) throw new SearchFail("rate_limited");
       if (opts.dailyCap && dailyCapped(`${opts.dailyCap.scope}:${ip}`, opts.dailyCap.max)) throw new SearchFail("rate_limited");
-      const json = await call(params, key);
+      const json = await call(params, key, 25_000, source);
       let more: Record<string, unknown> | null = null;
       let partial = false;
       const next = typeof extra === "function" ? extra(json) : (extra ?? null);
       if (next) {
         try {
-          more = await call(next, key);
+          more = await call(next, key, 25_000, source);
         } catch {
           partial = true;
         }
@@ -217,7 +252,7 @@ export async function serpSearch<T>(
           const nextPage = opts.follow(last);
           if (!nextPage) break;
           try {
-            last = await call(nextPage, key);
+            last = await call(nextPage, key, 25_000, source);
             after.push(last);
           } catch {
             partial = true; // 다음 쪽이 실패하면 받은 쪽까지만 보여 주고 저장하지 않는다
@@ -226,23 +261,33 @@ export async function serpSearch<T>(
         }
       }
       const data = shape(json, more, after);
-      return partial ? new NoStore(data) : data;
+      if (partial) return new NoStore(data);
+      if (opts.durable) writeDurable(opts.durable.table, ck, data, { kind: opts.durable.kind, source });
+      return data;
     };
-    // fresh: '가격 다시 보기'처럼 지금 값을 꼭 새로 받아야 할 때는 저장된 응답을 쓰지 않는다
-    if (opts.fresh && !cacheOnly) {
-      const out = await load();
+    // fresh: '다시 확인하기'처럼 지금 값을 꼭 새로 받아야 할 때는 저장된 응답을 쓰지 않는다 (Supabase 저장분도 건너뛴다)
+    if (doFresh) {
+      const out = await load(false);
       const data = out instanceof NoStore ? out.data : out;
-      // 다시 확인한 값으로 공용 저장분도 바꿔 둔다 (다른 화면·다른 기기가 옛 가격을 읽지 않게)
+      // 다시 확인한 값으로 공용 저장분도 바꿔 둔다 (다른 화면·다른 기기가 옛 가격을 읽지 않게. Supabase 저장분은 load 가 바꾼다)
       if (!(out instanceof NoStore)) await put(ck, data, opts.ttlSec ?? TRAVEL_CACHE_SEC);
       fresh(opts.onFresh, data);
-      if (!batch) seen(params, false);
+      if (!batch) seen(params, false, human);
       return Response.json(data, { headers: { "x-cache": "BYPASS" } });
     }
+    // 연타로 막힌 '다시 확인하기'는 저장된 값부터 (메모리에 있으면 바로)
+    if (wantFresh && !doFresh) {
+      const mem = memoryHit<T>(ck);
+      if (mem !== undefined) return Response.json(mem, { headers: { "x-cache": "COOLDOWN" } });
+    }
     const { data, hit } = await cached<T>(ck, opts.ttlSec ?? TRAVEL_CACHE_SEC, load);
-    if (!hit) fresh(opts.onFresh, data); // 저장된 응답을 다시 쓸 때는 같은 값이라 넘기지 않는다
-    if (!batch && !cacheOnly) seen(params, !!hit);
-    return Response.json(data, { headers: { "x-cache": hit ? "HIT" : "MISS" } });
+    const reused = !!hit || fromDb;
+    if (!reused) fresh(opts.onFresh, data); // 저장된 응답을 다시 쓸 때는 같은 값이라 넘기지 않는다
+    if (!batch && !cacheOnly) seen(params, reused, human);
+    return Response.json(data, { headers: { "x-cache": reused ? (fromDb ? "HIT-DB" : "HIT") : "MISS" } });
   } catch (e) {
+    // 점검 모드에서 저장분이 없으면 가짜 가격 없이 '캐시 없음' (빈 결과)
+    if (monitor && e instanceof SearchFail && e.kind === "cache_miss") return Response.json(MONITOR_EMPTY, { headers: { "x-cache": "MONITOR-MISS", "Cache-Control": "no-store" } });
     if (e instanceof SearchFail) return failResponse(e.kind);
     console.error("[search] unexpected", scrubKey(e instanceof Error ? `${e.name}: ${e.message}` : String(e)));
     return failResponse("upstream");
@@ -255,7 +300,7 @@ export async function serpRaw(params: Record<string, string>, cacheMs: number): 
   const key = process.env.SERPAPI_API_KEY;
   if (!key) return Response.json({ error: "not_configured" }, { status: 503 });
   try {
-    const { data } = await cached(cacheKey("raw", params), Math.floor(cacheMs / 1000), () => call(params, key));
+    const { data } = await cached(cacheKey("raw", params), Math.floor(cacheMs / 1000), () => call(params, key, 25_000, "guest"));
     return data;
   } catch (e) {
     if (e instanceof SearchFail) return failResponse(e.kind);

@@ -1,6 +1,6 @@
 import "server-only";
 import type { PriceRow } from "./price-history-rows";
-import { cityKey } from "./city-key";
+import { knownCityKey } from "./city-key";
 import { rpc, sb, supabaseOn } from "./supabase-server";
 
 // 숙소 가격 기록을 Supabase(hotel_price_history)에 저장한다. 서버에서만 쓴다.
@@ -9,15 +9,17 @@ import { rpc, sb, supabaseOn } from "./supabase-server";
 
 export const priceHistoryOn = supabaseOn;
 
-// place(목적지)가 비어 있는 줄(숙소 한 곳 가격 확인 등)은 hotels_master.city_key(영어 슬러그)로 채운다. 못 찾으면 비운 채로 둔다
-export async function fillPlaces(rows: PriceRow[]): Promise<PriceRow[]> {
-  const empty = [...new Set(rows.filter((r) => !r.place?.trim()).map((r) => r.property_token))];
+// 2026-12-02 D-12: 새로 저장하는 place 는 아는 도시의 영어 소문자 슬러그 하나('osaka')만. 호텔 이름·모르는 글자는 넣지 않는다.
+// 비거나 모르는 줄(숙소 한 곳 가격 확인 등)은 hotels_master.city_key 가 아는 도시일 때만 그 값으로 채운다. 그래도 모르면 비운다 (지어내지 않는다)
+export async function fillPlaces(input: PriceRow[]): Promise<PriceRow[]> {
+  const rows = input.map((r) => ({ ...r, place: knownCityKey(r.place) || null }));
+  const empty = [...new Set(rows.filter((r) => !r.place).map((r) => r.property_token))];
   if (!empty.length) return rows;
   try {
     const found = await sb<{ property_token: string; city_key: string }[]>(
       `hotels_master?property_token=in.(${empty.map((t) => encodeURIComponent(`"${t.replace(/"/g, "")}"`)).join(",")})&select=property_token,city_key`,
     );
-    const city = new Map((found ?? []).map((m) => [m.property_token, cityKey(m.city_key)]));
+    const city = new Map((found ?? []).map((m) => [m.property_token, knownCityKey(m.city_key)]));
     return rows.map((r) => (r.place?.trim() ? r : { ...r, place: city.get(r.property_token) || null }));
   } catch (e) {
     console.error("[price-history] place", e instanceof Error ? e.message : e);

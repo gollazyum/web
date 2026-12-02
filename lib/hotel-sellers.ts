@@ -166,6 +166,12 @@ export const HOTEL_SELLERS_PENDING: readonly HotelSellerKey[] = ["yeogi", "myrea
 // 홈 '비교하는 예약처'에 쓰는 목록: 결과 패널에 실제로 가격이 오는 곳만 (허용 목록 - 준비 중)
 export const HOTEL_SELLERS_LIVE: readonly HotelSellerKey[] = HOTEL_SELLERS_SHOWN.filter((k) => !HOTEL_SELLERS_PENDING.includes(k));
 
+// 2026-12-02 D-10: 비교 예약처는 이 파일 한 곳에서만 정한다.
+// - ALLOWED_VENDORS: /hotels · /chat · 홈 카드 최저가 · DB 최저가(hotel_price_history best_vendor) 계산이 쓰는 허용 목록 (hotelSellerKey/allowedSellers)
+// - COMPARED_VENDOR_NAMES: 홈 위 '함께 비교하는 예약처'와 아래 '비교하는 예약처' 문구가 같이 쓰는 이름 (실제 가격이 오는 곳만)
+export const ALLOWED_VENDORS = HOTEL_SELLERS_SHOWN;
+export const COMPARED_VENDOR_NAMES: readonly string[] = HOTEL_SELLERS_LIVE.map((k) => HOTEL_SELLER_ALLOWLIST.find((s) => s.key === k)?.ko ?? k);
+
 // 판매처 이름·공식 플래그·링크로 허용 목록 중 하나를 찾는다. 없거나 지금 보여 주지 않는 곳이면 null (결과에서 뺀다)
 export function hotelSellerKey(name: string | null | undefined, official = false, link?: string | null): HotelSellerKey | null {
   const key = anySellerKey(name, official, link);

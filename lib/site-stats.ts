@@ -28,6 +28,16 @@ export const STAT_METRICS = [
   "out_stay", // 숙소 '예약처에서 보기' 클릭
   "out_flight", // 항공 '예약하러 가기' 클릭
   "batch_paid", // 홈 관심 여행지 정기 갱신이 쓴 유료 호출 수 (lib/home-batch.ts, 배치 하루 한도용)
+  // 2026-12-02 Part 1: 아래는 새 항목. 위 항목은 예전과 똑같이 센다 (기존 집계는 바꾸지 않는다)
+  "monitor_run", // 점검용 테스트 모드 요청 (x-triphint-monitor). 손님 숫자·유료 횟수에는 넣지 않는다
+  "guest_paid", // 손님 검색이 실제로 쓴 유료 호출 (저장분 재사용 제외)
+  "refresh_paid", // 손님이 '다시 확인하기'를 눌러 쓴 유료 호출
+  "auto_paid", // 자동 작업(가격 지킴이 크론·홈 정기 갱신)이 실제로 쓴 유료 호출
+  "human_search_stay", // 사람(우리 화면에서 보낸 브라우저 요청)의 숙소 목록 검색
+  "human_search_flight",
+  "human_search_price",
+  "auto_search", // 사람이 아닌 검색 (봇·직접 호출 스크립트 등. 정기 갱신·점검 모드는 원래 세지 않는다)
+  "ai_tokens_cached_in", // AI 입력 중 프롬프트 캐시에서 읽은 토큰 (비용 약 1/10)
 ] as const;
 export type StatMetric = (typeof STAT_METRICS)[number];
 
@@ -71,8 +81,19 @@ export function countCity(key: string): void {
 }
 
 // AI 사용량(토큰) 기록. usage가 없으면 아무것도 하지 않는다
-export function countTokens(usage: { input_tokens?: number | null; output_tokens?: number | null } | null | undefined): void {
+// ai_tokens_in 은 예전처럼 캐시를 쓰지 않은 입력 토큰(input_tokens)만. 캐시 읽기는 ai_tokens_cached_in, 캐시 쓰기는 ai_tokens_in 에 더한다
+export function countTokens(usage: { input_tokens?: number | null; output_tokens?: number | null; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null } | null | undefined): void {
   if (!usage) return;
-  if (usage.input_tokens) countStat("ai_tokens_in", usage.input_tokens);
+  const fresh = (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
+  if (fresh) countStat("ai_tokens_in", fresh);
+  if (usage.cache_read_input_tokens) countStat("ai_tokens_cached_in", usage.cache_read_input_tokens);
   if (usage.output_tokens) countStat("ai_tokens_out", usage.output_tokens);
+}
+
+// 요청이 사람(우리 화면의 브라우저)에게서 왔는지. 브라우저 fetch 는 sec-fetch-site: same-origin 을 붙이고, 봇·스크립트는 대개 붙이지 않는다
+const BOT_UA = /bot|crawl|spider|slurp|curl|wget|python|httpclient|axios|node-fetch|undici|go-http|java\/|headless|lighthouse|monitor|preview/i;
+export function isHumanReq(req: Request): boolean {
+  const ua = req.headers.get("user-agent") ?? "";
+  if (!ua || BOT_UA.test(ua)) return false;
+  return req.headers.get("sec-fetch-site") === "same-origin";
 }

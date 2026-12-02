@@ -26,36 +26,55 @@ const int = (v: string | undefined, def: number) => {
 };
 // 한 번 실행할 때 쓰는 최대 유료 호출 수 (인기 도시 한 곳 목록 = 최대 4번). BATCH_MAX_PAID_CALLS
 export const batchMaxCalls = () => int(process.env.BATCH_MAX_PAID_CALLS, 4);
-// 배치가 하루에 쓰는 최대 유료 호출 수 (손님 검색과 따로 센다). BATCH_DAILY_PAID_CAP, 0이면 배치를 끈다
-export const batchDailyCap = () => int(process.env.BATCH_DAILY_PAID_CAP, 24);
+// 배치가 하루에 쓰는 최대 유료 호출 수 (손님 검색과 따로 센다). BATCH_DAILY_PAID_CAP, 0이면 배치를 끈다.
+// 기본 36: 도시 3곳 × 관찰 날짜 3개 × 인기 도시 한 번(최대 4번 호출)
+export const batchDailyCap = () => int(process.env.BATCH_DAILY_PAID_CAP, 36);
 
-// 손님이 실제로 찾은 조건(목록 기록) 중 곧 저장 시간이 끝나거나 방금 끝난 것. 체크인이 7일 안이면 저장 시간이 1시간이라 넣지 않는다
-export type SeenRow = { place: string | null; stay_date: string; nights: number; adults: number; updated_at: string };
-const EXPIRE_MS = 12 * 3_600_000;
-export function userConds(rows: SeenRow[], cities: string[], now = Date.now()): BatchCond[] {
-  const far = plusDays(kstDay(now), 7);
-  const seen = new Map<string, { c: BatchCond; at: number }>();
-  for (const r of rows) {
-    const at = Date.parse(r.updated_at);
-    if (!r.place || !Number.isFinite(at) || r.stay_date <= far || !cities.includes(cityKey(r.place))) continue;
-    const age = now - at;
-    if (age < EXPIRE_MS - 60 * 60_000 || age > EXPIRE_MS + 60 * 60_000) continue; // 끝나기 1시간 전 ~ 끝난 뒤 1시간
-    const c: BatchCond = { q: r.place.trim(), checkIn: r.stay_date, checkOut: plusDays(r.stay_date, r.nights), adults: r.adults, why: "user" };
-    const k = `${cityKey(c.q)}|${c.q}|${c.checkIn}|${c.checkOut}|${c.adults}`;
-    const old = seen.get(k);
-    if (!old || at > old.at) seen.set(k, { c, at });
-  }
-  return [...seen.values()].sort((a, b) => a.at - b.at).map((x) => x.c);
+// ---------- 2026-12-02 Part 1 B-7: 고정 관찰 날짜 묶음 ----------
+// 예전: 실행마다 '3주 뒤 하루'만 받아 날짜가 매일 바뀌었다 → 같은 숙박일의 가격 흐름이 쌓이지 않았다.
+// 지금: 다가오는 2~4주 안 금요일 체크인 2박(금~일) 3개(BATCH_OBS_DATES로 3~4개)를 정해, 도시×날짜마다 하루 1번만 기록한다.
+// 같은 금요일은 약 3주 동안 매일 기록돼 같은 숙박일 위에 '평소보다' 비교 근거가 쌓인다
+export const OBS_START_DAYS = 14;
+export const OBS_NIGHTS = 2;
+export function obsCount(env = process.env.BATCH_OBS_DATES): number {
+  const n = Number(env);
+  return Number.isInteger(n) && n >= 3 && n <= 4 ? n : 3;
 }
 
-// 순서: 손님이 찾았던 조건(곧 끝남) → 홈 기본 조건의 도시들을 실행마다 돌아가며 (slot: 실행 번호)
-export function planBatch(user: BatchCond[], cities: string[], names: Record<string, string>, slot: number, now = Date.now()): BatchCond[] {
-  const d = homeDefaultCond(now);
+const fridayFrom = (iso: string) => plusDays(iso, (5 - new Date(`${iso}T00:00:00Z`).getUTCDay() + 7) % 7);
+
+// 관찰 체크인 날짜들 (금요일, 오늘+14일 이후 첫 금요일부터 1주 간격)
+export function observationDates(now = Date.now(), count = obsCount()): string[] {
+  const first = fridayFrom(plusDays(kstDay(now), OBS_START_DAYS));
+  return Array.from({ length: count }, (_, i) => plusDays(first, i * 7));
+}
+
+// 한국 시간 22:00~07:00 에는 배치를 돌리지 않는다
+export function inQuietHours(now = Date.now()): boolean {
+  const h = new Date(now + 9 * 3_600_000).getUTCHours();
+  return h >= 22 || h < 7;
+}
+
+export const CITY_LOCK_MS = 60 * 60_000; // 같은 도시는 1시간 안에 두 번 조회하지 않는다
+
+export type RunLog = { city_key: string; check_in: string; run_day: string; run_at: string };
+
+// 이번 실행에 받을 조건: 오늘 아직 안 받은 (도시, 관찰 날짜) 중, 최근 1시간 안에 받은 도시는 빼고, 한 도시는 한 번에 하나만.
+// 순서: 가까운 날짜 먼저, 같은 날짜는 실행 번호(slot)로 도시를 돌아가며
+export function planBatch(cities: string[], names: Record<string, string>, slot: number, logs: RunLog[], now = Date.now()): BatchCond[] {
+  const today = kstDay(now);
+  const done = new Set(logs.filter((l) => l.run_day === today).map((l) => `${l.city_key}|${l.check_in}`));
+  const locked = new Set(logs.filter((l) => now - Date.parse(l.run_at) < CITY_LOCK_MS).map((l) => l.city_key));
   const n = cities.length;
-  const home = cities.map((_, i) => cities[(i + (n ? slot % n : 0)) % n]).map((k): BatchCond => ({ q: names[k] ?? k, ...d, why: "home" }));
-  // 같은 검색어·날짜·인원은 한 번만 (검색 저장 키가 같다)
-  const key = (c: BatchCond) => `${c.q.toLowerCase()}|${c.checkIn}|${c.checkOut}|${c.adults}`;
-  const out = new Map<string, BatchCond>();
-  for (const c of [...user, ...home]) if (!out.has(key(c))) out.set(key(c), c);
-  return [...out.values()];
+  const order = cities.map((_, i) => cities[(i + (n ? slot % n : 0)) % n]);
+  const out: BatchCond[] = [];
+  const used = new Set<string>();
+  for (const checkIn of observationDates(now)) {
+    for (const k of order) {
+      if (locked.has(k) || used.has(k) || done.has(`${k}|${checkIn}`)) continue;
+      out.push({ q: names[k] ?? k, checkIn, checkOut: plusDays(checkIn, OBS_NIGHTS), adults: 2, why: "home" });
+      used.add(k);
+    }
+  }
+  return out;
 }

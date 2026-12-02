@@ -148,7 +148,8 @@ export function monthCost(
   let aiKrw: number | null = null;
   if (stats) {
     const tok = (metric: string) => stats.filter((r) => r.day.startsWith(month) && r.metric === metric).reduce((a, r) => a + r.n, 0);
-    const usd = (tok("ai_tokens_in") / 1e6) * AI_USD_PER_M_IN + (tok("ai_tokens_out") / 1e6) * AI_USD_PER_M_OUT;
+    // 캐시에서 읽은 입력(ai_tokens_cached_in)은 입력 단가의 1/10 (2026-12-02 프롬프트 캐싱)
+    const usd = (tok("ai_tokens_in") / 1e6) * AI_USD_PER_M_IN + (tok("ai_tokens_cached_in") / 1e6) * AI_USD_PER_M_IN * 0.1 + (tok("ai_tokens_out") / 1e6) * AI_USD_PER_M_OUT;
     aiKrw = Math.round(usd * KRW_PER_USD);
   }
   return { month, paid, paidProjected: project(paid), aiKrw, aiKrwProjected: project(aiKrw) };

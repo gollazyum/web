@@ -49,6 +49,12 @@ export function jsonError(status: number, error: string, why?: string) {
   return Response.json(why ? { error, why } : { error }, { status, headers: why ? { "x-ai-fail": why } : undefined });
 }
 
+// 바뀌지 않는 지시문(system)을 맨 앞에 두고 프롬프트 캐시를 켠다 (2026-12-02 C-8). 동적 데이터(목록·질문)는 messages 쪽, 맨 뒤.
+// Haiku 5.5 는 512토큰 이상이면 캐시된다 → 같은 모드의 두 번째 요청부터 지시문 입력은 약 1/10 값 (site_daily_stats ai_tokens_cached_in)
+export function cachedSystem(system: string): Anthropic.Beta.BetaTextBlockParam[] {
+  return [{ type: "text", text: system, cache_control: { type: "ephemeral" } }];
+}
+
 // system과 대화 기록으로 Claude를 부르고, 답을 받는 대로 글자 흐름으로 보낸다
 export function streamReply(system: string, messages: Anthropic.Beta.BetaMessageParam[]): Response {
   client ??= new Anthropic();
@@ -56,7 +62,7 @@ export function streamReply(system: string, messages: Anthropic.Beta.BetaMessage
     model: MODEL,
     max_tokens: 2048,
     output_config: { effort: "low" },
-    system,
+    system: cachedSystem(system),
     messages,
   });
 
@@ -118,7 +124,7 @@ export async function jsonReply<T>(system: string, user: string | Anthropic.Beta
         model: MODEL,
         max_tokens: maxTokens,
         output_config: { effort: "low", format: { type: "json_schema", schema } },
-        system,
+        system: cachedSystem(system),
         messages: [{ role: "user", content: user }],
       },
       // 함수 최대 60초 안에 끝나도록: 한 번 25초, SDK 재시도 1번까지 (429·5xx·연결 오류만 다시 보냄)

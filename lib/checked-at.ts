@@ -1,5 +1,5 @@
-// 가격 확인 시각 한 줄. 모든 화면(목록·지도·상세·홈·내 여행)이 같은 글자로 쓴다.
-// 1시간 안: "방금 확인" / "12분 전 확인". 그 밖: "11월 27일 16:47 확인" (한국 시각)
+// 가격 확인 시각 한 줄. 모든 화면(목록·지도·상세·홈·내 여행)이 같은 글자로 쓴다. 24시간제 (2026-12-02 C-9).
+// 1분 안: "방금 확인" / 1시간 안: "12분 전 확인" / 1~23시간: "3시간 전 확인 · 12월 2일 14:15" / 24시간 이상: "12월 2일 14:15 확인" (한국 시각)
 // at: Unix ms 숫자 또는 ISO 문자열
 
 export function checkedMs(at: number | string | null | undefined): number | null {
@@ -17,11 +17,21 @@ export function checkedText(at: number | string | null | undefined, now = Date.n
   const d = new Date(ms + 9 * 3_600_000); // 한국 시각
   const hh = String(d.getUTCHours()).padStart(2, "0");
   const mm = String(d.getUTCMinutes()).padStart(2, "0");
-  return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${hh}:${mm} 확인`;
+  const when = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${hh}:${mm}`;
+  const hours = Math.floor(mins / 60);
+  return hours < 24 ? `${hours}시간 전 확인 · ${when}` : `${when} 확인`;
+}
+
+// 확인한 지 이 시간이 넘은 가격 옆에만 '다시 확인하기' 버튼을 보인다 (누를 때만 유료 조회 1번)
+export const RECHECK_AFTER_MS = 6 * 3_600_000;
+export function needsRecheck(at: number | string | null | undefined, now = Date.now()): boolean {
+  const ms = checkedMs(at);
+  return ms !== null && now - ms > RECHECK_AFTER_MS;
 }
 
 // 배치·저장 기록(hotel_price_history.recorded_at 등)의 확인 시각 한 줄 (2026-11-28).
-// 시각이 있는 값(ISO 문자열): "오늘 오전 9시 기준" / "어제 오후 6시 기준" / "11월 26일 오후 2시 기준" (한국 시각)
+// 시각이 있는 값(ISO 문자열): 24시간제 (2026-12-02). 하루 안: "오늘 0:15 기준 · 약 3시간 전 확인" (1시간 안이면 "· 12분 전 확인"),
+// 하루 넘으면 "11월 26일 14:00 기준" (한국 시각)
 // 날짜만 있는 값("2026-11-28"): "오늘 기준" / "어제 기준" / "11월 26일 기준"
 // '실시간'이라는 말은 쓰지 않는다
 export function recordedText(at: string | null | undefined, now = Date.now()): string {
@@ -35,8 +45,10 @@ export function recordedText(at: string | null | undefined, now = Date.now()): s
   if (dateOnly) return `${label} 기준`;
   const h = new Date(ms + 9 * 3_600_000).getUTCHours();
   const m = new Date(ms + 9 * 3_600_000).getUTCMinutes();
-  const hour = `${h < 12 ? "오전" : "오후"} ${h % 12 === 0 ? 12 : h % 12}시${m ? ` ${m}분` : ""}`;
-  return `${label} ${hour} 기준`;
+  const base = `${label} ${h}:${String(m).padStart(2, "0")} 기준`;
+  const mins = Math.floor((now - ms) / 60_000);
+  if (mins < 0 || mins >= 24 * 60) return base;
+  return mins < 60 ? `${base} · ${Math.max(1, mins)}분 전 확인` : `${base} · 약 ${Math.floor(mins / 60)}시간 전 확인`;
 }
 
 // 12시간이 지난 마지막 확인가 한 줄: "11월 30일 08:13 확인 · 변동 가능" (금액은 '예상' 꼬리표와 같이 쓴다)

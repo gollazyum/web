@@ -20,7 +20,7 @@ export async function GET() {
       recorded_at: `gte.${since}`,
       stay_date: `gt.${today}`,
       place: "not.is.null",
-      total_krw: "not.is.null",
+      total_krw: "gt.0", // 빈 가격 행(NULL·0)은 빼고 (2026-12-02 D-12)
       order: "recorded_at.desc",
       limit: "1000",
     });
@@ -38,6 +38,7 @@ export async function GET() {
       adults: "eq.2",
       recorded_at: `gte.${new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10)}`,
       property_token: `in.(${tokens.map((t) => `"${t.replace(/"/g, "")}"`).join(",")})`,
+      total_krw: "gt.0",
       limit: "5000",
     });
     const history = (await sb<(HistoryRow & { property_token: string })[]>(`hotel_price_history?${hq}`)) ?? [];

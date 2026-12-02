@@ -21,6 +21,7 @@ export async function savedList(q: { q: string; checkIn: string; checkOut: strin
       stay_date: `eq.${q.checkIn}`,
       nights: `eq.${nights}`,
       adults: `eq.${q.adults}`,
+      total_krw: "gt.0", // 빈 가격 행(목록 예상가 0·NULL)은 빼고 (2026-12-02 D-12)
       place: `in.(${places.map((p) => `"${p.replace(/"/g, "")}"`).join(",")})`,
       order: "updated_at.desc",
       limit: "300",

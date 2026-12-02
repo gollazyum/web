@@ -22,7 +22,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     if (row.last_checked_at && now - Date.parse(row.last_checked_at) < RECHECK_COOLDOWN_MS) {
       return Response.json({ watch: publicRow(row), message: "방금 확인했어요. 10분 뒤에 다시 확인할 수 있어요" });
     }
-    const prices = await stayPricesFor(row, 20_000);
+    const prices = await stayPricesFor(row, 20_000, "manual_refresh"); // 손님이 누른 확인은 하루 상한으로 막지 않는다
     const [next] = await applyPrices([row], prices, now);
     return Response.json({ watch: publicRow(next) });
   } catch (e) {

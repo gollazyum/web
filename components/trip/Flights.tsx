@@ -17,6 +17,7 @@ import { Sheet } from "./Sheet";
 export type FlightData = { query: FlightQuery; options: FlightOption[]; picks: { n: number; reason: string }[]; insights?: FlightInsights };
 
 import { FlightTrend, type FlightInsights } from "./FlightTrend";
+import { checkedText } from "@/lib/checked-at";
 
 export { flightLink };
 
@@ -535,6 +536,7 @@ export function FlightBrowser({ data, aiPending, aiOff, onAiRetry, onBack, bare,
           <p className="tb-results-note">
             항공편 {shown.length}편 · <span className="tb-pc-only">{aiPending ? "AI가 조건에 맞는 편을 살펴보는 중이에요" : aiOff ? `확인한 낮은 가격 ${Math.min(3, picks.length)}편을 위에 모았어요` : `AI 추천 ${Math.min(3, picks.length)}편을 위에 모았어요`} · </span>
             {paxOf(q)}명 {q.ret ? "왕복" : "편도"} 예상 총액(최종 금액은 결제 화면에서 확인)
+            {data.insights?.checkedAt ? ` · ${checkedText(data.insights.checkedAt)}` : ""}
           </p>
           <span className="tb-pc-only">{!aiOff && <AiSortInfo kind="flight" />}</span>
           {!bare && aiOff && !aiPending && <AiOffNote onRetry={onAiRetry} />}

@@ -24,6 +24,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
       property_token: `eq.${token}`,
       adults: `eq.${adults}`,
       recorded_at: `gte.${since}`,
+      total_krw: "gt.0", // 빈 가격 행은 빼고 (2026-12-02 D-12)
       order: "recorded_at.desc",
       limit: "500",
     });

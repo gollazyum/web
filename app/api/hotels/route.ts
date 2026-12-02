@@ -9,11 +9,13 @@ import { listRows, verifiedRow } from "@/lib/price-history-rows";
 import { isNearCheckIn, priceCacheSec, stayCacheSec } from "@/lib/stay-cache";
 import { POPULAR_CACHE_SEC, popularCity } from "@/lib/popular-stay-cities";
 import { recordMaster } from "@/lib/hotels-master";
-import { cityKey as toCityKey, placeForRecord } from "@/lib/city-key";
+import { canonicalCityQuery, cityKey as toCityKey, knownCityKey, placeForRecord } from "@/lib/city-key";
 import { countCity } from "@/lib/site-stats";
 import { recordSnapshot } from "@/lib/seller-snapshot";
 import { supabaseOn } from "@/lib/supabase-server";
 import { savedList } from "@/lib/saved-list";
+import { isMonitorReq } from "@/lib/monitor";
+import { STAY_REUSE_SEC } from "@/lib/durable-cache";
 
 // 호텔 가격 조회. 외부 검색 결과를 받아 화면용으로 줄인다.
 // token 없이 부르면 호텔 목록, token을 주면 그 호텔의 예약 사이트별 가격.
@@ -40,7 +42,8 @@ function parseQuery(body: unknown) {
   if (page !== undefined && (typeof page !== "string" || !page || page.length > 500)) return null;
   // stars: 성급만 다시 찾을 때 "4" 또는 "4,5" (검색이 2~5성만 받는다)
   if (stars !== undefined && (typeof stars !== "string" || !STARS.test(stars))) return null;
-  return { q: normalizeText(q), checkIn, checkOut, adults, childAges: (childAges as number[] | undefined) ?? [], token: token as string | undefined, page: page as string | undefined, stars: stars as string | undefined, fresh: fresh === true, detail: detail === true, place: typeof place === "string" && place.trim() ? normalizeText(place).slice(0, 100) : null };
+  // 도시 이름만 적은 검색어는 대표 이름 하나로 ('Osaka'·'오사카부' → '오사카'): 같은 도시는 같은 검색·같은 저장분을 쓴다
+  return { q: token === undefined ? canonicalCityQuery(normalizeText(q)) : normalizeText(q), checkIn, checkOut, adults, childAges: (childAges as number[] | undefined) ?? [], token: token as string | undefined, page: page as string | undefined, stars: stars as string | undefined, fresh: fresh === true, detail: detail === true, place: typeof place === "string" && place.trim() ? normalizeText(place).slice(0, 100) : null };
 }
 
 type Rate = { extracted_lowest?: number };
@@ -222,9 +225,11 @@ export async function POST(req: Request) {
     // 새로 받은 예약처 가격은 응답을 보낸 뒤 가격 기록에 남긴다 (q는 숙소 이름)
     // 예약처 3곳 이상이면 홈 '실제 검색 예시' 카드용 스냅샷도 남긴다 (place: 그 검색의 도시, 검색 조건에는 넣지 않는다)
     const onFresh = (d: HotelPrices) => {
-      const row = verifiedRow(token, q.q, d.sources, q);
+      const found = verifiedRow(token, q.q, d.sources, q);
+      // 확인가 줄의 place: 화면이 보낸 검색 도시(아는 도시면 슬러그), 없으면 저장할 때 hotels_master 로 채운다
+      const row = found ? { ...found, place: knownCityKey(q.place) || null } : null;
       after(async () => {
-        await Promise.all([row ? recordPrices([row]) : null, recordSnapshot(token, q.q, q.place, q, d.sources)]);
+        await Promise.all([row ? recordPrices([row]) : null, recordSnapshot(token, q.q, knownCityKey(q.place) || null, q, d.sources)]);
       });
     };
     // 예약처별 가격은 12시간 저장해 두고 같이 쓴다. 목록 행·상세 페이지가 같은 저장분을 쓴다.
@@ -236,6 +241,7 @@ export async function POST(req: Request) {
       fresh: q.fresh,
       keyParams,
       ttlSec: priceCacheSec(q.checkIn),
+      durable: { table: "stay_search_cache" as const, maxAgeSec: STAY_REUSE_SEC, kind: "price" },
       ...(q.detail ? { dailyCap: { scope: "detail", max: DETAIL_DAILY_CAP } } : {}),
       ...(supabaseOn() ? { onFresh } : {}),
     }); // fresh: 다시 확인할 때는 저장된 가격을 쓰지 않는다
@@ -245,12 +251,14 @@ export async function POST(req: Request) {
   // 새로 받은 목록 예상가는 응답을 보낸 뒤 가격 기록에 남기고 (place는 아는 도시면 영어 슬러그 하나: 'osaka'), 숙소 좌표·기본 정보는 hotels_master에 쌓는다 (둘 다 실패해도 응답과 무관)
   const city = popularCity(q.q);
   const cityKey = city ?? toCityKey(q.q); // 영어 소문자 슬러그 하나로 (lib/city-key.ts)
-  if (!q.page && !q.stars && !isBatchReq(req) && req.headers.get("x-cache-only") !== "1") countCity(cityKey); // 관리자 화면 인기 도시 (첫 검색만, 더 보기·성급 필터는 빼고)
+  if (!q.page && !q.stars && !isBatchReq(req) && !isMonitorReq(req) && req.headers.get("x-cache-only") !== "1") countCity(cityKey); // 관리자 화면 인기 도시 (첫 검색만, 더 보기·성급 필터는 빼고)
   const onFresh = (d: HotelResults) =>
     after(async () => {
-      await Promise.all([priceHistoryOn() ? recordPrices(listRows(d.options, { ...q, place: placeForRecord(q.q) })) : null, recordMaster(d.options, cityKey)]);
+      await Promise.all([priceHistoryOn() ? recordPrices(listRows(d.options, { ...q, place: knownCityKey(q.q) || placeForRecord(q.q) })) : null, recordMaster(d.options, cityKey)]);
     });
-  const opts = { ttlSec, ...(supabaseOn() ? { onFresh } : {}) };
+  // 같은 조건(검색어·날짜·인원·쪽)이 3시간 안에 조회돼 Supabase 에 남아 있으면 유료 호출 없이 그 값 (lib/durable-cache.ts)
+  // fresh: 목록은 정기 갱신(batch)이 '오늘 기록이 없는 관찰 날짜'를 새로 받을 때만 쓴다 (손님 목록 검색은 저장분 재사용)
+  const opts = { ttlSec, fresh: q.fresh && isBatchReq(req), durable: { table: "stay_search_cache" as const, maxAgeSec: STAY_REUSE_SEC, kind: "list" }, ...(supabaseOn() ? { onFresh } : {}) };
   // "호텔 더 보기": Google은 한 번에 20곳 안팎만 주므로 다음 쪽을 따로 부른다 (검색 1번 요금). 다음 쪽은 기본 순서 그대로
   if (q.page) {
     params.next_page_token = q.page;
@@ -274,7 +282,7 @@ export async function POST(req: Request) {
 // 첫 쪽 검색이 외부 오류·사용량 소진으로 막히면, 같은 조건으로 저장된 예상가 목록을 대신 보여 준다 (유료 호출 0번).
 // 저장된 목록도 없으면 원래 오류 응답 그대로 (화면이 다시 시도·예약처 바로가기를 보여 준다). 너무 잦은 요청(429)과 홈 카드 읽기는 그대로 둔다
 async function withSaved(q: NonNullable<ReturnType<typeof parseQuery>>, req: Request, res: Response): Promise<Response> {
-  if (res.ok || (res.status !== 502 && res.status !== 503) || req.headers.get("x-cache-only") === "1" || isBatchReq(req)) return res;
+  if (res.ok || (res.status !== 502 && res.status !== 503) || req.headers.get("x-cache-only") === "1" || isBatchReq(req) || isMonitorReq(req)) return res;
   const saved = await savedList(q);
   if (!saved) return res;
   console.info("[hotels] saved list", JSON.stringify({ status: res.status, n: saved.options.length }));

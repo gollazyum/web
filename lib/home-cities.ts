@@ -1,4 +1,4 @@
-import { cityKey, CITY_ALIASES } from "./city-key";
+import { cityKey, CITY_ALIASES, placeVariants } from "./city-key";
 
 // 홈 도시 카드 "N박 총액 ○원부터" 계산 (app/api/home/cities)
 export type CityRow = { place: string | null; total_krw: number | null; recorded_at: string; updated_at?: string | null };
@@ -13,6 +13,7 @@ export function placeAliases(names: string[]): string[] {
     if (!k) continue;
     out.add(k);
     for (const a of CITY_ALIASES.find((c) => c.key === k)?.names ?? []) out.add(a);
+    for (const a of placeVariants(k)) out.add(a); // '오사카부' · '도쿄도' 같은 예전 기록 이름까지 (2026-12-02 D-12)
   }
   return [...out];
 }

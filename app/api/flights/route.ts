@@ -1,6 +1,7 @@
 import type { FlightOption, FlightResults } from "@/lib/flights";
 import { airlineKo } from "@/lib/flight-filters";
 import { DATE, serpSearch, today } from "@/lib/serpapi";
+import { flightCacheSec } from "@/lib/durable-cache";
 
 // 실시간 항공권 가격. SerpApi의 Google Flights 결과를 받아 화면용으로 줄인다.
 export const runtime = "nodejs";
@@ -105,6 +106,7 @@ function shape(raw: Record<string, unknown>): FlightResults {
     level: insights?.price_level ?? null,
     typical: insights?.typical_price_range ?? null,
     history: priceHistory(insights?.price_history),
+    checkedAt: Date.now(), // 이 결과를 실제로 받은 시각 (저장분을 다시 써도 그대로 → 화면 '○분 전 확인')
   };
 }
 
@@ -128,5 +130,7 @@ export async function POST(req: Request) {
   if (q.cabin !== "y") params.travel_class = CABIN[q.cabin];
   // 왕복 첫 검색에는 가는 편만 온다. 카드의 '상세 보기'를 누르면 그 가는 편의 토큰으로 오는 편을 한 번 더 찾는다
   if (q.token) params.departure_token = q.token;
-  return serpSearch(req, params, shape);
+  // 같은 조건(출발·도착·편도/왕복·날짜·인원·좌석 등급)은 6시간 동안 저장된 결과를 쓴다 (서버 캐시 + Supabase flight_search_cache)
+  const ttlSec = flightCacheSec();
+  return serpSearch(req, params, shape, undefined, { ttlSec, durable: { table: "flight_search_cache", maxAgeSec: ttlSec, kind: q.token ? "return" : "search" } });
 }
