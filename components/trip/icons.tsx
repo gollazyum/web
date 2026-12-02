@@ -77,3 +77,7 @@ export const IconSort = ({ size }: P) => (
 export const IconGrid = ({ size }: P) => (
   <svg {...base(size)}><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>
 );
+// '가격 보기' 버튼 옆 작은 화살표 (사이트 안 상세·비교 화면으로 이동)
+export const IconArrow = ({ size = 14 }: P) => (
+  <svg {...base(size)} strokeWidth={2.2}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+);

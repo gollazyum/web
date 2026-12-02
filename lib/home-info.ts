@@ -16,7 +16,7 @@ export const HOME_ROUTES: { to: string; toLabel: string; name: string }[] = [
 export const HOME_TRUST: { title: string; text: string }[] = [
   { title: "검색과 비교는 바로 무료", text: "숙소와 항공권 검색·비교에는 요금이 없어요." },
   { title: "예약과 결제는 공식 예약처에서", text: "결제·취소·환불은 이동한 예약처의 정책을 따라요." },
-  { title: "수수료 추가 없는 정직한 금액", text: "예약처에서 받는 수수료는 결제 금액에 더해지지 않아요." },
+  { title: "수수료 추가 없음", text: "예약처에서 받는 수수료는 결제 금액에 더해지지 않아요." },
 ];
 
 // 홈 '단 한 번의 검색으로 끝내고, 체크인까지 지키는 가격' 3단계

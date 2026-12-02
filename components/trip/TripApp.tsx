@@ -9,7 +9,7 @@ import { labelForCode, loadAirports, searchCities, searchPlaces } from "@/lib/ai
 import { unknownPlace } from "@/lib/place-check";
 import { brand, BRAND_AI_NAME, BRAND_NAME } from "@/lib/brand";
 import { today as localToday } from "@/lib/dates";
-import { COMPARED_VENDOR_NAMES, HOTEL_SELLERS_PENDING, sellerDef, sellerSearchUrl } from "@/lib/hotel-sellers";
+import { COMPARED_VENDOR_NAMES, HOTEL_SELLERS_PENDING, sellerSearchUrl } from "@/lib/hotel-sellers";
 import type { HotelOption } from "@/lib/hotels";
 import { EMPTY_PROFILE, profileLines, readSaved, TASTE_KEY, withProfile, type TasteProfile, type TasteSaved, type TasteStatus } from "@/lib/taste";
 import { site } from "@/lib/site";
@@ -80,7 +80,7 @@ import { getVerified, prefetchPrices, rankItemsOf, shownCost, shownPrice, useLaz
 import { cityFirst } from "@/lib/city-bounds";
 import { budgetQuestion, fixAskCount, readBudget, totalBudget } from "@/lib/budget-read";
 import { checkFlightReason } from "@/lib/flight-reason";
-import { budgetFit, conditionLine, facilityTags, KID_AMENITY, partyReason, stationOf } from "@/lib/stay-reason";
+import { budgetLead, budgetTag, conditionLine, endDot, facilityTags, KID_AMENITY, partyReason, stationStraightOf, type BudgetTag } from "@/lib/stay-reason";
 import { setSavedList, type SavedBase } from "./saved-price";
 import type { Trip } from "@/lib/trips";
 import { flightLink } from "@/lib/flights";
@@ -116,7 +116,8 @@ function warmChunks() {
   void loadFlights();
   void loadSeller();
 }
-import { IconBack, IconBed, IconChatStar, IconClose, IconCompass, IconHeart, IconHome, IconOut, IconPlane, IconPlus, IconSpark, IconUp, IconUser } from "./icons";
+import { IconArrow, IconBack, IconBed, IconChatStar, IconClose, IconCompass, IconHeart, IconHome, IconOut, IconPlane, IconPlus, IconSpark, IconUp, IconUser } from "./icons";
+import { sellerCountText } from "./seller-count";
 import { PriceWatchBox, useDrops } from "./PriceWatch";
 import { BookingWatchBox } from "./BookingWatch";
 import { MySettings } from "./MySettings";
@@ -715,7 +716,11 @@ export function TripApp() {
     const place = placeIn(said);
     const d = datesIn(said, localToday());
     const adults = adultsIn(said);
-    return { ...(place ? { place } : {}), ...(d?.checkIn && d.checkOut ? d : {}), adults: adults || 2, budget: 0, taste: place ? said.replace(place, "").replace(/\d{1,2}\s*월(\s*\d{1,2}\s*일)?|\d{1,2}\s*박|[,·]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) : said.slice(0, 200) };
+    // 예산도 같은 규칙으로 (AI를 못 쓸 때도): 'N박, X원 안에서'는 총액, '1박 X원'은 박수를 곱해 숙박 전체 총예산. 애매하면 0 (2026-12-02 Part 2-3)
+    const br = readBudget(said);
+    const nts = d?.checkIn && d.checkOut ? nightsOf({ checkIn: d.checkIn, checkOut: d.checkOut }) : (br?.nights ?? null);
+    const budget = br ? (totalBudget(br, nts) ?? 0) : 0;
+    return { ...(place ? { place } : {}), ...(d?.checkIn && d.checkOut ? d : {}), adults: adults || 2, budget, taste: place ? said.replace(place, "").replace(/\d{1,2}\s*월(\s*\d{1,2}\s*일)?|\d{1,2}\s*박|[,·]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) : said.slice(0, 200) };
   }
 
   // ---------- AI 채팅: 자유 문장 ----------
@@ -1198,19 +1203,14 @@ export function TripApp() {
                   </div>
                 </section>
               )}
-              <HomeLows
-                onPick={(q) => {
-                  addRecent({ kind: "stay", q });
-                  homeStay(q, []);
-                }}
-              />
+              <HomeLows onOpen={(token, q) => router.push(hotelHref(token, q))} />
               <section className="tb-sec">
                 <h2>지금 많이 찾는 관심 여행지</h2>
                 <div className="tb-places r43">
-                  {placesByPrice.map((p, i) => (
+                  {placesByPrice.map((p) => (
                     <button key={p.name} type="button" onClick={() => placeStay(p.name)}>
                       {/* next/image + Unsplash 크기 조절 주소(loader): 자리(480×360, 4:3)를 먼저 잡아 사진이 늦게 와도 화면이 밀리지 않는다.
-                          첫 화면에 보이는 1~2장만 먼저 받는다(priority) */}
+                          이 칸은 첫 화면 아래라 priority·preload 없이 화면에 다가올 때 받는다 (2026-12-02 Part 2-13) */}
                       <Image
                         loader={p.local ? localLoader : unsplashLoader}
                         src={p.local ?? p.photo}
@@ -1218,7 +1218,7 @@ export function TripApp() {
                         height={360}
                         sizes="(min-width: 768px) 240px, 188px"
                         alt={p.alt ?? `${p.name} 숙소 사진`}
-                        priority={i < 2}
+                        loading="lazy"
                         style={{ aspectRatio: "4 / 3" }}
                         // 사진을 못 받으면 깨진 그림 표시 대신 카드 바탕색만 보인다 (화면이 열리기 전에 이미 실패한 경우도)
                         ref={(el) => {
@@ -1364,6 +1364,8 @@ export function TripApp() {
                   <IconUp size={20} />
                 </button>
               </form>
+              {/* 입력창 바로 아래 고정 한 줄 AI 고지 (2026-12-02 Part 2-5) */}
+              <p className="tb-ai-notice">{BRAND_AI_NAME} 답변은 틀릴 수 있어요. 최종 정보는 예약 화면에서 확인해 주세요</p>
             </div>
           </main>
         )}
@@ -1573,21 +1575,22 @@ function ChatPicks({ m, saved, onSave, onOpen }: { m: StayMsg; saved: Set<string
   const q = m.query;
   const nights = nightsOf(q);
   const options = m.options ?? [];
-  // 대화 안 카드와 같은 규칙: 예산이 있으면 확인한 총액이 예산 안인 곳 → 확인 전 → 예산보다 높은 곳. 이유 첫 문장은 질문 조건(역 거리·예산)
+  // 대화 안 카드와 같은 규칙 (2026-12-02 Part 2-3): 예산이 있으면 확인한 총액이 예산 안인 곳 → 가격 확인 전 → 예산보다 높은 곳.
+  // 예산은 이름 위 꼬리표, 이유 첫 문장은 질문 조건(역 거리)
   const kids = (q.childAges ?? []).length;
-  const GROUP = { fit: 0, maybe: 1, over: 2 } as const;
+  const GROUP = { fit: 0, unknown: 1, over: 2 } as const;
   const picks = (m.picks ?? [])
     .map((p) => ({ ...p, h: options.find((o) => o.token === p.token)! }))
     // 확인했더니 예약처가 0곳인 숙소는 추천 3곳에서 뺀다
     .filter((p) => p.h && !shownPrice(p.h, q).none)
     .slice(0, 3)
     .map((p) => {
-      const fit = budgetFit(shownPrice(p.h, q), q.budget);
+      const bt = budgetTag(shownPrice(p.h, q), q.budget);
       const why = partyReason(p.reason, kids);
-      const cond = conditionLine(p.h, q.taste ?? "", fit, nights);
-      return { ...p, fit, reason: [cond ? `${cond}.` : "", isPlainReason(why) ? "" : why].filter(Boolean).join(" ") };
+      const cond = conditionLine(p.h, q.taste ?? "", null, nights);
+      return { ...p, bt, reason: [cond ? endDot(cond) : "", isPlainReason(why) ? "" : endDot(why)].filter(Boolean).join(" ") };
     })
-    .sort((a, b) => (a.fit && b.fit ? GROUP[a.fit.kind] - GROUP[b.fit.kind] : 0));
+    .sort((a, b) => (a.bt && b.bt ? GROUP[a.bt.kind] - GROUP[b.bt.kind] : 0));
   if (m.aiPending)
     return (
       <aside className="tb-ai3" aria-label="AI 추천 3곳" aria-busy>
@@ -1622,7 +1625,10 @@ function ChatPicks({ m, saved, onSave, onOpen }: { m: StayMsg; saved: Set<string
       ) : (
         <ol className="tb-ai3-list">
           {picks.map((p, i) => (
-            <ChatPickRow key={p.token} i={i} h={p.h} reason={m.aiOff ? "" : p.reason} q={q} saved={saved.has(p.token)} onSave={() => onSave(p.h)} onOpen={() => onOpen(p.h)} />
+            <Fragment key={p.token}>
+              {p.bt && (i === 0 || (p.bt.kind !== "fit") !== (picks[i - 1].bt?.kind !== "fit")) && <li className="tb-pick-group">{p.bt.kind === "fit" ? "조건에 맞는 곳" : "조건에서 조금 벗어난 곳"}</li>}
+              <ChatPickRow budget={p.bt} i={i} h={p.h} reason={m.aiOff ? "" : p.reason} q={q} saved={saved.has(p.token)} onSave={() => onSave(p.h)} onOpen={() => onOpen(p.h)} />
+            </Fragment>
           ))}
         </ol>
       )}
@@ -1630,11 +1636,10 @@ function ChatPicks({ m, saved, onSave, onOpen }: { m: StayMsg; saved: Set<string
   );
 }
 
-function ChatPickRow({ i, h, reason, q, saved: on, onSave, onOpen }: { i: number; h: HotelOption; reason: string; q: StayQuery; saved: boolean; onSave: () => void; onOpen: () => void }) {
+function ChatPickRow({ i, h, reason, q, saved: on, onSave, onOpen, budget }: { budget?: BudgetTag | null; i: number; h: HotelOption; reason: string; q: StayQuery; saved: boolean; onSave: () => void; onOpen: () => void }) {
   const ref = useLazyPrice<HTMLLIElement>(h, q, true);
   const t = shownPrice(h, q);
   const nights = nightsOf(q);
-  const v = getVerified(h.token, q);
   return (
     <li ref={ref} className="tb-ai3-row">
       <span className="tb-ai3-n">{i + 1}</span>
@@ -1642,6 +1647,7 @@ function ChatPickRow({ i, h, reason, q, saved: on, onSave, onOpen }: { i: number
         {h.image ? <img src={h.image} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = "hidden")} /> : null}
       </button>
       <div className="tb-ai3-body">
+        {budget && <em className={`tb-budget-tag ${budget.kind}`}>{budget.text}</em>}
         <button type="button" className="tb-ai3-name" onClick={onOpen}>
           {h.name}
         </button>
@@ -1649,12 +1655,12 @@ function ChatPickRow({ i, h, reason, q, saved: on, onSave, onOpen }: { i: number
         {reason && !isPlainReason(reason) && (
           <p className="tb-ai3-why">
             <small>추천 이유</small>
-            {reason}
+            {endDot(reason)}
           </p>
         )}
         <div className="tb-ai3-go">
-          <button type="button" className="tb-ai3-open" onClick={onOpen}>
-            {v?.count ? `예약처 ${v.count}곳 비교 · 상세 보기` : "가격 비교 · 상세 보기"} ↗
+          <button type="button" className="tb-ai3-open tb-go" onClick={onOpen}>
+            가격 보기 <IconArrow size={13} />
           </button>
           <button type="button" className={`tb-ai3-love${on ? " on" : ""}`} aria-pressed={on} onClick={onSave}>
             ♡ 찜
@@ -1663,15 +1669,17 @@ function ChatPickRow({ i, h, reason, q, saved: on, onSave, onOpen }: { i: number
       </div>
       <div className="tb-ai3-price">
         {t.none ? (
-          <small>확인한 예약처 가격 없음</small>
+          <small className="tb-none-note">확인한 예약처 가격이 없어요</small>
         ) : t.value !== null ? (
           <>
-            <small>{t.verified ? `확인한 최저가${t.seller ? ` · ${sellerDef(t.seller).ko}` : ""}` : t.stale && t.at ? staleText(t.at) : "예약처 확인 전"}</small>
+            <small>{t.verified ? "확인한 최저가" : t.stale && t.at ? staleText(t.at) : ""}</small>
             <span className="tb-price-line">
               <PriceTag est={!t.verified} />
               <b>{won(t.value)}</b>
+              {!t.verified && <span className="tb-sr">{nights}박 예상가, 예약처 확인 전</span>}
             </span>
             {nights > 1 && <small>1박 약 {won(Math.round(t.value / nights / 100) * 100)}</small>}
+            {sellerCountText(t) && <small className="tb-sellers-n">{sellerCountText(t)}</small>}
           </>
         ) : (
           <small>가격 확인</small>
@@ -1951,6 +1959,16 @@ function ErrorBox({ status, onRetry, fallbackHref, fallbackLabel }: { status: nu
   );
 }
 
+// 비교표 빈칸: 회색 '—' (읽기 프로그램에는 무엇이 없는지 말로)
+function Dash({ label }: { label: string }) {
+  return (
+    <span className="tb-dash">
+      <span aria-hidden>—</span>
+      <span className="tb-sr">{label}</span>
+    </span>
+  );
+}
+
 // AI 추천 카드 한 장. 화면에 보이면 예약처 가격을 받아 금액을 시트 1위 총액과 맞춘다
 // 추천 3곳의 솔직 체크포인트 (3곳을 한 번에 요청). AI가 이미 실패한 결과면 규칙으로만 만든다
 function PickChecks({ hotels, q, off, children }: { hotels: HotelOption[]; q: StayQuery; off: boolean; children: (checks: Map<string, Checkpoints>) => React.ReactNode }) {
@@ -1962,7 +1980,7 @@ function PickChecks({ hotels, q, off, children }: { hotels: HotelOption[]; q: St
   return <>{children(checks)}</>;
 }
 
-function PickCard({ p, i, of, off, note, check, t, isLow, q, nights, saved: on, active, onSave, onOpenHotel, tags = [], cond = "" }: { tags?: string[]; cond?: string; p: { token: string; reason: string; h: HotelOption }; i: number; of: number; off?: boolean; note?: RankNote; check?: Checkpoints; t: ReturnType<typeof shownPrice>; isLow: boolean; q: StayQuery; nights: number; saved: boolean; active: boolean; onSave: (h: HotelOption) => void; onOpenHotel: (h: HotelOption) => void }) {
+function PickCard({ p, i, of, off, note, check, t, isLow, q, nights, saved: on, active, onSave, onOpenHotel, tags = [], cond = "", budget }: { budget?: BudgetTag | null; tags?: string[]; cond?: string; p: { token: string; reason: string; h: HotelOption }; i: number; of: number; off?: boolean; note?: RankNote; check?: Checkpoints; t: ReturnType<typeof shownPrice>; isLow: boolean; q: StayQuery; nights: number; saved: boolean; active: boolean; onSave: (h: HotelOption) => void; onOpenHotel: (h: HotelOption) => void }) {
   const ref = useLazyPrice<HTMLElement>(p.h, q, true);
   return (
     <article ref={ref} className={`tb-hcard${active ? " on" : ""}`}>
@@ -1985,6 +2003,7 @@ function PickCard({ p, i, of, off, note, check, t, isLow, q, nights, saved: on, 
           {!off && <em className="tb-badge ai">AI 추천 {i + 1}</em>}
           {isLow && of > 1 && t.verified && <em className="tb-badge low">확인한 가격 중 최저</em>}
         </span>
+        {budget && <em className={`tb-budget-tag ${budget.kind}`}>{budget.text}</em>}
         <strong>{p.h.name}</strong>
         <span className="tb-hcard-meta">{[p.h.rating ? `★ ${p.h.rating.toFixed(1)}` : "", p.h.stars ? `${p.h.stars}성급` : p.h.kind].filter(Boolean).join(" · ")}</span>
         {tags.length > 0 && (
@@ -2002,7 +2021,7 @@ function PickCard({ p, i, of, off, note, check, t, isLow, q, nights, saved: on, 
         {/* 이유 첫 문장은 질문 조건(역 거리·예산), 그다음 AI 이유. 시설은 위 태그로 따로 */}
         {!off && (cond || !isPlainReason(p.reason)) && (
           <span className="tb-why">
-            <IconSpark size={14} /> {[cond ? `${cond}.` : "", isPlainReason(p.reason) ? "" : p.reason].filter(Boolean).join(" ")}
+            <IconSpark size={14} /> {[cond ? endDot(cond) : "", isPlainReason(p.reason) ? "" : endDot(p.reason)].filter(Boolean).join(" ")}
           </span>
         )}
         {note && <RankLines note={note} />}
@@ -2025,14 +2044,15 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
   if (m.unknown) return <AiSay>찾는 도시를 몰라요. “오사카”, “후쿠오카”, “도쿄”, “다낭”처럼 도시 이름으로 다시 물어봐 주세요.</AiSay>;
   if (!options.length) return <AiSay>이 조건으로는 숙소를 찾지 못했어요. 지역 이름을 조금 넓게(예: “오사카”) 적거나 날짜를 바꿔 보세요.</AiSay>;
   const kids = (q.childAges ?? []).length;
-  // 예산이 있으면: 확인한 총액이 예산 이하인 곳만 '조건에 맞는' 곳, 확인 전은 '예산 안일 가능성', 넘으면 '예산보다 N원 높아요' (순위 순서는 묶음 안에서 그대로)
+  // 예산이 있으면 (2026-12-02 Part 2-3): 확인한 총액이 예산(숙박 전체 총액) 이하인 곳만 '조건에 맞는 곳', 나머지(가격 확인 전·예산 초과)는
+  // '조건에서 조금 벗어난 곳'. 묶음 안 순서는 순위 그대로 (확인 전 → 초과 순)
   const ranked = (m.picks ?? [])
     .map((p) => ({ ...p, reason: partyReason(p.reason, kids), h: options.find((o) => o.token === p.token)! }))
     .filter((p) => p.h && !shownPrice(p.h, q).none) // 확인했더니 예약처가 0곳인 숙소는 추천에서 뺀다
-    .map((p) => ({ ...p, fit: budgetFit(shownPrice(p.h, q), q.budget) }));
-  const GROUP = { fit: 0, maybe: 1, over: 2 } as const;
-  const picks = q.budget ? [...ranked].sort((a, b) => GROUP[a.fit!.kind] - GROUP[b.fit!.kind]) : ranked;
-  const fitCount = q.budget ? picks.filter((p) => p.fit?.kind === "fit").length : picks.length;
+    .map((p) => ({ ...p, bt: budgetTag(shownPrice(p.h, q), q.budget) }));
+  const GROUP = { fit: 0, unknown: 1, over: 2 } as const;
+  const picks = q.budget ? [...ranked].sort((a, b) => GROUP[a.bt!.kind] - GROUP[b.bt!.kind]) : ranked;
+  const fitCount = q.budget ? picks.filter((p) => p.bt?.kind === "fit").length : picks.length;
   const prices = picks.map((p) => shownPrice(p.h, q));
   // 비교표·'최저가'는 예약처에서 확인한 금액만 (확인 전 예상 금액은 넣지 않는다)
   const totals = prices.map((p) => (p.verified && p.value !== null ? p.value : Infinity));
@@ -2050,7 +2070,8 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
     const fac = picks[i].tags?.length ? picks[i].tags!.filter((x) => kids || !KID_AMENITY.test(x)) : facilityTags(h.amenities, kids);
     return [...out, ...fac];
   };
-  const condOf = (i: number) => conditionLine(picks[i].h, q.taste ?? "", picks[i].fit, nights);
+  // 이유 첫 문장은 역 거리 조건만 (예산은 이름 위 꼬리표로 옮겼다)
+  const condOf = (i: number) => conditionLine(picks[i].h, q.taste ?? "", null, nights);
   // AI 응답 전에는 임시 순위를 보여 주지 않고 같은 자리에 회색 카드만 (응답 뒤 다른 숙소로 바뀌며 흔들리지 않게)
   if (m.aiPending)
     return (
@@ -2075,30 +2096,42 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
         </>
       ) : (
         <AiSay>
-          {fitCount > 0 ? (
-            <>
-              {options.length}곳 중에 말씀하신 조건에 맞는 <b>{fitCount}곳</b>을 먼저 보여드릴게요.
-            </>
+          {q.budget > 0 ? (
+            fitCount > 0 ? (
+              <>
+                {options.length}곳 중에 말씀하신 조건에 맞는 <b>{fitCount}곳</b>을 먼저 보여드릴게요.
+              </>
+            ) : (
+              budgetLead(options.length, 0, picks.length)
+            )
           ) : (
-            <>{options.length}곳 중 예약처에서 확인한 총액이 예산 안인 곳은 아직 없어요.</>
+            <>
+              {options.length}곳 중에 말씀하신 조건에 맞는 <b>{picks.length}곳</b>을 먼저 보여드릴게요.
+            </>
           )}
           {m.note ? ` ${m.note}` : ""}
         </AiSay>
       )}
-      <div className="tb-hcards" hidden={side}>
-        <PickChecks hotels={picks.map((p) => p.h)} q={q} off={!!m.aiOff}>
-          {(checks) =>
-            picks.map((p, i) => (
-              <Fragment key={p.token}>
-                {q.budget > 0 && p.fit && p.fit.kind !== "fit" && picks[i - 1]?.fit?.kind !== p.fit.kind && (
-                  <p className="tb-pick-group">{p.fit.kind === "maybe" ? "예산 안일 가능성이 있어요 · 예약처 총액 확인 전" : "예산보다 높은 곳"}</p>
-                )}
-                <PickCard tags={tagsOf(i)} cond={condOf(i)} p={p} i={i} of={picks.length} off={m.aiOff} note={m.aiOff ? undefined : notes[i]} check={checks.get(p.token)} t={prices[i]} isLow={lowOnce && totals[i] === low} q={q} nights={nights} saved={saved.has(p.token)} active={active === p.token} onSave={onSave} onOpenHotel={onOpenHotel} />
-              </Fragment>
-            ))
-          }
-        </PickChecks>
-      </div>
+      {/* 예산을 말한 질문에만 '조건에 맞는 곳' / '조건에서 조금 벗어난 곳' 두 묶음 (휴대폰 가로 카드 줄도 묶음마다 따로) */}
+      <PickChecks hotels={picks.map((p) => p.h)} q={q} off={!!m.aiOff}>
+        {(checks) => {
+          const card = (p: (typeof picks)[number], i: number) => (
+            <PickCard key={p.token} budget={q.budget > 0 ? p.bt : null} tags={tagsOf(i)} cond={condOf(i)} p={p} i={i} of={picks.length} off={m.aiOff} note={m.aiOff ? undefined : notes[i]} check={checks.get(p.token)} t={prices[i]} isLow={lowOnce && totals[i] === low} q={q} nights={nights} saved={saved.has(p.token)} active={active === p.token} onSave={onSave} onOpenHotel={onOpenHotel} />
+          );
+          const all = picks.map((p, i) => ({ p, i }));
+          if (!(q.budget > 0)) return <div className="tb-hcards" hidden={side}>{all.map(({ p, i }) => card(p, i))}</div>;
+          const groups = [
+            { title: "조건에 맞는 곳", list: all.filter(({ p }) => p.bt?.kind === "fit") },
+            { title: "조건에서 조금 벗어난 곳", list: all.filter(({ p }) => p.bt?.kind !== "fit") },
+          ].filter((g) => g.list.length);
+          return groups.map((g) => (
+            <Fragment key={g.title}>
+              <p className="tb-pick-group" hidden={side}>{g.title}</p>
+              <div className="tb-hcards" hidden={side}>{g.list.map(({ p, i }) => card(p, i))}</div>
+            </Fragment>
+          ));
+        }}
+      </PickChecks>
       {picks.length > 1 && (
         <table className="tb-compare">
           <thead>
@@ -2109,7 +2142,11 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
                 <th key={p.token} scope="col">
                   <span className="tb-cmp-head">
                     <i className="tb-cmp-n" aria-hidden>{i + 1}</i>
-                    <span>{p.h.name}</span>
+                    <span>
+                      {p.h.name}
+                      {/* 숙소 종류('호텔', '휴가용 숙소')는 등급 줄 대신 이름 아래 작은 회색 글씨로 */}
+                      {p.h.kind && <small className="tb-cmp-kind">{p.h.kind}</small>}
+                    </span>
                   </span>
                 </th>
               ))}
@@ -2120,25 +2157,25 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
               <td>{nights}박 총액</td>
               {/* 확인한 금액은 '확인됨', 확인 전이면 '예상' + 예상 금액. 금액 자체가 없을 때만 '확인 전' */}
               {picks.map((p, i) => (
-                <td key={p.token} className={lowOnce && totals[i] === low ? "best" : undefined}>
+                <td key={p.token} className={Number.isFinite(low) && totals[i] === low ? "best" : undefined}>
                   {!prices[i].none && prices[i].value !== null ? (
                     <span className="tb-cmp-price">
                       <PriceTag est={!prices[i].verified} />
                       <b>{won(prices[i].value!)}</b>
                     </span>
                   ) : (
-                    "확인 전"
+                    <Dash label="확인한 예약처 가격 없음" />
                   )}
                 </td>
               ))}
             </tr>
-            {/* 이유 첫 문장과 같은 값 (lib/stay-reason.ts stationOf). 역 시간·직선거리 둘 다 없을 때만 – */}
-            {/* 첫째 줄 굵게 '직선 450m'·'도보 3분'(받은 단위 그대로), 둘째 줄 작은 회색 역 이름 */}
-            {picks.some((p) => stationOf(p.h)) && (
+            {/* 직선 거리 한 가지 형식만 ('직선 450m'·'직선 1.2km', 2026-12-02 Part 2-2). 걸음 시간으로 바꾸지 않는다. 없으면 '—' */}
+            {/* 첫째 줄 굵게 거리, 둘째 줄 작은 회색 역 이름 */}
+            {picks.some((p) => stationStraightOf(p.h)) && (
               <tr>
                 <td>역까지</td>
                 {picks.map((p) => {
-                  const st = stationOf(p.h);
+                  const st = stationStraightOf(p.h);
                   return (
                     <td key={p.token}>
                       {st ? (
@@ -2147,7 +2184,7 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
                           <small>{st.name}</small>
                         </span>
                       ) : (
-                        "–"
+                        <Dash label="역까지 거리 정보 없음" />
                       )}
                     </td>
                   );
@@ -2158,14 +2195,14 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
               <td>평점</td>
               {picks.map((p) => (
                 <td key={p.token} className={p.h.rating && p.h.rating === bestRating ? "best" : undefined}>
-                  {p.h.rating ? p.h.rating.toFixed(1) : "–"}
+                  {p.h.rating ? p.h.rating.toFixed(1) : <Dash label="평점 정보 없음" />}
                 </td>
               ))}
             </tr>
             <tr>
               <td>등급</td>
               {picks.map((p) => (
-                <td key={p.token}>{p.h.stars ? `${p.h.stars}성급` : p.h.kind || "–"}</td>
+                <td key={p.token}>{p.h.stars ? `${p.h.stars}성급` : <Dash label="등급 정보 없음" />}</td>
               ))}
             </tr>
           </tbody>
@@ -2232,7 +2269,7 @@ function FlightResult({ m, onAll, onRefine, onRetry, onAiRetry, onPrefill }: Msg
       {m.aiOff && <AiOffNote onRetry={onAiRetry} />}
       <div className="tb-cards">
         {picks.map((p, i) => (
-          <FlightCard key={`${p.n}`} o={p.o} q={q} reason={m.aiOff ? undefined : p.reason} rank={m.aiOff ? undefined : i + 1} tag={m.aiOff ? p.reason : undefined} eager />
+          <FlightCard key={`${p.n}`} o={p.o} q={q} reason={m.aiOff ? undefined : p.reason} rank={m.aiOff ? undefined : i + 1} tag={m.aiOff ? p.reason : undefined} eager first={m.aiOff || i === 0 ? undefined : picks[0].o} />
         ))}
       </div>
       <div className="tb-follow">

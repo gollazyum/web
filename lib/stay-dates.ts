@@ -93,3 +93,14 @@ export function resolveStayDates(text: string, today: string, ai: { checkIn?: st
   if (isIsoDate(ai.checkIn) && ai.checkIn >= today) return fixStayPair(ai.checkIn, ai.checkOut, clampNights(ai.nights));
   return null;
 }
+
+// 조건 창 '언제' 알약 글 (2026-12-02 Part 2-4): '12/4(금) – 12/6(일) · 2박'. 박수 = 체크아웃 − 체크인.
+// 날짜가 하나라도 없거나 순서가 틀리면 지어내지 않고 '날짜 선택'
+const DOW_KO = ["일", "월", "화", "수", "목", "금", "토"];
+const mdDow = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}(${DOW_KO[weekday(iso)]})`;
+export function stayPillText(checkIn: string, checkOut: string): string {
+  if (!isIsoDate(checkIn) || !isIsoDate(checkOut)) return "날짜 선택";
+  const n = nightsBetween(checkIn, checkOut);
+  if (n < 1) return "날짜 선택";
+  return `${mdDow(checkIn)} – ${mdDow(checkOut)} · ${n}박`;
+}

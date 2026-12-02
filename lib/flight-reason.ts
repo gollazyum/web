@@ -4,6 +4,7 @@
 // - 시간 표기는 카드와 같은 "2시간 20분" (lib/flight-legs.ts durText)
 import type { FlightOption } from "./flights";
 import { durText } from "./flight-legs";
+import { SHORT_GAP_MIN, strictLowest } from "./flight-tags";
 
 // 이번 검색 응답에서 가장 낮은 총액 (가격 흐름·꼬리표·필터와 같은 값). 목록이 비면 null
 export function flightLow(list: Pick<FlightOption, "price">[]): number {
@@ -33,8 +34,9 @@ const pricesIn = (text: string) => [...text.matchAll(/(\d{1,3}(?:,\d{3})+|\d{4,}
 export function checkFlightReason(reason: string, o: FlightOption, list: FlightOption[]): string {
   const r = reason.normalize("NFC").trim();
   if (!r || !list.length) return r;
-  if (SHORTEST.test(r) && o.minutes !== Math.min(...list.map((x) => x.minutes).filter((m) => m > 0))) return "";
-  if (CHEAPEST.test(r) && o.price !== flightLow(list)) return "";
+  // '가장' 최상급은 단독 1등일 때만 (짧은 비행은 2등보다 15분 이상 짧을 때만, 2026-12-02 Part 2-14)
+  if (SHORTEST.test(r) && !strictLowest(list.map((x) => x.minutes), o.minutes, SHORT_GAP_MIN)) return "";
+  if (CHEAPEST.test(r) && !strictLowest(list.map((x) => x.price), o.price, 1)) return "";
   if (EARLIEST.test(r) && o.departTime !== [...list.map((x) => x.departTime)].sort()[0]) return "";
   if (minutesIn(r).some((m) => m !== o.minutes)) return "";
   if (pricesIn(r).some((p) => p !== o.price)) return "";

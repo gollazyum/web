@@ -4,7 +4,7 @@ import type { CityView } from "@/lib/city-view";
 import "mapbox-gl/dist/mapbox-gl.css";
 import mapboxgl from "mapbox-gl";
 import { useEffect, useRef } from "react";
-import { circleRing, clusterLabel, clusterPins } from "@/lib/map-pins";
+import { circleRing, clusterParts, clusterPins } from "@/lib/map-pins";
 import { haversine, VIBES, zonesGeoJSON, type City, type VibeKey } from "@/data/neighborhoodVibes";
 import { STATION_MAX_M } from "@/lib/map-decide";
 
@@ -323,7 +323,7 @@ export default function StayMap({ token, pins, ring, vibe, focus = null, tip = n
     recluster(m);
   }
 
-  // 말풍선끼리 겹치는 핀을 묶음 핀 하나로 ('3곳 · 26만~42만'). 고른·마우스를 올린 핀은 묶지 않는다.
+  // 말풍선끼리 겹치는 핀을 묶음 핀 하나로 ('[3곳] 26만'). 고른·마우스를 올린 핀은 묶지 않는다.
   // 묶음 핀을 누르면 한 단계 확대해서 풀어 준다. 지도 안 계산만 (호출 없음)
   function recluster(m: mapboxgl.Map) {
     clusterMarks.current.forEach((mk) => mk.remove());
@@ -345,9 +345,15 @@ export default function StayMap({ token, pins, ring, vibe, focus = null, tip = n
       const el = document.createElement("button");
       el.type = "button";
       el.className = "tb-pin tb-pin-group";
-      el.classList.toggle("est", members.every((p) => p.est || p.price == null));
-      el.textContent = clusterLabel(members);
-      el.setAttribute("aria-label", `숙소 ${members.length}곳 묶음, 눌러서 확대`);
+      const c = clusterParts(members);
+      el.classList.toggle("est", c.est);
+      // '[N곳] 17.1만': 곳 수는 작은 칩, 금액은 한 개만
+      const n = document.createElement("b");
+      n.className = "tb-pin-n";
+      n.textContent = c.count;
+      el.appendChild(n);
+      if (c.price) el.appendChild(document.createTextNode(` ${c.price}`));
+      el.setAttribute("aria-label", `숙소 ${members.length}곳 묶음${c.price ? `, ${c.est ? "예상 " : ""}최저 ${c.price.replace("~", "")}` : ""}, 눌러서 확대`);
       el.style.zIndex = "4";
       el.addEventListener("click", (e) => {
         e.stopPropagation();
