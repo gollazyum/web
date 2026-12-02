@@ -25,7 +25,13 @@ export function hasInsights(i: FlightInsights | undefined): i is FlightInsights 
 
 export function FlightTrend({ insights, low, pax, round }: { insights: FlightInsights | undefined; low: number; pax: number; round: boolean }) {
   const [hover, setHover] = useState<number | null>(null);
-  if (!hasInsights(insights)) return null;
+  // 가격 흐름을 못 받았거나 없는 노선: 목록이 위로 튀지 않게 한 줄 자리만 (2026-12-02 Part 2-10). 데이터가 있을 때 모양은 그대로
+  if (!hasInsights(insights))
+    return (
+      <p className="tb-ftrend-empty" role="note">
+        지금은 가격 흐름을 볼 수 없어요
+      </p>
+    );
   const { level, typical } = insights;
   // 선 끝점은 이번 검색의 가장 낮은 총액(목록에 실제로 있는 값). 지난 12시간 안의 예전 점은 이번 값으로 바꾼다
   const nowSec = Math.floor(Date.now() / 1000);

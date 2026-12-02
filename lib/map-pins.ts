@@ -76,16 +76,19 @@ export function clusterPins(pts: ScreenPin[]): string[][] {
   return groups.filter((g) => g.ids.length > 1).map((g) => g.ids);
 }
 
-// 묶음 핀 글자: '3곳 · 26만~42만'. 금액은 묶인 핀의 실제 값만. 묶인 곳이 모두 예상 금액일 때만 범위 앞에 '~'.
-// 금액이 하나도 없으면 '3곳'
-export function clusterLabel(members: { price?: number | null; est?: boolean }[]): string {
+// 묶음 핀 (2026-12-02 Part 2-8): '[N곳] {최저가}' 하나로. 물결 범위(26만~42만)는 쓰지 않는다.
+// - 확인한 가격이 하나라도 있으면 확인한 금액 중 최저가 (회색 아님)
+// - 묶인 숙소가 모두 예상 금액일 때만 금액 앞에 '~' 하나 + 회색(est)
+// - 금액이 하나도 없으면 'N곳'만
+export function clusterParts(members: { price?: number | null; est?: boolean }[]): { count: string; price: string; est: boolean } {
   const priced = members.filter((m) => typeof m.price === "number" && m.price > 0);
-  const n = `${members.length}곳`;
-  if (!priced.length) return n;
-  const vals = priced.map((m) => m.price as number);
-  const lo = pinText(Math.min(...vals));
-  const hi = pinText(Math.max(...vals));
-  const allEst = priced.every((m) => m.est);
-  const range = lo === hi ? lo : `${lo}~${hi}`;
-  return `${n} · ${allEst ? "~" : ""}${range}`;
+  const count = `${members.length}곳`;
+  if (!priced.length) return { count, price: "", est: true };
+  const ok = priced.filter((m) => !m.est);
+  if (ok.length) return { count, price: pinText(Math.min(...ok.map((m) => m.price as number))), est: false };
+  return { count, price: `~${pinText(Math.min(...priced.map((m) => m.price as number)))}`, est: true };
+}
+export function clusterLabel(members: { price?: number | null; est?: boolean }[]): string {
+  const c = clusterParts(members);
+  return c.price ? `${c.count} ${c.price}` : c.count;
 }

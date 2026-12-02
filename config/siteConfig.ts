@@ -24,7 +24,8 @@ export const siteConfig = {
   brandName: "TripHint", // 화면에 보이는 서비스 이름 (2026-11-30 확정)
   aiName: "TripHint AI",
   legalName: "TripHint", // 운영 이름: <title>·OG·약관·검색 노출. 도메인이 바뀔 때 같이 바꾼다
-  url: "https://www.gollazyum.com",
+  // 사이트 기본 주소: Vercel 환경변수 NEXT_PUBLIC_SITE_URL이 있으면 그 값(끝 '/' 없이). 없으면 지금 운영 주소 (2026-12-02 Part 2-15)
+  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://www.gollazyum.com").replace(/\/+$/, ""),
   // 한 줄 소개: 브라우저 탭·검색 결과 설명·카카오톡 미리보기(og)·앱 설치 정보(manifest)가 모두 이 값을 쓴다
   tagline: "아끼는 여행 예약, 예약 뒤 가격 지킴이까지",
   description: "숙소·항공 예약처별 예상 총액을 한 화면에서 비교해 아끼고, 무료 취소로 예약한 숙소는 체크인 전까지 가격을 다시 확인해 더 싸지면 알려 드려요. 최종 금액은 결제 화면에서 확인하세요.",

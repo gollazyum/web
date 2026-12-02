@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { AirportInput } from "@/components/AirportInput";
 import { addDays, today as localToday } from "@/lib/dates";
 import { nightsOf, type FlightQuery, type StayQuery } from "@/lib/trip";
-import { fixStayPair } from "@/lib/stay-dates";
+import { fixStayPair, isIsoDate, stayPillText } from "@/lib/stay-dates";
+import { DateRangePicker } from "@/components/DateRangePicker";
 import { Sheet } from "./Sheet";
 import { IconBed, IconPlane } from "./icons";
 
@@ -55,7 +56,10 @@ export function StaySheet({ open, init, onClose, onSubmit }: { open: boolean; in
     setField("");
   };
   const t = localToday();
-  const nights = q.checkOut > q.checkIn ? nightsOf(q) : 0;
+  const hasDates = isIsoDate(q.checkIn) && isIsoDate(q.checkOut) && q.checkOut > q.checkIn;
+  const nights = hasDates ? nightsOf(q) : 0;
+  // 창 위 요약: '오사카 2박' (모르는 값은 빼고, 둘 다 없으면 숨김)
+  const summary = [q.place.trim(), nights ? `${nights}박` : ""].filter(Boolean).join(" ");
 
   // 브라우저 기본(영어) 검사는 끄고(noValidate) 여기서 한국어로 알린다
   function submit(e: React.FormEvent) {
@@ -78,6 +82,7 @@ export function StaySheet({ open, init, onClose, onSubmit }: { open: boolean; in
             찾고 있나요?
           </span>
         </h2>
+        {summary && <p className="tb-form-sum">{summary}</p>}
         <Taste value={q.taste} onChange={(taste) => set({ taste })} placeholder="조용한 숙소, 역에서 가깝고 대욕장 있으면 좋겠어요" />
         <p className="tb-hint">편하게 적어 주세요. 아는 것만 채워도 괜찮아요.</p>
         <label className="tb-field">
@@ -85,16 +90,28 @@ export function StaySheet({ open, init, onClose, onSubmit }: { open: boolean; in
           <input value={q.place} maxLength={60} placeholder="예: 오사카 난바, 후쿠오카" onChange={(e) => set({ place: e.target.value })} aria-invalid={field === "place" || undefined} />
         </label>
         {field === "place" && <p className="tb-err">어디로 가시는지 적어 주세요</p>}
+        {/* 날짜 두 칸 대신 알약 한 줄 → 누르면 달력에서 체크인 → 체크아웃 (PC 두 달, 768px 미만 한 달, 오늘 이전은 못 고름) */}
         <div className="tb-field">
           <span>언제</span>
-          <span className="tb-dates">
-            <input type="date" aria-label="체크인" min={t} value={q.checkIn} onChange={(e) => set({ checkIn: e.target.value, checkOut: e.target.value >= q.checkOut ? addDays(e.target.value, 1) : q.checkOut })} />
-            <span aria-hidden>–</span>
-            <input type="date" aria-label="체크아웃" min={addDays(q.checkIn, 1)} value={q.checkOut} onChange={(e) => set({ checkOut: e.target.value })} aria-invalid={field === "checkOut" || undefined} />
-          </span>
+          <DateRangePicker
+            compact
+            start={q.checkIn}
+            end={q.checkOut}
+            onChange={(a, b) => set({ checkIn: a, checkOut: b })}
+            labels={["체크인", "체크아웃"]}
+            prompts={["체크인 날짜를 눌러 주세요", "체크아웃 날짜를 눌러 주세요"]}
+            endPlaceholder="체크아웃"
+            minGap={1}
+            unit={(n) => `${n}박`}
+            trigger={(openAt, isOpen) => (
+              <button type="button" className={`tb-date-pill${hasDates ? "" : " empty"}`} aria-expanded={isOpen} aria-haspopup="dialog" aria-invalid={field === "checkIn" || field === "checkOut" || undefined} onClick={() => openAt("start")}>
+                {stayPillText(q.checkIn, q.checkOut)}
+              </button>
+            )}
+          />
         </div>
-        {field === "checkIn" && <p className="tb-err">체크인 날짜를 다시 확인해 주세요</p>}
-        {field === "checkOut" && <p className="tb-err">체크아웃 날짜를 다시 확인해 주세요</p>}
+        {field === "checkIn" && <p className="tb-err">{q.checkIn ? "체크인 날짜를 다시 확인해 주세요" : "날짜를 선택해 주세요"}</p>}
+        {field === "checkOut" && <p className="tb-err">{q.checkOut ? "체크아웃 날짜를 다시 확인해 주세요" : "체크아웃 날짜를 선택해 주세요"}</p>}
         <div className="tb-field">
           <span>누구와</span>
           <Stepper value={q.adults} onChange={(adults) => set({ adults })} />
@@ -120,14 +137,14 @@ export function StaySheet({ open, init, onClose, onSubmit }: { open: boolean; in
 }
 
 function blankStay(init: Partial<StayQuery>): StayQuery {
-  const [a, b] = defaultDates();
-  // 받은 날짜가 지났거나 체크아웃이 체크인보다 같거나 앞서면 바로 고쳐서 연다 (12/04–12/03 같은 값으로 멈추지 않게)
+  // 받은 날짜가 지났거나 체크아웃이 체크인보다 같거나 앞서면 바로 고쳐서 연다 (12/04–12/03 같은 값으로 멈추지 않게).
+  // 날짜를 받지 않았으면 지어내지 않고 비워 둔다 → 알약에 '날짜 선택' (2026-12-02 Part 2-4)
   const inn = init.checkIn && init.checkIn >= localToday() ? init.checkIn : "";
-  const pair = inn ? fixStayPair(inn, init.checkOut) : fixStayPair(a, b);
+  const pair = inn ? fixStayPair(inn, init.checkOut) : null;
   return {
     place: init.place ?? "",
-    checkIn: pair?.checkIn ?? a,
-    checkOut: pair?.checkOut ?? b,
+    checkIn: pair?.checkIn ?? "",
+    checkOut: pair?.checkOut ?? "",
     adults: init.adults || 2,
     budget: init.budget || 0,
     taste: init.taste ?? "",

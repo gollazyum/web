@@ -5,6 +5,8 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { HotelOption } from "@/lib/hotels";
 import { isShownAmenity } from "@/lib/hotelText";
 import { sellerDef } from "@/lib/hotel-sellers";
+import { sellerCountText } from "./seller-count";
+import { DealBadge } from "./DealBadge";
 import { rankNotes, stayFactLine, type RankNote } from "@/lib/stay-facts";
 import { checkInput, priceState, type Checkpoints } from "@/lib/checkpoints";
 import { CheckLine } from "./CheckBox";
@@ -22,11 +24,11 @@ import { AiSortInfo } from "./AiSortInfo";
 import { AiOffNote } from "./AiOffNote";
 import { SortInfo } from "./SortInfo";
 import { FilterBar, FilterPanel, SORTS, type Sort } from "./StayFilters";
-import { IconBack, IconHeart, IconSpark } from "./icons";
+import { IconArrow, IconBack, IconHeart, IconSpark } from "./icons";
 import { TasteRepick } from "./TasteRepick";
 import { repickStays, type TasteChoice } from "@/lib/taste-repick";
 import { cityAreaOf, inCityArea } from "@/lib/city-bounds";
-import { partyReason } from "@/lib/stay-reason";
+import { endDot, partyReason } from "@/lib/stay-reason";
 
 export type StayPick = { token: string; reason: string; tags?: string[] }; // tags: AI가 준 시설 태그 (이유 문장과 따로, 인원 구성에 맞는 것만)
 
@@ -284,15 +286,10 @@ export function StayList({ query, options, picks, aiPending, saved, onSave, onOp
               )}
             </p>
           )}
+          {/* 목록 맨 위 안내 한 줄 (2026-12-02 Part 2-6): 카드마다 되풀이하던 'N박 · 예약처 확인 전 금액'을 여기 한 번만. 추천이 0곳이면 앞 구절은 뺀다 */}
           <p className="tb-results-note">
-            {!aiPending && !aiOff && top3.length ? (
-              <>{rowsShown.length}곳 중 AI 추천 {top3.length}곳 · </>
-            ) : (
-              <>
-                숙소 {rowsShown.length}곳 · <span className="tb-pc-only">{aiPending ? "AI가 취향에 맞는 곳을 살펴보는 중이에요" : `확인한 낮은 가격 ${Math.min(3, picks.length)}곳을 위에 모았어요`} · </span>
-              </>
-            )}
-            {nights}박 총액
+            {!aiPending && !aiOff && top3.length ? <>{rowsShown.length}곳 중 AI 추천 {top3.length}곳 · </> : null}
+            {nights}박 총액 기준 · <PriceTag est /> 표시는 예약처 확인 전 금액이에요
           </p>
           {/* ⓘ 안내는 한 번만: 위 'AI 추천 3곳' 띠가 보이는 화면(휴대폰·PC 지도 화면)에서는 띠 머리에만 둔다 */}
           <span className="tb-pc-only tb-ainfo-dup">
@@ -409,7 +406,7 @@ function AiTop3({ hotels, reasons, pending, off, query, onOpen, taste }: { hotel
                     )}
                   </span>
                   {!off && fit && !p.none && p.value !== null && <span className="tb-top3-fit">✓ {fit}</span>}
-                  {why && !isPlainReason(why) && <span className="tb-top3-why">{why}</span>}
+                  {why && !isPlainReason(why) && <span className="tb-top3-why">{endDot(why)}</span>}
                 </button>
               );
             })}
@@ -448,7 +445,9 @@ export function StayRow({ h, query, reason, note, check, cheapest, saved, active
             {cheapest && t.verified ? <em className="tb-badge low">확인한 가격 중 최저</em> : null}
           </span>
         )}
-        <strong className="tb-srow-name">{h.name}</strong>
+        <strong className="tb-srow-name" title={h.name}>
+          {h.name}
+        </strong>
         {h.stars ? (
           <span className="tb-stars" aria-label={`${h.stars}성급`}>
             {"★".repeat(Math.min(5, Math.round(h.stars)))}
@@ -464,14 +463,10 @@ export function StayRow({ h, query, reason, note, check, cheapest, saved, active
           </span>
         ) : null}
         {stayFactLine(h, t.fc) && <span className="tb-fact">{stayFactLine(h, t.fc)}</span>}
-        {dealPct(h) && (
-          <em className="tb-deal" title={DEAL_TIP} data-tip={DEAL_TIP}>
-            평소보다 {dealPct(h)}%↓
-          </em>
-        )}
+        {dealPct(h) && <DealBadge pct={dealPct(h)!} tip={DEAL_TIP} />}
         {reason && !isPlainReason(reason) && (
           <span className="tb-why">
-            <IconSpark size={15} /> {reason}
+            <IconSpark size={15} /> {endDot(reason)}
           </span>
         )}
         {note && <RankLines note={note} />}
@@ -591,30 +586,45 @@ export function EstNote({ est, cost, at, noTime }: { est: number | null; cost: n
   );
 }
 
+// 카드 이동 버튼: 모든 카드가 같은 '가격 보기' + 작은 화살표 (2026-12-02 Part 2-1). 누르면 사이트 안 상세·비교 화면으로 간다.
+// 예약처 이름은 밖으로 나가는 상세 화면 마지막 버튼에서만 쓴다
+export function GoPrice() {
+  return (
+    <em className="tb-go">
+      가격 보기 <IconArrow size={13} />
+    </em>
+  );
+}
+
 export function PriceBlock({ p, nights }: { p: ReturnType<typeof shownPrice>; nights: number }) {
+  // 확인했더니 허용 예약처 가격이 0곳: 빈칸처럼 보이지 않게 회색 한 줄만 (찜은 사진 위 하트)
   if (p.none)
     return (
       <span className="tb-srow-price none">
-        <strong>확인한 예약처 가격 없음</strong>
+        <small className="tb-none-note">확인한 예약처 가격이 없어요</small>
       </span>
     );
   const est = !p.verified;
   const perNight = nights > 1 && p.value !== null ? <small className="tb-per-night">(1박 약 {won(Math.round(p.value / nights / 100) * 100)})</small> : null;
+  const foot = sellerCountText(p);
   if (est)
     return (
       <span className="tb-srow-price est">
         <span className="tb-price-line">
           {p.value !== null && <PriceTag est />}
           <strong>{p.value !== null ? won(p.value) : "가격 확인"}</strong>
+          {/* 'N박 · 예약처 확인 전 금액'은 목록 맨 위 안내 줄 한 번으로 옮겼다. 읽기 프로그램에는 그대로 알린다 */}
+          {p.value !== null && <span className="tb-sr">{nights}박 예상가, 예약처 확인 전</span>}
         </span>
-        <small>{p.stale && p.at ? staleText(p.at) : `${nights}박 · 예약처 확인 전 금액`}</small>
+        {p.stale && p.at ? <small>{staleText(p.at)}</small> : null}
         {p.checking ? (
           <em className="tb-checking" role="status">
             <i aria-hidden /> 예약처 가격을 확인하는 중
           </em>
         ) : (
-          <em className="tb-cmp">가격 비교 · 상세 보기 ↗</em>
+          <GoPrice />
         )}
+        {foot && <small className="tb-sellers-n">{foot}</small>}
       </span>
     );
   return (
@@ -630,7 +640,8 @@ export function PriceBlock({ p, nights }: { p: ReturnType<typeof shownPrice>; ni
       {p.save ? <small className="tb-save-chip">두 번째로 싼 곳보다 <b>{won(p.save)}</b> 저렴해요</small> : null}
       {p.at ? <small className="tb-checked">{checkedText(p.at)}</small> : null}
       {p.was !== undefined && p.value !== null && <EstNote est={p.was} cost={p.value} at={p.at ?? 0} noTime />}
-      <em className="tb-cmp">{p.count ? `예약처 ${p.count}곳 비교 · 상세 보기` : "가격 비교 · 상세 보기"} ↗</em>
+      <GoPrice />
+      {foot && <small className="tb-sellers-n">{foot}</small>}
     </span>
   );
 }

@@ -16,6 +16,13 @@ export function stationOf(h: Pick<HotelOption, "near" | "gps">): { name: string;
   return s ? { name: s.name, text: `직선 ${distText(s.km)}` } : null;
 }
 
+// 비교표 '역까지' 칸 (2026-12-02 Part 2-2): 직선 거리 한 가지 형식만 ('직선 450m', '직선 1.2km'). 걸음 시간으로 바꾸지 않는다.
+// 숙소 좌표와 가까운 역 좌표가 둘 다 있을 때만, 없으면 null (화면은 '—')
+export function stationStraightOf(h: Pick<HotelOption, "gps">): { name: string; text: string } | null {
+  const s = nearby(h.gps, 6).find((n) => !n.airport && /역/.test(n.name) && n.km <= STATION_KM);
+  return s ? { name: s.name, text: `직선 ${distText(s.km)}` } : null;
+}
+
 // 비교표 칸과 이유 문장이 같이 쓰는 한 줄: "난바역까지 직선 300m", "난바역까지 도보 5분"
 export function stationText(h: Pick<HotelOption, "near" | "gps">): string {
   const s = stationOf(h);
@@ -35,6 +42,32 @@ export function budgetFit(p: Priced, budget: number): BudgetFit | null {
   if (p.value === null) return { kind: "maybe", diff: 0 };
   if (p.value <= budget) return { kind: p.verified ? "fit" : "maybe", diff: 0 };
   return { kind: "over", diff: p.value - budget };
+}
+
+// /chat 추천 카드 이름 위 예산 꼬리표 (2026-12-02 Part 2-3). budget은 숙박 전체 총액(1박 예산은 박수를 곱해 둔 값).
+// fit: 예약처에서 확인한 총액 ≤ 예산 → '조건에 맞아요'
+// over: 확인한 총액 > 예산 → '예산보다 {차액} 높아요' (차액 = 확인한 총액 − 예산)
+// unknown: 확인한 예약처 가격이 없거나 '예상' 가격뿐 → '가격 확인 전' (차액을 계산하지 않는다)
+export type BudgetTag = { kind: "fit" | "over" | "unknown"; diff: number; text: string };
+export function budgetTag(p: Priced, budget: number): BudgetTag | null {
+  if (!budget) return null;
+  if (p.none || !p.verified || p.value === null) return { kind: "unknown", diff: 0, text: "가격 확인 전" };
+  if (p.value <= budget) return { kind: "fit", diff: 0, text: "조건에 맞아요" };
+  const diff = p.value - budget;
+  return { kind: "over", diff, text: `예산보다 ${won(diff)} 높아요` };
+}
+
+// /chat 답변 첫 문장 (예산이 있을 때). fit은 '조건에 맞는 곳' 카드 수와 같다. 0곳이면 깨진 문장 대신 가까운 후보로 안내
+export function budgetLead(total: number, fit: number, shown: number): string {
+  if (fit > 0) return `${total}곳 중에 말씀하신 조건에 맞는 ${fit}곳을 먼저 보여드릴게요.`;
+  return `예산 안의 확인된 숙소가 없어 조건에 가장 가까운 후보 ${shown}곳을 보여드릴게요.`;
+}
+
+// 추천 이유 문장 끝 마침표 (2026-12-02 Part 2-5). 이미 마침표·물음표·느낌표로 끝나면 그대로
+export function endDot(s: string): string {
+  const t = s.trim();
+  if (!t) return "";
+  return /[.!?。…]$/.test(t) ? t : `${t}.`;
 }
 
 export function budgetText(f: BudgetFit, nights: number): string {

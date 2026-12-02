@@ -6,6 +6,8 @@ import { hhmm, paxOf, paxText, won, type FlightQuery } from "@/lib/trip";
 import { cityForCode, loadAirports } from "@/lib/airports";
 import { applyFlightFilter, EMPTY_FLIGHT_FILTER, flightFacets, flightFilterCount, type Facet, type FlightFacets, type FlightFilter } from "@/lib/flight-filters";
 import { flightLow } from "@/lib/flight-reason";
+import { departTag, SHORT_GAP_MIN, sortSummary, strictLowest, vsFirst } from "@/lib/flight-tags";
+import { endDot } from "@/lib/stay-reason";
 import { dayShift, durText, legDate, perPerson, stopText, waitLines, waits } from "@/lib/flight-legs";
 import { searchFlightReturns } from "./api";
 import { IconBack, IconOut } from "./icons";
@@ -56,7 +58,18 @@ function useReturns(token?: string): RetState | undefined {
   );
 }
 
-// 한 방향 줄: 날짜 · 출발 → 도착 (+1일) · 공항 · 시간 · 직항/경유 · 항공사
+// 도착이 출발 다음 날이면 도착 시각 옆 작은 '+1' (읽기 프로그램에는 '다음 날 도착')
+function Plus1({ n }: { n: number }) {
+  if (n <= 0) return null;
+  return (
+    <em className="tb-plus1">
+      <span aria-hidden>+{n}</span>
+      <span className="tb-sr">{n === 1 ? "다음 날 도착" : `${n}일 뒤 도착`}</span>
+    </em>
+  );
+}
+
+// 한 방향 줄: 날짜 · 출발 → 도착 (+1) · 공항 · 시간 · 직항/경유 · 항공사
 const apt = (cityOf: (c: string) => string, code: string) => (cityOf(code) === code ? code : `${cityOf(code)} (${code})`);
 
 function Leg({ label, o, cityOf }: { label: string; o: FlightOption; cityOf: (c: string) => string }) {
@@ -66,6 +79,7 @@ function Leg({ label, o, cityOf }: { label: string; o: FlightOption; cityOf: (c:
       <span className="tb-leg-head">
         <b>{label}</b>
         {legDate(o.departTime)}
+        {departTag(o.departTime) && <em className="tb-ftime-tag">{departTag(o.departTime)}</em>}
         <span className="tb-leg-air">{o.airlines.join(" · ")}</span>
       </span>
       <span className="tb-ftimes">
@@ -81,7 +95,7 @@ function Leg({ label, o, cityOf }: { label: string; o: FlightOption; cityOf: (c:
         <span>
           <strong>
             {hhmm(o.arriveTime)}
-            {shift > 0 && <em className="tb-plus1">+{shift}일</em>}
+            <Plus1 n={shift} />
           </strong>
           <span className="tb-apt">{apt(cityOf, o.toId)}</span>
         </span>
@@ -112,8 +126,9 @@ function PriceLines({ o, q }: { o: FlightOption; q: FlightQuery }) {
 
 // v4 10번 카드 → P0-4: 왕복은 '가는 편 / 오는 편' 두 줄. 누르면 상세 시트
 // eager: 오는 편을 바로 불러 둘 카드 (AI 3편, 목록 위 4편). 나머지는 '오는 편 불러오기'를 누르거나 상세를 열 때 부른다
-export function FlightCard({ o, q, reason, rank, tag, eager }: { o: FlightOption; q: FlightQuery; reason?: string; rank?: number; tag?: string; eager?: boolean }) {
+export function FlightCard({ o, q, reason, rank, tag, eager, first }: { o: FlightOption; q: FlightQuery; reason?: string; rank?: number; tag?: string; eager?: boolean; first?: FlightOption }) {
   const [open, setOpen] = useState(false);
+  const vs = useVsFirst(first, o, q);
   const ret = useReturns(q.ret ? o.token : undefined);
   const back = ret?.status === "done" ? ret.list[0] : undefined;
   const cityOf = useCityOf();
@@ -129,7 +144,10 @@ export function FlightCard({ o, q, reason, rank, tag, eager }: { o: FlightOption
       {(reason || tag) && (
         <div className={`tb-fcard-band${reason ? " ai-band" : ""}`}>
           {rank ? <b>{rank}</b> : null}
-          <span>{reason || tag}</span>
+          <span>
+            {reason ? endDot(reason) : tag}
+            {vs && <small className="tb-fvs">{vs}</small>}
+          </span>
         </div>
       )}
       <button type="button" className="tb-fcard-body" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`${o.airlines.join(", ")} ${hhmm(o.departTime)} 출발 항공편 상세 보기`}>
@@ -188,7 +206,7 @@ function Segments({ o }: { o: FlightOption }) {
           <div className="tb-seg-row">
             <strong>
               {hhmm(s.arriveTime)}
-              {dayShift(s.departTime, s.arriveTime) > 0 && <em className="tb-plus1">+{dayShift(s.departTime, s.arriveTime)}일</em>}
+              <Plus1 n={dayShift(s.departTime, s.arriveTime)} />
             </strong>
             <span>
               {s.toName || s.toId} ({s.toId})
@@ -331,22 +349,33 @@ function FlightTop3({ list, reasons, pending, q, off }: { list: FlightOption[]; 
         {pending
           ? [0, 1, 2].map((i) => <div key={i} className="tb-top3-card skel" aria-hidden />)
           : list.map((o, i) => (
-              <div key={i} className="tb-top3-card">
+              <Top3Flight key={i} o={o} i={i} first={off || i === 0 ? undefined : list[0]} q={q} cityOf={cityOf} why={!off ? reasons.get(o)?.reason : undefined} />
+            ))}
+      </div>
+    </section>
+  );
+}
+
+function Top3Flight({ o, i, first, q, cityOf, why }: { o: FlightOption; i: number; first?: FlightOption; q: FlightQuery; cityOf: (c: string) => string; why?: string }) {
+  const vs = useVsFirst(first, o, q);
+  const dt = departTag(o.departTime);
+  return (
+              <div className="tb-top3-card">
                 <span className="tb-top3-rank">
                   {i + 1}위 · {o.airlines.join(", ")}
                 </span>
                 <strong>
-                  {hhmm(o.departTime)} {cityOf(o.fromId)} → {hhmm(o.arriveTime)} {cityOf(o.toId)}
+                  {hhmm(o.departTime)} {cityOf(o.fromId)} → {hhmm(o.arriveTime)}
+                  <Plus1 n={dayShift(o.departTime, o.arriveTime)} /> {cityOf(o.toId)}
                 </strong>
+                {dt && <em className="tb-ftime-tag">{dt}</em>}
                 <span className="tb-top3-price">
                   <b>{won(o.price)}</b>
                   <small> · {paxOf(q)}명 {q.ret ? "왕복" : "편도"}</small>
                 </span>
-                {!off && reasons.get(o)?.reason && <span className="tb-top3-why">{reasons.get(o)!.reason}</span>}
+                {vs && <small className="tb-fvs">{vs}</small>}
+                {why && <span className="tb-top3-why">{endDot(why)}</span>}
               </div>
-            ))}
-      </div>
-    </section>
   );
 }
 
@@ -356,34 +385,49 @@ function FlightTop3({ list, reasons, pending, q, off }: { list: FlightOption[]; 
 // 오는 편 정보가 없으면 지어내지 않고 '오는 편은 상세에서 확인'. 오는 편 조회는 원래 AI 3편에 하던 것 그대로 (추가 호출 없음)
 export function pickTags(o: FlightOption, all: FlightOption[], round: boolean): string[] {
   const out: string[] = [];
-  const prices = all.map((x) => x.price).filter((x) => x > 0);
-  if (prices.length && o.price === Math.min(...prices)) out.push("가장 낮은 가격");
-  const mins = all.map((x) => x.minutes).filter((x) => x > 0);
-  if (o.minutes > 0 && mins.length && o.minutes === Math.min(...mins)) out.push(round ? "가는 편 가장 짧은 비행" : "가장 짧은 비행");
+  // '가장' 꼬리표는 전체 목록에서 단독 1등일 때만. 짧은 비행은 2등보다 15분 이상 짧을 때만 (2026-12-02 Part 2-14)
+  if (strictLowest(all.map((x) => x.price), o.price, 1)) out.push("가장 낮은 가격");
+  if (strictLowest(all.map((x) => x.minutes), o.minutes, SHORT_GAP_MIN)) out.push(round ? "가는 편 가장 짧은 비행" : "가장 짧은 비행");
   return out;
 }
 
-function FlightPickRow({ o, q, rank, all }: { o: FlightOption; q: FlightQuery; rank: number; all: FlightOption[] }) {
+// 추천 2·3번: 1번보다 비싸지만 더 짧으면 '1번보다 +N원 · N분 짧음' (오는 편 소요 시간을 둘 다 알면 왕복 합산)
+function useVsFirst(first: FlightOption | undefined, o: FlightOption, q: FlightQuery): string | null {
+  const r1 = useReturns(q.ret && first ? first.token : undefined);
+  const r2 = useReturns(q.ret ? o.token : undefined);
+  if (!first) return null;
+  const b1 = r1?.status === "done" ? r1.list[0]?.minutes : undefined;
+  const b2 = r2?.status === "done" ? r2.list[0]?.minutes : undefined;
+  return vsFirst(first, o, !!q.ret, b1, b2);
+}
+
+function FlightPickRow({ o, q, rank, all, first }: { o: FlightOption; q: FlightQuery; rank: number; all: FlightOption[]; first?: FlightOption }) {
   const [open, setOpen] = useState(false);
   const ret = useReturns(q.ret ? o.token : undefined);
   const back = ret?.status === "done" ? ret.list[0] : undefined;
   const tags = pickTags(o, all, !!q.ret);
+  const vs = useVsFirst(first, o, q);
+  const dt = departTag(o.departTime);
+  const backDt = back ? departTag(back.departTime) : "";
   return (
     <li className="tb-fpick">
       <span className="tb-fpick-n" aria-hidden>{rank}</span>
       <span className="tb-fpick-air">
         <b>{o.airlines.join(", ")}</b>
-        {tags.length > 0 && (
+        {(tags.length > 0 || dt) && (
           <span className="tb-fpick-tags">
             {tags.map((t) => (
               <em key={t}>{t}</em>
             ))}
+            {dt && <em className="tb-ftime-tag">{dt}</em>}
           </span>
         )}
+        {vs && <small className="tb-fvs">{vs}</small>}
       </span>
       <span className="tb-fpick-time">
         <b>
           {hhmm(o.departTime)} → {hhmm(o.arriveTime)}
+          <Plus1 n={dayShift(o.departTime, o.arriveTime)} />
         </b>
         <small>{legDate(o.departTime)}</small>
       </span>
@@ -393,7 +437,17 @@ function FlightPickRow({ o, q, rank, all }: { o: FlightOption; q: FlightQuery; r
         </small>
         {q.ret && (
           <small>
-            {back ? `오는 편 ${hhmm(back.departTime)} → ${hhmm(back.arriveTime)} · ${stopText(back)} · ${durText(back.minutes)}` : ret?.status === "loading" ? "오는 편 불러오는 중" : "오는 편은 상세에서 확인"}
+            {back ? (
+              <>
+                오는 편 {hhmm(back.departTime)} → {hhmm(back.arriveTime)}
+                <Plus1 n={dayShift(back.departTime, back.arriveTime)} /> · {stopText(back)} · {durText(back.minutes)}
+                {backDt && <em className="tb-ftime-tag">{backDt}</em>}
+              </>
+            ) : ret?.status === "loading" ? (
+              "오는 편 불러오는 중"
+            ) : (
+              "오는 편은 상세에서 확인"
+            )}
           </small>
         )}
       </span>
@@ -420,7 +474,7 @@ function FlightPicks({ list, all, pending, q, off, total, onAll }: { list: Fligh
         {!off && <AiSortInfo kind="flight" />}
       </div>
       <ol className="tb-fpicks-list">
-        {pending ? [0, 1, 2].map((i) => <li key={i} className="tb-fpick skel" aria-hidden />) : list.map((o, i) => <FlightPickRow key={`${o.departTime}-${o.price}-${i}`} o={o} q={q} rank={i + 1} all={all} />)}
+        {pending ? [0, 1, 2].map((i) => <li key={i} className="tb-fpick skel" aria-hidden />) : list.map((o, i) => <FlightPickRow key={`${o.departTime}-${o.price}-${i}`} o={o} q={q} rank={i + 1} all={all} first={off || i === 0 ? undefined : list[0]} />)}
       </ol>
       <button type="button" className="tb-fpicks-all" onClick={onAll}>
         전체 {total}편 보기 ↓
@@ -459,6 +513,8 @@ export function FlightBrowser({ data, aiPending, aiOff, onAiRetry, onBack, bare,
   }, [options, f, sort]);
   // 가격 흐름·'가장 낮아요' 꼬리표·필터 '…원부터'·AI 추천 카드·목록 카드가 모두 이번 검색 응답의 o.price(왕복 합산 총액, 같은 인원)를 쓴다
   const low = flightLow(options);
+  const summaries = useMemo(() => Object.fromEntries(SORTS.map((s) => [s.id, sortSummary(options, s.id)])) as Record<Sort, string | null>, [options]);
+  const lowOnce = strictLowest(options.map((o) => o.price), low, 1); // '가장' 꼬리표는 단독 1등일 때만
   const n = flightFilterCount(f);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -503,11 +559,16 @@ export function FlightBrowser({ data, aiPending, aiOff, onAiRetry, onBack, bare,
             >
               필터{n ? ` ${n}` : ""}
             </button>
-            {SORTS.map((s) => (
-              <button key={s.id} type="button" className="tb-chip" aria-pressed={sort === s.id} onClick={() => setSort(s.id)}>
-                {s.label}
-              </button>
-            ))}
+            {/* 정렬 버튼 두 줄: 아랫줄에 그 정렬 1위 편의 예상 총액 · 가는 편 소요 시간 (받은 전체 목록 기준, 2026-12-02 Part 2-14) */}
+            {SORTS.map((s) => {
+              const sum = summaries[s.id];
+              return (
+                <button key={s.id} type="button" className={`tb-chip${sum ? " two" : ""}`} aria-pressed={sort === s.id} onClick={() => setSort(s.id)} aria-label={sum ? `${s.label}, 1위 ${paxOf(q)}명 ${q.ret ? "왕복" : "편도"} 예상 총액 ${sum.replace(" · ", ", 가는 편 ")}` : undefined}>
+                  <span>{s.label}</span>
+                  {sum && <small aria-hidden>{sum}</small>}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -518,10 +579,16 @@ export function FlightBrowser({ data, aiPending, aiOff, onAiRetry, onBack, bare,
               <h3>정렬 기준</h3>
               {SORTS.map((s) => (
                 <button key={s.id} type="button" className="tb-fopt radio" aria-pressed={sort === s.id} onClick={() => setSort(s.id)}>
-                  <span>{s.label}</span>
+                  <span>
+                    {s.label}
+                    {summaries[s.id] && <small className="tb-sort-sum">{summaries[s.id]}</small>}
+                  </span>
                   <i aria-hidden />
                 </button>
               ))}
+              <small className="tb-sort-sum-note">
+                아랫줄: 1위 편의 {paxOf(q)}명 {q.ret ? "왕복" : "편도"} 예상 총액 · 가는 편 소요 시간
+              </small>
               <SortInfo kind="flight" />
             </section>
             <FlightFilterPanel c={facets} f={f} set={setF} />
@@ -546,7 +613,7 @@ export function FlightBrowser({ data, aiPending, aiOff, onAiRetry, onBack, bare,
           {/* 전체 목록: AI 추천은 위 묶음에만 두고 카드마다 'AI 추천' 띠를 다시 달지 않는다 */}
           <div className="tb-rlist pad" ref={listRef}>
             {shown.map((o, i) => (
-              <FlightCard key={`${o.departTime}-${o.airlines.join()}-${o.price}-${i}`} o={o} q={q} tag={o.price === low ? "찾은 항공편 중 가장 낮아요" : undefined} eager={i < 4} />
+              <FlightCard key={`${o.departTime}-${o.airlines.join()}-${o.price}-${i}`} o={o} q={q} tag={o.price === low && lowOnce ? "찾은 항공편 중 가장 낮아요" : undefined} eager={i < 4} />
             ))}
             {!shown.length && <p className="tb-note">조건에 맞는 항공편이 없어요. 필터를 하나 풀어 보세요.</p>}
             <p className="tb-note">

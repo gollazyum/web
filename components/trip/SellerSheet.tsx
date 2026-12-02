@@ -1,5 +1,6 @@
 "use client";
 
+import { endDot } from "@/lib/stay-reason";
 import { VibeTag } from "./VibeTag";
 import { SellerBadge } from "./SellerBadge";
 import { PriceTrendChart } from "./PriceTrendChart";
@@ -189,7 +190,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
       <IconSpark size={16} />
       <span>
         <b>AI가 먼저 보여 드린 이유</b>
-        {reason}
+        {endDot(reason)}
       </span>
     </p>
   );
@@ -238,11 +239,24 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
       </p>
     ) : null;
   })();
-  // 안내 세 줄(세금·숙박세 / 결제 / 확인 시각)을 한 줄로 (2026-11-27 PR 3/3)
-  const infoList = (
-    <p className="tb-seller-oneline">
-      {[checkedAt && own?.status === "ok" ? checkedText(checkedAt) : "", `${nights}박 예상 총액(최종 금액은 결제 화면에서 확인)`, "현지 숙박세 별도", "결제는 예약 사이트에서"].filter(Boolean).join(" · ")}
-    </p>
+  // 결제 금액 나눠 보기 (2026-12-02 Part 2-9): 예약처에 내는 예상 총액과 현장에서 따로 낼 수 있는 금액(숙박세)을 두 줄로.
+  // 예약처에서 확인한 가격이 있을 때만 (예상가뿐이면 숨기고 한 줄 안내만). 숙박세 액수는 데이터에 실제 숫자가 없어 쓰지 않는다.
+  // '지금 결제하는 금액'(선결제)은 받는 데이터에 없어 보여 주지 않는다
+  const okRows = state?.status === "ok" && !!rows?.length;
+  const infoList = okRows ? (
+    <div className="tb-paysplit" role="note">
+      <p>
+        <b>예약처 결제 예상 총액</b>
+        <small>위 금액 · 최종 금액은 결제 화면에서 확인</small>
+      </p>
+      <p>
+        <b>현장에서 따로 낼 수 있는 금액</b>
+        <small>숙박세는 도시마다 달라요</small>
+      </p>
+      <small className="tb-paysplit-foot">{[checkedAt ? checkedText(checkedAt) : "", "결제는 예약 사이트에서"].filter(Boolean).join(" · ")}</small>
+    </div>
+  ) : (
+    <p className="tb-seller-oneline">{[`${nights}박 예상 총액(최종 금액은 결제 화면에서 확인)`, "결제는 예약 사이트에서"].join(" · ")}</p>
   );
   const rowList = rows?.length ? (
     <div className="tb-rows">

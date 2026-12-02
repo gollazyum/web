@@ -18,6 +18,8 @@ type Props = {
   // 기본 두 칸 대신 쓸 열기 버튼 (여행 앱 검색 카드). openAt("start")로 연다
   trigger?: (openAt: (p: "start" | "end") => void, open: boolean) => React.ReactNode;
   single?: boolean; // 편도: 하루만 고르고 닫는다
+  // 시트 안 알약 버튼용 (2026-12-02 Part 2-4): 휴대폰도 아래 시트 대신 제자리 달력, 768px 미만은 한 달만 (잘리지 않게)
+  compact?: boolean;
 };
 
 const MONTHS_AHEAD = 11;
@@ -36,9 +38,10 @@ function addMonths(d: Date, n: number): Date {
 
 // 가는 날(체크인)을 고르면 그대로 오는 날(체크아웃) 고르기로 넘어가는 달력 한 장.
 // 데스크톱은 두 달을 보여 주고, 휴대폰(640px 이하)은 아래에서 올라오는 시트에 여러 달을 세로로 보여 준다
-export function DateRangePicker({ start, end, onChange, labels, prompts, endPlaceholder, minGap, unit, quick, openSignal, trigger, single }: Props) {
+export function DateRangePicker({ start, end, onChange, labels, prompts, endPlaceholder, minGap, unit, quick, openSignal, trigger, single, compact }: Props) {
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [narrow, setNarrow] = useState(false); // compact이고 화면 폭이 768px 미만이면 한 달만
   const monthsRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<"start" | "end">("start");
   const [hover, setHover] = useState("");
@@ -99,7 +102,8 @@ export function DateRangePicker({ start, end, onChange, labels, prompts, endPlac
     const focus = next === "end" ? end || start : start;
     setView(focus ? monthStart(focus) : first);
     setFocusDay(focus || today());
-    setSheet(isPhone());
+    setSheet(compact ? false : isPhone());
+    setNarrow(!!compact && typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
     setOpen(true);
   }
 
@@ -119,7 +123,8 @@ export function DateRangePicker({ start, end, onChange, labels, prompts, endPlac
     const next = isoDate(d);
     if (next < today()) return;
     const m = monthStart(next);
-    if (!sheet && (m < view || m > addMonths(view, 1))) setView(m < view ? m : addMonths(m, -1));
+    const last = addMonths(view, narrow ? 0 : 1);
+    if (!sheet && (m < view || m > last)) setView(m < view ? m : narrow ? m : addMonths(m, -1));
     setFocusDay(next);
   }
 
@@ -245,7 +250,7 @@ export function DateRangePicker({ start, end, onChange, labels, prompts, endPlac
 
       {open && sheet && <div className="sheet-dim dp-dim" aria-hidden="true" onClick={() => setOpen(false)} />}
       {open && (
-        <div ref={pop} className={`dp-pop${sheet ? " dp-sheet" : ""}`} role="dialog" aria-label="날짜 입력" onMouseLeave={() => setHover("")}>
+        <div ref={pop} className={`dp-pop${sheet ? " dp-sheet" : ""}${narrow ? " dp-one" : ""}${compact ? " dp-compact" : ""}`} role="dialog" aria-label="날짜 입력" onMouseLeave={() => setHover("")}>
           {sheet ? (
             <>
               <div className="dp-sheet-head">
@@ -273,9 +278,9 @@ export function DateRangePicker({ start, end, onChange, labels, prompts, endPlac
               <button type="button" className="dp-nav next" aria-label="다음 달" disabled={!canNext} onClick={() => setView(addMonths(view, 1))}>
                 ›
               </button>
-              <div className="dp-months">
+              <div className={narrow ? "dp-months one" : "dp-months"}>
                 {month(view)}
-                {month(addMonths(view, 1))}
+                {!narrow && month(addMonths(view, 1))}
               </div>
             </>
           )}

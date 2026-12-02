@@ -117,7 +117,10 @@ describe("6) 항공 추천 이유 검증", () => {
   const list = [a, ke];
   it("목록에 더 짧은 편이 있으면 '가장 짧은'을 쓰지 않는다", () => {
     expect(checkFlightReason("140분으로 가장 짧은 비행", a, list)).toBe("");
-    expect(checkFlightReason("130분으로 가장 짧은 비행", ke, list)).toBe("2시간 10분으로 가장 짧은 비행");
+    // 2026-12-02 Part 2-14: 2등보다 15분 이상 짧을 때만 '가장 짧은' (10분 차이는 빼고, 15분 차이는 남긴다)
+    expect(checkFlightReason("130분으로 가장 짧은 비행", ke, list)).toBe("");
+    const ke2 = f({ minutes: 125, departTime: "2026-12-19 20:40", price: 760000 });
+    expect(checkFlightReason("125분으로 가장 짧은 비행", ke2, [a, ke2])).toBe("2시간 5분으로 가장 짧은 비행");
   });
   it("시간·금액이 그 편 값과 다르면 쓰지 않는다", () => {
     expect(checkFlightReason("직항 145분", a, list)).toBe("");
