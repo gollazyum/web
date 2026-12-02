@@ -9,7 +9,7 @@ import { hasFreeCancel } from "@/lib/stay-filters";
 import { nightsOf, won, type StayQuery } from "@/lib/trip";
 import { shownPrice, usePriceVersion } from "./prices";
 import { PriceTag } from "./PriceTag";
-import { checkedText } from "@/lib/checked-at";
+import { checkedText, staleText } from "@/lib/checked-at";
 import { IconBack } from "./icons";
 import { nearby } from "@/lib/landmarks";
 import { manText, priceBrief, TRAVEL_NOTE, travelText, walkMin, zoneAverages } from "@/lib/map-decide";
@@ -81,7 +81,7 @@ export function MapPanel({ query, options, onOpen, onList, panel, modal, initial
 
   const items = options.map((h) => {
     const p = shownPrice(h, query);
-    return { h, token: h.token, gps: h.gps, rating: h.rating, stars: h.stars, fc: hasFreeCancel(h) || !!p.fc, price: p.none ? null : p.value, verified: p.verified, at: p.at };
+    return { h, token: h.token, gps: h.gps, rating: h.rating, stars: h.stars, fc: hasFreeCancel(h) || !!p.fc, price: p.none ? null : p.value, verified: p.verified, at: p.at, stale: !!p.stale };
   });
   const shown = filterPins(items, chips);
   // '가장 낮은 핀'은 예약처에서 확인한 총액끼리만 견준다 (예상 금액과 섞지 않는다)
@@ -185,8 +185,8 @@ export function MapPanel({ query, options, onOpen, onList, panel, modal, initial
               <b className={pick.token === low && pick.verified ? "low" : undefined}>{won(pick.price)}</b>
               <small>
                 {" "}
-                · {nights}박 {pick.verified ? "총액" : "예약처 확인 전"}
-                {pick.verified && pick.at ? ` · ${checkedText(pick.at)}` : ""}
+                · {nights}박 {pick.verified ? "총액" : pick.stale ? "예상" : "예약처 확인 전"}
+                {pick.verified && pick.at ? ` · ${checkedText(pick.at)}` : pick.stale && pick.at ? ` · ${staleText(pick.at)}` : ""}
               </small>
             </>
           ) : (
@@ -271,7 +271,7 @@ export function MapPanel({ query, options, onOpen, onList, panel, modal, initial
                         <>
                           <PriceTag est={!pick.verified} />
                           <b>{won(pick.price)}</b>
-                          <small> · {nights}박 {pick.verified ? "예약처에서 확인한 낮은 총액" : "예약처 확인 전 금액"}</small>
+                          <small> · {nights}박 {pick.verified ? "예약처에서 확인한 낮은 총액" : pick.stale && pick.at ? `예상 · ${staleText(pick.at)}` : "예약처 확인 전 금액"}</small>
                         </>
                       ) : (
                         <small>가격은 상세에서 확인해요</small>
@@ -339,8 +339,8 @@ export function MapPanel({ query, options, onOpen, onList, panel, modal, initial
                     <p className="tb-mapx-price">
                       {!pick.verified && <><em className="tb-est">예상</em>{" "}</>}
                       <b className={pick.token === low && pick.verified ? "low" : undefined}>{won(pick.price)}</b>
-                      <small> · {nights}박 {pick.verified ? "총액" : "예약처 확인 전"}</small>
-                      {pick.verified && pick.at ? <small className="tb-checked"> · {checkedText(pick.at)}</small> : null}
+                      <small> · {nights}박 {pick.verified ? "총액" : pick.stale ? "예상" : "예약처 확인 전"}</small>
+                      {pick.verified && pick.at ? <small className="tb-checked"> · {checkedText(pick.at)}</small> : pick.stale && pick.at ? <small className="tb-checked"> · {staleText(pick.at)}</small> : null}
                     </p>
                   ) : null}
                   {brief && <p className="tb-map-brief">{brief}</p>}

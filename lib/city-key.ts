@@ -141,3 +141,19 @@ export function cityLabel(key: string | null | undefined): string {
   const c = CITY_ALIASES.find((x) => x.key === k);
   return c?.names.find((n) => HANGUL.test(n)) ?? key ?? "";
 }
+
+// 가격 기록의 place 칸 → 화면에 쓸 도시 이름. 새 기록은 영어 슬러그('osaka'), 예전 기록은 한글('오사카')이 섞여 있다.
+// 슬러그면 한글 이름으로 바꾸고(표에 없으면 그대로), 한글 등 다른 글자는 그대로 둔다
+export function placeLabel(place: string): string {
+  const t = place.trim();
+  return SLUG.test(t) ? cityLabel(t) : t;
+}
+
+// 새 가격 기록에 넣을 place: 알 수 있는 도시면 영어 소문자 슬러그 하나로, 모르는 지명은 입력 글자 그대로 (지어내지 않는다)
+export function placeForRecord(q: string): string {
+  const pop = popularCity(cityText(q));
+  if (pop) return pop;
+  const t = cityText(q);
+  const hit = CITY_ALIASES.find((c) => c.names.some((n) => hasName(t, n)));
+  return hit ? hit.key : q.trim();
+}

@@ -25,7 +25,7 @@ CREATE INDEX IF NOT EXISTS idx_price_history_lookup ON hotel_price_history (prop
 
 ALTER TABLE hotel_price_history ENABLE ROW LEVEL SECURITY;
 
--- 여러 숙소를 한 번에 저장한다. 같은 숙소·날짜·박 수·인원·종류·기록일이면 1행만 두고, 더 싼 가격이 들어올 때만 바꾼다
+-- 여러 숙소를 한 번에 저장한다. 같은 숙소·날짜·박 수·인원·종류·기록일이면 1행만 둔다. 목록 예상가는 더 싼 가격이 들어올 때만, 확인가는 늘 마지막 값으로 바꾼다
 CREATE OR REPLACE FUNCTION record_hotel_prices(rows JSONB)
 RETURNS VOID
 LANGUAGE sql
@@ -48,7 +48,7 @@ AS $$
     is_refundable = EXCLUDED.is_refundable,
     lead_days = EXCLUDED.lead_days,
     updated_at = now()
-  WHERE EXCLUDED.nightly_krw < h.nightly_krw;
+  WHERE EXCLUDED.price_kind = 'verified' OR EXCLUDED.nightly_krw < h.nightly_krw; -- 확인가는 늘 마지막 값 (price-history-latest.sql)
 $$;
 
 REVOKE ALL ON FUNCTION record_hotel_prices(JSONB) FROM PUBLIC, anon, authenticated;

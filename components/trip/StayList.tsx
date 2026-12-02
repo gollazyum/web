@@ -13,7 +13,7 @@ import { activeCount, applyFilter, countFilters, EMPTY_FILTER, hasFreeCancel, ty
 import { guestText, isPlainReason, nightsOf, roomsOf, won, type StayQuery } from "@/lib/trip";
 import { partyFitText } from "@/lib/room-fit";
 import { SIMILAR_EVENT, takeSimilar } from "./similar";
-import { checkedText } from "@/lib/checked-at";
+import { checkedText, staleText } from "@/lib/checked-at";
 import { PriceTag } from "./PriceTag";
 import { getVerified, shownPrice, useLazyPrice, usePriceVersion, useServerLastPrices, verifiedCost } from "./prices";
 import { changeText, savedBaseFor } from "./saved-price";
@@ -118,11 +118,12 @@ export function StayList({ query, options, picks, aiPending, saved, onSave, onOp
   // AI 3곳: 왜 1·2·3위인지 + 확인하지 못한 조건 (받은 데이터끼리만 견준다)
   const notes = useMemo(() => {
     if (aiOff) return new Map<string, RankNote>();
-    const top = aiPicks.slice(0, 3).map((p) => options.find((o) => o.token === p.token)).filter((h): h is HotelOption => !!h);
+    const top = aiPicks.slice(0, 3).map((p) => options.find((o) => o.token === p.token)).filter((h): h is HotelOption => !!h && !shownPrice(h, query).none);
     const ns = rankNotes(top, query.taste ?? "", top.map((h) => shownPrice(h, query)));
     return new Map(top.map((h, i) => [h.token, ns[i]]));
   }, [aiPicks, aiOff, options, pv, query]); // eslint-disable-line react-hooks/exhaustive-deps
-  const top3 = useMemo(() => aiPicks.slice(0, 3).map((p) => options.find((o) => o.token === p.token)).filter((h): h is HotelOption => !!h), [aiPicks, options]);
+  // 확인했더니 예약처가 0곳인 숙소는 추천 3곳에서 뺀다 (확인 전인 숙소는 예상가로 그대로 둔다)
+  const top3 = useMemo(() => aiPicks.slice(0, 3).map((p) => options.find((o) => o.token === p.token)).filter((h): h is HotelOption => !!h && !shownPrice(h, query).none), [aiPicks, options, pv, query]); // eslint-disable-line react-hooks/exhaustive-deps
   // 솔직 체크포인트: 위 3곳만. AI가 실패한 화면이면 규칙으로만 만든다
   const checks = useCheckpoints(
     top3.map((h) => { const p = shownPrice(h, query); return { h, input: checkInput(h, query, { fc: p.fc, price: priceState(p) }) }; }),
@@ -606,7 +607,7 @@ export function PriceBlock({ p, nights }: { p: ReturnType<typeof shownPrice>; ni
           {p.value !== null && <PriceTag est />}
           <strong>{p.value !== null ? won(p.value) : "가격 확인"}</strong>
         </span>
-        <small>{nights}박 · 예약처 확인 전 금액</small>
+        <small>{p.stale && p.at ? staleText(p.at) : `${nights}박 · 예약처 확인 전 금액`}</small>
         {p.checking ? (
           <em className="tb-checking" role="status">
             <i aria-hidden /> 예약처 가격을 확인하는 중

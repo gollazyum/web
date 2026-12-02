@@ -40,3 +40,10 @@ export function cityLows(recent: CityRow[], lastWeek: CityRow[], places: string[
     return [{ place, from, pct: pct && pct >= 1 ? pct : null, ...(at ? { at } : {}) }];
   });
 }
+
+// 검색 화면과 같은 저장 목록의 가장 낮은 예상 총액과 그 목록을 받은 시각 (총액이 없으면 1박 × 박 수, 0·빈 값은 뺀다)
+export function listLow(list: { options?: { total: number | null; perNight: number | null }[]; at?: number } | null, nights: number): { from: number; at?: number } | null {
+  const vals = (list?.options ?? []).map((h) => (h.total && h.total > 0 ? h.total : h.perNight && h.perNight > 0 ? h.perNight * nights : 0)).filter((v) => v > 0);
+  if (!vals.length) return null;
+  return { from: Math.round(Math.min(...vals)), ...(list?.at ? { at: list.at } : {}) };
+}

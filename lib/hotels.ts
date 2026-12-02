@@ -39,7 +39,7 @@ export type HotelOption = {
   freeCancel?: boolean; // 무료 취소 가능한 예약처가 하나라도 있다고 온 경우만 true
 };
 
-export type HotelResults = { options: HotelOption[]; next: string | null }; // next: 다음 쪽을 부를 때 쓰는 값
+export type HotelResults = { options: HotelOption[]; next: string | null; at?: number; saved?: boolean }; // next: 다음 쪽을 부를 때 쓰는 값, at: 목록을 받은 시각 (Unix ms, 예전 저장분에는 없다), saved: 검색이 안 돼 가격 기록에 저장된 예상가로 만든 목록
 // Google이 후기를 주제별로 센 값 (reviews_breakdown). 후기 글은 받지도 저장하지도 않는다
 export type ReviewTopic = { name: string; total: number; positive: number; negative: number };
 // info: 같이 온 숙소 기본 정보 (예전에 저장된 응답에는 없다)

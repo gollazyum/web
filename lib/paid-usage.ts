@@ -11,8 +11,8 @@ export function usageDate(now = Date.now()): string {
   return new Date(now + 9 * 3_600_000).toISOString().slice(0, 10);
 }
 
-// 하루 유료 가격 조회 상한 (가격 지킴이 크론·'지금 다시 확인'이 이 값을 넘으면 멈춘다). 환경변수 PAID_CHECK_DAILY_CAP으로 바꿀 수 있다
-export const DEFAULT_DAILY_CAP = 100;
+// 하루 유료 가격 조회 상한 (가격 지킴이 크론·홈 배치·'지금 다시 확인'이 이 값을 넘으면 멈춘다. 손님 검색은 막지 않는다). 환경변수 PAID_CHECK_DAILY_CAP으로 바꿀 수 있다
+export const DEFAULT_DAILY_CAP = 300;
 export function dailyCap(): number {
   const n = Number(process.env.PAID_CHECK_DAILY_CAP);
   return Number.isInteger(n) && n > 0 ? n : DEFAULT_DAILY_CAP;

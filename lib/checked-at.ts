@@ -38,3 +38,9 @@ export function recordedText(at: string | null | undefined, now = Date.now()): s
   const hour = `${h < 12 ? "오전" : "오후"} ${h % 12 === 0 ? 12 : h % 12}시${m ? ` ${m}분` : ""}`;
   return `${label} ${hour} 기준`;
 }
+
+// 12시간이 지난 마지막 확인가 한 줄: "11월 30일 08:13 확인 · 변동 가능" (금액은 '예상' 꼬리표와 같이 쓴다)
+export function staleText(at: number | string | null | undefined, now = Date.now()): string {
+  const t = checkedText(at, now);
+  return t ? `${t} · 변동 가능` : "";
+}
