@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pickLast } from "@/lib/last-checked";
 import { cityLows, placeAliases } from "@/lib/home-cities";
-import { batchCities, homeDefaultCond, planBatch, userConds } from "@/lib/home-batch-plan";
+import { batchCities, homeDefaultCond } from "@/lib/home-batch-plan";
 
 const NOW = Date.parse("2026-11-30T03:00:00Z"); // 한국 12:00
 
@@ -42,22 +42,7 @@ describe("정기 갱신 계획", () => {
     expect(batchCities(undefined)).toEqual(["osaka", "tokyo", "fukuoka"]);
     expect(batchCities("삿포로, Osaka")).toEqual(["sapporo", "osaka"]);
   });
-  it("손님이 찾은 조건 중 저장 시간이 곧 끝나는 것만, 체크인 7일 안은 뺀다", () => {
-    const rows = [
-      { place: "오사카", stay_date: "2026-12-20", nights: 2, adults: 2, updated_at: new Date(NOW - 12 * 3_600_000).toISOString() },
-      { place: "오사카", stay_date: "2026-12-20", nights: 2, adults: 2, updated_at: new Date(NOW - 2 * 3_600_000).toISOString() }, // 아직 새것
-      { place: "도쿄", stay_date: "2026-12-03", nights: 1, adults: 2, updated_at: new Date(NOW - 12 * 3_600_000).toISOString() }, // 7일 안
-      { place: "방콕", stay_date: "2026-12-20", nights: 2, adults: 2, updated_at: new Date(NOW - 12 * 3_600_000).toISOString() }, // 배치 도시 아님
-    ];
-    const out = userConds(rows, ["osaka", "tokyo"], NOW);
-    expect(out).toEqual([{ q: "오사카", checkIn: "2026-12-20", checkOut: "2026-12-22", adults: 2, why: "user" }]);
-  });
-  it("손님 조건이 먼저, 그다음 홈 도시를 실행마다 돌아가며 (겹치면 한 번만)", () => {
-    const names = { osaka: "오사카", tokyo: "도쿄", fukuoka: "후쿠오카" };
-    const user = [{ q: "오사카", checkIn: "2026-12-21", checkOut: "2026-12-23", adults: 2, why: "user" as const }];
-    const plan = planBatch(user, ["osaka", "tokyo", "fukuoka"], names, 1, NOW);
-    expect(plan.map((c) => `${c.q}:${c.why}`)).toEqual(["오사카:user", "도쿄:home", "후쿠오카:home"]);
-  });
+  // 손님 조건 갱신·실행마다 도시 돌리기는 2026-12-02 고정 관찰 날짜 묶음으로 바뀜 (tests/part1-2026-12-02.test.ts)
 });
 
 import { clusterLabel, clusterPins } from "@/lib/map-pins";

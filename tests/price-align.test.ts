@@ -45,6 +45,6 @@ describe("2026-11-30 가격 맞추기", () => {
 
   it("12시간 지난 확인가 줄", () => {
     const now = Date.parse("2026-11-30T12:00:00Z");
-    expect(staleText(Date.parse("2026-11-29T23:13:00Z"), now)).toBe("11월 30일 08:13 확인 · 변동 가능");
+    expect(staleText(Date.parse("2026-11-29T23:13:00Z"), now)).toBe("12시간 전 확인 · 11월 30일 08:13 · 변동 가능");
   });
 });

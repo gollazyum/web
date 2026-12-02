@@ -24,8 +24,8 @@ describe("확인 시각 글자", () => {
     expect(checkedText(now - 12 * 60_000, now)).toBe("12분 전 확인");
   });
   it("그 밖은 한국 날짜·시각, ISO 문자열도 받는다", () => {
-    expect(checkedText(now - 2 * 3_600_000, now)).toBe("11월 27일 14:47 확인");
-    expect(checkedText("2026-11-27T07:47:00Z", now + 3 * 3_600_000)).toBe("11월 27일 16:47 확인");
+    expect(checkedText(now - 2 * 3_600_000, now)).toBe("2시간 전 확인 · 11월 27일 14:47");
+    expect(checkedText("2026-11-27T07:47:00Z", now + 30 * 3_600_000)).toBe("11월 27일 16:47 확인"); // 24시간 넘으면 날짜·시각만
     expect(checkedText(null, now)).toBe("");
   });
 });
