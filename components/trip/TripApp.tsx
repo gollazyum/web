@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { labelForCode, loadAirports, searchCities, searchPlaces } from "@/lib/airports";
 import { unknownPlace } from "@/lib/place-check";
-import { brand, BRAND_AI_NAME, BRAND_NAME } from "@/lib/brand";
+import { brand, BRAND_NAME } from "@/lib/brand";
 import { today as localToday } from "@/lib/dates";
 import { COMPARED_VENDOR_NAMES, HOTEL_SELLERS_PENDING, sellerSearchUrl } from "@/lib/hotel-sellers";
 import type { HotelOption } from "@/lib/hotels";
@@ -18,6 +18,8 @@ import { HOME_PLACES, localPhotoUrl, photoUrl } from "@/lib/home-places";
 import { hotelFromPreview, hotelFromSeed, hotelHref, hotelQueryOf, hotelTokenOf, readPreview, savePreview, type HotelSeed } from "@/lib/hotel-link";
 import { HomeExampleCard } from "./HomeWatchCard";
 import { HomeGuard } from "./HomeGuard";
+import { BookingStrip, BrowseView, HelperQuickStart, HomeSituations, TopicIntro } from "./Helper";
+import { topicById, type HelperTopic } from "@/lib/helper-topics";
 import type { CityLow } from "@/lib/home-cities";
 
 // PC 홈 대표 사진: 인기 여행지 카드와 같은 도쿄 사진
@@ -116,7 +118,7 @@ function warmChunks() {
   void loadFlights();
   void loadSeller();
 }
-import { IconArrow, IconBack, IconBed, IconChatStar, IconClose, IconCompass, IconHeart, IconHome, IconOut, IconPlane, IconPlus, IconSpark, IconUp, IconUser } from "./icons";
+import { IconArrow, IconBack, IconBed, IconChat, IconChatStar, IconClose, IconGrid, IconHeart, IconHome, IconOut, IconPlane, IconPlus, IconSpark, IconUp, IconUser } from "./icons";
 import { sellerCountText } from "./seller-count";
 import { PriceWatchBox, useDrops } from "./PriceWatch";
 import { BookingWatchBox } from "./BookingWatch";
@@ -274,7 +276,6 @@ const cityOf = (label: string) => label.replace(/\s*\([A-Z]{3}\)\s*$/, "");
 
 // AI 표시: 유리 구슬 (v7)
 // calm: AI 채팅 첫 화면처럼 크게 보일 때 움직임을 줄인다 (P2)
-const Orb = ({ size = 32, calm }: { size?: number; calm?: boolean }) => <span className={calm ? "tb-orb calm" : "tb-orb"} style={{ width: size, height: size }} aria-hidden />;
 
 export function TripApp() {
   // 탭은 주소가 정한다 (/ 홈, /chat AI 추천, /trips 내 여행, /my 마이). 뒤로 가기·새로 고침·공유가 그대로 된다
@@ -359,6 +360,17 @@ export function TripApp() {
   const [flightSheet, setFlightSheet] = useState<Partial<FlightQuery> | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const wide = useWide();
+  // 2026-12-04 도우미 할 일 (둘러보기·홈 '지금 상황에 맞게'에서 고른 것). PC 둘러보기에서는 오른쪽 패널에서 이어서 하고,
+  // 휴대폰·홈에서는 도우미 탭(/chat)으로 간다. 대화 기록은 패널과 도우미 탭이 같은 것을 쓴다
+  const [topicId, setTopicId] = useState<string | null>(null);
+  const topic = topicById(topicId);
+  const panelOn = wide && tab === "browse" && !!topic;
+  // send()처럼 비동기로 불리는 곳에서 패널이 열려 있는지 읽는다 (열려 있으면 도우미 탭으로 옮기지 않는다)
+  const panelRef = useRef(false);
+  panelRef.current = panelOn;
+  const toHelper = () => {
+    if (!panelRef.current) setTab("chat");
+  };
   const taste = useTaste();
   const [onb, setOnb] = useState(false);
   const profileRef = useRef<TasteProfile | null>(null);
@@ -730,7 +742,7 @@ export function TripApp() {
     if (!said || busy) return;
     bumpAiCount(localToday()); // 마이 '오늘 AI 상담 이용 현황'
     setText("");
-    setTab("chat");
+    toHelper();
     push({ id: uid(), t: "user", text: said });
     const base = msgsRef.current.find((m) => m.id === activeId && !(("home" in m) && m.home)) as StayMsg | FlightMsg | undefined;
     setBusy(true);
@@ -838,14 +850,14 @@ export function TripApp() {
   // 대화 안의 입력 시트에서 낸 조건
   function submitStay(q: StayQuery) {
     setStaySheet(null);
-    setTab("chat");
+    toHelper();
     push({ id: uid(), t: "user", text: [q.taste, `${q.place} · ${mdw(q.checkIn)}–${mdw(q.checkOut)} · ${q.adults}명`, q.budget ? `${Math.round(q.budget / 10000)}만 원 아래` : ""].filter(Boolean).join(" · ") });
     runStay(q);
   }
 
   function submitFlight(q: FlightQuery) {
     setFlightSheet(null);
-    setTab("chat");
+    toHelper();
     push({ id: uid(), t: "user", text: [q.taste, `${q.fromLabel} → ${q.toLabel} · ${mdw(q.depart)}${q.ret ? `–${mdw(q.ret)}` : " 편도"} · ${q.adults}명`].filter(Boolean).join(" · ") });
     runFlight(q);
   }
@@ -866,8 +878,28 @@ export function TripApp() {
   }
 
   // AI 채팅으로 가기. 취향 기록이 없으면 이때 한 번만 설문을 띄운다
+  // 둘러보기·홈 '지금 상황에 맞게'에서 할 일을 고르면: PC는 둘러보기 오른쪽 패널, 휴대폰은 도우미 탭
+  function pickTopic(t: HelperTopic) {
+    setTopicId(t.id);
+    if (wide) {
+      if (tab !== "browse" && tab !== "chat") setTab("browse");
+    } else setTab("chat");
+    setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 80);
+  }
+  // 할 일 카드의 바로 가기 버튼: 이미 있는 화면(홈 검색·내 여행)으로
+  function topicAction(t: HelperTopic) {
+    const a = t.action;
+    if (!a) return;
+    if (a.kind === "trips") return setTab("trips");
+    setKind(a.kind);
+    goHome("/");
+    setTimeout(() => {
+      homeSearchRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      homeSearchRef.current?.querySelector("input")?.focus({ preventScroll: true });
+    }, 120);
+  }
   function openChat(focus = false) {
-    setTab("chat");
+    toHelper();
     if (focus) setTimeout(() => inputRef.current?.focus(), 50);
   }
   // P2: AI 채팅은 대화부터 보여 주고, 취향 설문은 첫 답 아래 「30초 취향 설정」 카드로 권한다 (자동으로 띄우지 않는다)
@@ -1106,9 +1138,111 @@ export function TripApp() {
     setMapFor(m.id);
   };
 
+  // 도우미 화면. panel: PC 둘러보기 오른쪽 패널 (같은 대화를 좁은 폭으로)
+  const renderChat = (panel: boolean) => (
+          <main className={`tb-chat${chatMsgs.length === 0 ? " empty" : ""}${panel ? " panel" : ""}`}>
+            <header className="tb-chat-top">
+              {/* 2026-12-04 'AI 추천' → '도우미'. 캐릭터·구슬 대신 HINT 글자 배지 */}
+              <span className="tb-hint-badge" aria-hidden>
+                HINT
+              </span>
+              <span>
+                <strong>도우미</strong>
+                <small>{panel && topic ? `지금 하는 일 · ${topic.title}` : "숙소·항공·eSIM·액티비티 예약에 관한 것만 도와드려요"}</small>
+              </span>
+              {panel && (
+                <>
+                  <Link href={TAB_PATH.chat} scroll={false} className="tb-ib" aria-label="도우미 전체 화면으로">
+                    <IconOut size={20} />
+                  </Link>
+                  <button type="button" className="tb-ib" onClick={() => setTopicId(null)} aria-label="도우미 패널 닫기">
+                    <IconClose size={20} />
+                  </button>
+                </>
+              )}
+              {!panel && chatMsgs.length > 0 && (
+                <button
+                  type="button"
+                  className="tb-ib"
+                  onClick={() => {
+                    setMsgs((l) => l.filter((m) => "home" in m && m.home));
+                    setActiveId(null);
+                    setTopicId(null);
+                  }}
+                  aria-label="새 대화"
+                >
+                  <IconPlus size={20} />
+                </button>
+              )}
+            </header>
+            {topic && <TopicIntro topic={topic} busy={busy} onSay={(t) => send(t, true)} onAction={topic.action ? () => topicAction(topic) : undefined} onClose={() => setTopicId(null)} />}
+            {chatMsgs.length === 0 ? (
+              topic ? null : (
+              <div className="tb-chat-empty">
+                <h1>예약에 관한 일이라면 편하게 말해 주세요</h1>
+                <p>숙소는 예약처 총액을 견줘 3곳만 먼저 보여 드리고, 예약 뒤 생긴 일도 정리해 드려요. 예약·결제는 공식 예약처에서 직접 하시면 돼요.</p>
+                <div className="tb-examples">
+                  {EXAMPLES.map((e) => (
+                    <button key={e} type="button" onClick={() => send(e)}>
+                      {e}
+                    </button>
+                  ))}
+                </div>
+                <HelperQuickStart onPick={pickTopic} />
+                {tasteCard}
+              </div>
+              )
+            ) : (
+              <div className="tb-msgs" aria-live="polite">
+                {chatMsgs.map((m, i) => (
+                  <Fragment key={m.id}>
+                  <MsgView
+                    m={m}
+                    saved={savedSet}
+                    onAnswer={(i, a) => m.t === "ask" && patch(m.id, { answers: { ...m.answers, [i]: a } })}
+                    onApply={(edit) => m.t === "ask" && applyAsk(m, edit)}
+                    onOpenHotel={(hotel) => m.t === "stay" && openHotel(hotel, m.query)}
+                    active={activeToken}
+                    onSave={(hotel) => m.t === "stay" && save(hotel, m.query)}
+                    onAll={() => setListId(m.id)}
+                    onRefine={(id, label) => (m.t === "stay" || m.t === "flight") && refine(m, id, label)}
+                    onRetry={() => (m.t === "stay" ? runStay(m.query) : m.t === "flight" ? runFlight(m.query) : undefined)}
+                    onAiRetry={() => retryAi(m.id)}
+                    onSay={send}
+                    onPrefill={prefill}
+                    onMap={() => setMapFor(m.id)}
+                    side={split && m.id === chatStay?.id}
+                  />
+                  {i === firstReply && !chatHasResult && tasteCard}
+                  </Fragment>
+                ))}
+                {chatHasResult && tasteCard}
+                {busy && <Typing />}
+                <div ref={endRef} />
+              </div>
+            )}
+            <div className="tb-dock">
+              <form
+                className="tb-composer"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  send(text);
+                }}
+              >
+                <input ref={inputRef} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="도우미에게 예약·가격·취소에 대해 물어보세요" aria-label="도우미에게 말하기" enterKeyHint="send" />
+                <button type="submit" className="tb-send" disabled={!text.trim() || busy} aria-label="보내기">
+                  <IconUp size={20} />
+                </button>
+              </form>
+              {/* 입력창 바로 아래 고정 한 줄 AI 고지 (2026-12-02 Part 2-5) */}
+              <p className="tb-ai-notice">도우미는 AI라 답변이 틀릴 수 있어요. 최종 정보는 예약 화면에서 확인해 주세요</p>
+            </div>
+          </main>
+  );
+
   return (
     <div className="tb-app">
-      <div className={`tb-main${split ? " split aichat ai3" : ""}${split && !chatStay ? " nopanel" : ""}${tab === "home" && !homeMsg ? " home" : ""}${tab === "home" && homeMsg?.t === "flight" ? " flight" : ""}${mapview ? ` mapview v-${rview}` : ""}${tab === "hotel" ? " hotelpage" : ""}`}>
+      <div className={`tb-main${split ? " split aichat ai3" : ""}${split && !chatStay ? " nopanel" : ""}${tab === "home" && !homeMsg ? " home" : ""}${tab === "home" && homeMsg?.t === "flight" ? " flight" : ""}${mapview ? ` mapview v-${rview}` : ""}${tab === "hotel" ? " hotelpage" : ""}${tab === "browse" ? " browse" : ""}${panelOn ? " withpanel" : ""}`}>
         {tab === "home" &&
           (homeMsg ? (
             <HomeResult
@@ -1162,9 +1296,12 @@ export function TripApp() {
                   <HeroDeck cards={deckCards} onPick={placeStay} />
                 </div>
                 <div className="tb-hh-search" ref={homeSearchRef}>
-                  <HomeSearch kind={kind} onKind={setKind} stay={prefStay} flight={prefFlight} onStay={homeStay} onFlight={homeFlight} onTalk={(t) => send(t)} onStayCond={setHomeCond} />
+                  <HomeSearch kind={kind} onKind={setKind} stay={prefStay} flight={prefFlight} onStay={homeStay} onFlight={homeFlight} onStayCond={setHomeCond} />
                 </div>
               </section>
+              {/* 2026-12-04 예약 비서 개편: 검색 아래 '내 예약 · 마감' 한 줄 + '지금 상황에 맞게' 3탭 미리보기 */}
+              <BookingStrip onTrips={() => setTab("trips")} />
+              <HomeSituations onPick={pickTopic} onBrowse={() => setTab("browse")} />
               <HomeGuard
                 saved={saved}
                 onOpenSaved={(s) => openHotel(s.hotel, s.query)}
@@ -1281,94 +1418,11 @@ export function TripApp() {
             </main>
           ))}
 
-        {tab === "chat" && (
-          <main className={`tb-chat${chatMsgs.length === 0 ? " empty" : ""}`}>
-            <header className="tb-chat-top">
-              <Orb size={40} />
-              <span>
-                <strong>{BRAND_AI_NAME}</strong>
-                <small>예산 안에서 아끼는 쪽으로 추천해요</small>
-              </span>
-              {chatMsgs.length > 0 && (
-                <button
-                  type="button"
-                  className="tb-ib"
-                  onClick={() => {
-                    setMsgs((l) => l.filter((m) => "home" in m && m.home));
-                    setActiveId(null);
-                  }}
-                  aria-label="새 대화"
-                >
-                  <IconPlus size={20} />
-                </button>
-              )}
-            </header>
-            {chatMsgs.length === 0 ? (
-              <div className="tb-chat-empty">
-                <Orb size={56} calm />
-                {/* PC: 구슬 대신 8px 먹색 점 + AI 이름 */}
-                <p className="tb-ai-mark">
-                  <i aria-hidden />
-                  {BRAND_AI_NAME}
-                </p>
-                <h1>예산과 원하는 조건을 편하게 말해 주세요</h1>
-                <p>예약처 총액을 견줘서 아끼는 쪽으로 3곳만 먼저 추천해 드려요.</p>
-                <div className="tb-examples">
-                  {EXAMPLES.map((e) => (
-                    <button key={e} type="button" onClick={() => send(e)}>
-                      {e}
-                    </button>
-                  ))}
-                </div>
-                {tasteCard}
-              </div>
-            ) : (
-              <div className="tb-msgs" aria-live="polite">
-                {chatMsgs.map((m, i) => (
-                  <Fragment key={m.id}>
-                  <MsgView
-                    m={m}
-                    saved={savedSet}
-                    onAnswer={(i, a) => m.t === "ask" && patch(m.id, { answers: { ...m.answers, [i]: a } })}
-                    onApply={(edit) => m.t === "ask" && applyAsk(m, edit)}
-                    onOpenHotel={(hotel) => m.t === "stay" && openHotel(hotel, m.query)}
-                    active={activeToken}
-                    onSave={(hotel) => m.t === "stay" && save(hotel, m.query)}
-                    onAll={() => setListId(m.id)}
-                    onRefine={(id, label) => (m.t === "stay" || m.t === "flight") && refine(m, id, label)}
-                    onRetry={() => (m.t === "stay" ? runStay(m.query) : m.t === "flight" ? runFlight(m.query) : undefined)}
-                    onAiRetry={() => retryAi(m.id)}
-                    onSay={send}
-                    onPrefill={prefill}
-                    onMap={() => setMapFor(m.id)}
-                    side={split && m.id === chatStay?.id}
-                  />
-                  {i === firstReply && !chatHasResult && tasteCard}
-                  </Fragment>
-                ))}
-                {chatHasResult && tasteCard}
-                {busy && <Typing />}
-                <div ref={endRef} />
-              </div>
-            )}
-            <div className="tb-dock">
-              <form
-                className="tb-composer"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  send(text);
-                }}
-              >
-                <input ref={inputRef} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder={`${BRAND_AI_NAME}에게 물어보기`} aria-label="AI에게 말하기" enterKeyHint="send" />
-                <button type="submit" className="tb-send" disabled={!text.trim() || busy} aria-label="보내기">
-                  <IconUp size={20} />
-                </button>
-              </form>
-              {/* 입력창 바로 아래 고정 한 줄 AI 고지 (2026-12-02 Part 2-5) */}
-              <p className="tb-ai-notice">{BRAND_AI_NAME} 답변은 틀릴 수 있어요. 최종 정보는 예약 화면에서 확인해 주세요</p>
-            </div>
-          </main>
-        )}
+        {tab === "chat" && renderChat(false)}
+
+        {tab === "browse" && <BrowseView active={topicId} onPick={pickTopic} onTrips={() => setTab("trips")} />}
+        {/* PC 둘러보기: 줄을 누르면 페이지를 떠나지 않고 오른쪽 도우미 패널에서 이어서 한다 (↗ 도우미 전체 화면) */}
+        {panelOn && <aside className="tb-helper-panel" aria-label="도우미">{renderChat(true)}</aside>}
 
         {tab === "trips" && <MyTripsTab saved={saved} onOpen={(s) => setSeller(s)} onSave={(s) => save(s.hotel, s.query)} onHome={() => goHome("/")} onFlight={tripFlight} onMoreStays={(t) => goHome(stayHref({ place: t.city, checkIn: t.checkIn, checkOut: t.checkOut, adults: t.adults, budget: 0, taste: "" }))} />}
         {tab === "my" && <My profile={taste.profile} onTaste={() => setOnb(true)} onTrips={() => setTab("trips")} />}
@@ -1421,22 +1475,24 @@ export function TripApp() {
           <span className="tb-logo tb-tabbar-logo">
             <Wordmark height={22} />
           </span>
-          {/* 4탭 (2026-11-25 돈 아끼는 예약에 집중): 홈 · AI 추천 · 내 여행 · 마이. 모두 같은 크기. PC에서는 위쪽 머리글 메뉴가 된다 */}
+          {/* 2026-12-04 예약 비서 개편: 홈 · 둘러보기 · 도우미 · 내 여행 · 마이. PC 머리글은 가운데 네 메뉴 + 오른쪽 프로필(마이) */}
           {(
             [
               { id: "home", label: "홈", icon: <IconHome size={24} /> },
-              { id: "chat", label: "AI 추천", icon: <IconCompass size={24} /> },
+              { id: "browse", label: "둘러보기", icon: <IconGrid size={24} />, isNew: true },
+              { id: "chat", label: "도우미", icon: <IconChat size={24} /> },
               { id: "trips", label: "내 여행", icon: <IconHeart size={24} /> },
               { id: "my", label: "마이", icon: <IconUser size={24} /> },
-            ] as { id: Tab; label: string; icon: React.ReactNode; soon?: boolean }[]
+            ] as { id: Tab; label: string; icon: React.ReactNode; isNew?: boolean }[]
           ).map((it) => (
             <Link
               key={it.id}
               href={it.id === "home" ? (tab === "home" ? "/" : homeHref) : TAB_PATH[it.id]}
               scroll={false}
               /* away: 검색 결과(/hotels, /?q=)·숙소 상세(/hotels/[token])는 홈 첫 화면이 아니라 PC 머리글의 '홈' 밑줄을 그리지 않는다 (휴대폰 아래 탭은 홈 그대로) */
-              className={`tb-tab${it.id === "home" && (tab === "hotel" || (tab === "home" && !!homeMsg)) ? " away" : ""}`}
+              className={`tb-tab${it.id === "home" && (tab === "hotel" || (tab === "home" && !!homeMsg)) ? " away" : ""}${it.id === "my" ? " me" : ""}`}
               aria-current={tab === it.id || (tab === "hotel" && it.id === "home") ? "page" : undefined}
+              aria-label={it.id === "my" ? "마이" : undefined}
               onClick={(e) => {
                 // 홈에서 홈을 누르면 검색 화면으로 (화면을 다시 받지 않고 주소만 바꾼다)
                 if (it.id === "home" && tab === "home") {
@@ -1447,8 +1503,8 @@ export function TripApp() {
             >
               {it.icon}
               <span>{it.label}</span>
+              {it.isNew && <em className="tb-new-badge">NEW</em>}
               {it.id === "trips" && drops.length > 0 && tab !== "trips" && <i className="tb-tab-dot" aria-label={`가격이 내려간 숙소 ${drops.length}곳`} />}
-              {it.soon && <em className="tb-soon-dot">곧</em>}
             </Link>
           ))}
         </nav>
@@ -1829,8 +1885,10 @@ function AiSay({ children }: { children: React.ReactNode }) {
   return (
     <div className="tb-ai">
       <span className="tb-ai-name">
-        <Orb size={24} />
-        <b>{BRAND_AI_NAME}</b>
+        <span className="tb-hint-badge" aria-hidden>
+          HINT
+        </span>
+        <b>도우미</b>
       </span>
       <div className="tb-ai-text">{children}</div>
     </div>

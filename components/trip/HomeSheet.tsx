@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { COMPARED_VENDOR_NAMES } from "@/lib/hotel-sellers";
 import { FLIGHT_OPTS, STAY_OPTS, stayTasteOf } from "@/lib/home-opts";
 import type { FlightQuery, StayQuery } from "@/lib/trip";
@@ -95,83 +95,47 @@ export function HomeSheet({ kind, stay, flight, onClose, onStay, onFlight }: Pro
   );
 }
 
-// 검색 바 아래 예시 칩: 누르면 '한 줄로 말하기'로 바뀌고 입력창에 채워진다
-export const TALK_EXAMPLES = ["부모님과 온천 2박, 1박 20만 원 이하", "신주쿠역 도보 10분 이내, 조식 포함", "오사카 난바 대욕장 있는 깔끔한 호텔"];
 const TRUST = ["검색과 비교는 바로 무료", "예약과 결제는 공식 예약처에서", "수수료 추가 없음"];
 // 검색 바 바로 아래: 어느 예약처 총액을 함께 비교하는지 한 줄로 (lib/hotel-sellers.ts에서 숙소 가격을 받는 곳)
 // 비교 예약처 이름은 lib/hotel-sellers.ts 한 곳에서 (홈 아래 '비교하는 예약처'와 같은 목록)
 const COMPARED = COMPARED_VENDOR_NAMES;
 
-// 홈 첫 화면 검색 칸: [숙소 | 항공권 | 한 줄로 말하기].
-// '한 줄로 말하기'는 자연어 입력창 하나만 열고, 보내면 기존 AI 추천(/chat) 흐름으로 이어진다 (보낼 때만 AI 1회)
-export function HomeSearch({ kind, onKind, stay, flight, onStay, onFlight, onTalk, onStayCond }: { kind: SearchKind; onKind: (k: SearchKind) => void; stay: Partial<StayQuery>; flight: Partial<FlightQuery>; onStay: (q: StayQuery, opts: string[]) => void; onFlight: (q: FlightQuery, opts: string[]) => void; onTalk: (text: string) => void; onStayCond?: (c: StayCond) => void }) {
-  const [talk, setTalk] = useState(false);
-  const [text, setText] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
+// 홈 첫 화면 검색 칸. 2026-12-04: [숙소 | 항공권]을 검색창 밖 위쪽에 따로 두고, '한 줄로 말하기(도우미에게 묻기)' 탭은 뺐다.
+// 도우미는 위 메뉴·아래 '지금 상황에 맞게'에서 연다
+export function HomeSearch({ kind, onKind, stay, flight, onStay, onFlight, onStayCond }: { kind: SearchKind; onKind: (k: SearchKind) => void; stay: Partial<StayQuery>; flight: Partial<FlightQuery>; onStay: (q: StayQuery, opts: string[]) => void; onFlight: (q: FlightQuery, opts: string[]) => void; onStayCond?: (c: StayCond) => void }) {
   const budget = stay.budget ?? 0;
-  const openTalk = (fill?: string) => {
-    setTalk(true);
-    if (fill !== undefined) setText(fill);
-    requestAnimationFrame(() => inputRef.current?.focus());
-  };
-  const pickKind = (k: SearchKind) => {
-    setTalk(false);
-    onKind(k);
-  };
   return (
     <>
-      {talk ? (
-        <form
-          className="tb-search talk"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const t = text.trim();
-            if (t) onTalk(t.slice(0, 200));
-          }}
-        >
-          <div className="tb-search-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={false} onClick={() => pickKind("stay")}>
-              <IconBed size={20} /> 숙소
-            </button>
-            <button type="button" role="tab" aria-selected={false} onClick={() => pickKind("flight")}>
-              <IconPlane size={20} /> 항공권
-            </button>
-            <button type="button" role="tab" aria-selected>
-              한 줄로 말하기
-            </button>
-          </div>
-          <label className="tb-sf tb-talk-in">
-            <small>원하는 여행을 한 줄로 말해 주세요</small>
-            <input ref={inputRef} value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder="예: 12월 둘째 주 오사카 2박, 난바역 가깝고 30만 원 이하" enterKeyHint="send" aria-label="원하는 여행을 한 줄로 말하기" />
-          </label>
-          <button type="submit" className="tb-cta" disabled={!text.trim()}>
-            AI에게 찾기
+      <div className="tb-kind-tabs" role="tablist" aria-label="무엇을 찾을까요">
+        {(
+          [
+            { id: "stay", label: "숙소", icon: <IconBed size={20} /> },
+            { id: "flight", label: "항공권", icon: <IconPlane size={20} /> },
+          ] as const
+        ).map((k) => (
+          <button key={k.id} type="button" role="tab" aria-selected={kind === k.id} className="tb-kind-tab" onClick={() => onKind(k.id)}>
+            <span className="tb-kind-ic" aria-hidden>
+              {k.icon}
+            </span>
+            {k.label}
           </button>
-        </form>
-      ) : (
-        <SearchCard
-          kind={kind}
-          onKind={pickKind}
-          stay={stay}
-          flight={flight}
-          cta="총액으로 찾기"
-          onTalk={() => openTalk()}
-          onStayCond={onStayCond}
-          onStay={(q) => onStay({ ...q, budget, taste: q.taste }, [])}
-          onFlight={(q) => onFlight(q, [])}
-        />
-      )}
+        ))}
+      </div>
+      <SearchCard
+        kind={kind}
+        onKind={onKind}
+        stay={stay}
+        flight={flight}
+        cta="총액으로 찾기"
+        tabsAbove
+        onStayCond={onStayCond}
+        onStay={(q) => onStay({ ...q, budget, taste: q.taste }, [])}
+        onFlight={(q) => onFlight(q, [])}
+      />
       <p className="tb-hs-sites">
         함께 비교하는 예약처 <b>{COMPARED.join(" · ")}</b>
       </p>
       <div className="tb-hs-under">
-        <div className="tb-talk-chips" role="group" aria-label="한 줄로 말하기 예시">
-          {TALK_EXAMPLES.map((x) => (
-            <button key={x} type="button" className="tb-chip" onClick={() => openTalk(x)}>
-              {x}
-            </button>
-          ))}
-        </div>
         <ul className="tb-hs-trust" aria-label="이용 안내">
           {TRUST.map((t) => (
             <li key={t}>

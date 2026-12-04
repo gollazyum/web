@@ -1,0 +1,671 @@
+/* 2026-12-04 예약 비서 개편: 메뉴(홈·둘러보기·도우미·내 여행), 홈 검색 위 [숙소|항공권] 탭, '내 예약 · 마감' 줄,
+   '지금 상황에 맞게' 3탭, 둘러보기 목록, PC 둘러보기 오른쪽 도우미 패널.
+   색 규칙: 흰 바탕 90 · 딥블루/네이비 7(선택 탭·로고만) · 앰버 3(검색 버튼·로고 점만). 앰버는 여기서 쓰지 않는다 */
+.tb-app {
+  --hp-navy: var(--th-navy, #14213d);
+  --hp-blue: var(--th-blue, #0b4da2);
+  --hp-blue-soft: #eef3fa;
+}
+
+/* ---------- 홈 검색 위 [숙소 | 항공권] ---------- */
+.tb-app .tb-kind-tabs {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+}
+.tb-app .tb-kind-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 44px;
+  padding: 0 var(--sp-4) 0 6px;
+  border: 1px solid var(--tb-line);
+  border-radius: var(--r-pill);
+  background: var(--tb-card);
+  color: var(--tb-sub);
+  font-size: var(--fs-aux);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+.tb-app .tb-kind-ic {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--tb-soft);
+  color: var(--tb-ink);
+}
+.tb-app .tb-kind-tab:hover {
+  border-color: var(--hp-navy);
+  color: var(--tb-ink);
+}
+.tb-app .tb-kind-tab[aria-selected="true"] {
+  border-color: var(--hp-navy);
+  background: var(--hp-navy);
+  color: #fff;
+}
+.tb-app .tb-kind-tab[aria-selected="true"] .tb-kind-ic {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.tb-app .tb-kind-tab:focus-visible {
+  outline: 2px solid var(--hp-blue);
+  outline-offset: 2px;
+}
+/* 검색창 안 탭이 빠져 첫 칸이 왼쪽 끝부터 (PC 한 줄 검색 바) */
+@media (min-width: 1024px) {
+  .tb-app .tb-main.home .tb-search.tabs-above:not(.fixed) {
+    margin-top: 0;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 1.1fr) auto;
+  }
+  .tb-app .tb-main.home .tb-search.tabs-above.flight:not(.fixed) {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 0.9fr) auto;
+  }
+  .tb-app .tb-main.home .tb-search.tabs-above:not(.fixed) > :is(.tb-sf-air, .tb-sf-trip):first-child,
+  .tb-app .tb-main.home .tb-search.tabs-above.stay:not(.fixed) > .tb-sf-air {
+    border-left: 0;
+    padding-left: var(--sp-6);
+  }
+  .tb-app .tb-main.home .tb-search.tabs-above.flight:not(.fixed) > .tb-sf-trip {
+    margin-left: var(--sp-5);
+  }
+}
+
+/* ---------- 공통: HINT 글자 배지 · 범위 한 줄 · 텍스트 링크 ---------- */
+.tb-app .tb-hint-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-photo);
+  background: var(--hp-navy);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.tb-app .tb-scope {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--sp-4) 0 0;
+  color: var(--tb-mute);
+  font-size: var(--fs-caption);
+}
+.tb-app .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  color: var(--hp-blue) !important;
+  font-size: var(--fs-aux);
+  font-weight: 600;
+  background: none;
+  white-space: nowrap;
+}
+
+/* ---------- 내 예약 · 마감 ---------- */
+.tb-app .tb-bstrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin: var(--sp-5) 0 0;
+}
+.tb-app .tb-bstrip-card {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--tb-line);
+  border-radius: var(--r-box);
+  background: var(--tb-card);
+  color: var(--tb-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.tb-app .tb-bstrip-card.lead {
+  flex-grow: 1.6;
+  border-color: var(--hp-navy);
+  background: var(--hp-navy);
+  color: #fff;
+}
+.tb-app .tb-bstrip-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--tb-soft);
+  color: var(--tb-ink);
+}
+.tb-app .tb-bstrip-card.lead .tb-bstrip-ic {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.tb-app .tb-bstrip-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.tb-app .tb-bstrip-text strong {
+  font-size: var(--fs-aux);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-app .tb-bstrip-text small {
+  color: var(--tb-sub);
+  font-size: var(--fs-caption);
+}
+.tb-app .tb-bstrip-card.lead .tb-bstrip-text small {
+  color: rgba(255, 255, 255, 0.75);
+}
+.tb-app .tb-bstrip-d {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--hp-navy);
+  font-size: var(--fs-caption);
+  font-style: normal;
+  font-weight: 700;
+}
+.tb-app .tb-bstrip-go,
+.tb-app .tb-bstrip-add {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--hp-blue);
+  font-size: var(--fs-aux);
+  font-style: normal;
+  font-weight: 600;
+}
+.tb-app .tb-bstrip-add {
+  padding: 0 var(--sp-4);
+  min-height: 48px;
+  border: 1px solid var(--tb-line);
+  border-radius: var(--r-box);
+  background: var(--tb-card);
+  cursor: pointer;
+}
+.tb-app .tb-bstrip-card.empty {
+  border-style: dashed;
+}
+.tb-app .tb-bstrip.compact {
+  margin: 0 0 var(--sp-5);
+}
+
+/* ---------- 상황 3탭 + 상품 칩 ---------- */
+.tb-app .tb-sitpick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  margin: 0 0 var(--sp-4);
+}
+.tb-app .tb-sit-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--tb-soft);
+}
+.tb-app .tb-sit-tabs button {
+  min-height: 36px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--tb-sub);
+  font-size: var(--fs-aux);
+  font-weight: 600;
+  cursor: pointer;
+}
+.tb-app .tb-sit-tabs button[aria-selected="true"] {
+  background: var(--tb-card);
+  color: var(--hp-navy);
+  box-shadow: 0 1px 3px rgba(20, 33, 61, 0.12);
+}
+.tb-app .tb-prod-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tb-app .tb-prod-chips button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--tb-line);
+  border-radius: var(--r-pill);
+  background: var(--tb-card);
+  color: var(--tb-sub);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+.tb-app .tb-prod-chips button[aria-pressed="true"] {
+  border-color: var(--hp-blue);
+  background: var(--hp-blue-soft);
+  color: var(--hp-blue);
+}
+
+/* ---------- 홈: 지금 상황에 맞게 ---------- */
+.tb-app .tb-sit-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+.tb-app .tb-sit-head h2 {
+  margin-bottom: 4px;
+}
+.tb-app .tb-sit-head p {
+  margin: 0;
+  color: var(--tb-sub);
+  font-size: var(--fs-aux);
+}
+.tb-app .tb-sit-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.tb-app .tb-sit-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 168px;
+  padding: var(--sp-4);
+  border: 1px solid var(--tb-line);
+  border-radius: var(--r-box);
+  background: var(--tb-card);
+  color: var(--tb-ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+.tb-app .tb-sit-card:hover {
+  border-color: var(--hp-navy);
+  box-shadow: var(--shadow-float);
+}
+.tb-app .tb-sit-ic,
+.tb-app .tb-topic-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--hp-blue-soft);
+  color: var(--hp-navy);
+}
+.tb-app .tb-sit-card strong {
+  margin-top: 6px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+.tb-app .tb-sit-card small {
+  color: var(--tb-sub);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-small);
+}
+.tb-app .tb-sit-card em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  color: var(--hp-blue);
+  font-size: var(--fs-caption);
+  font-style: normal;
+  font-weight: 600;
+}
+@media (min-width: 1024px) {
+  .tb-app .tb-sit-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------- 둘러보기 ---------- */
+.tb-app .tb-browse {
+  padding: var(--sp-5) var(--page-gutter) var(--sp-7);
+}
+.tb-app .tb-browse-head h1 {
+  margin: 0 0 4px;
+  font-size: var(--fs-heading);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.tb-app .tb-browse-head p {
+  margin: 0 0 var(--sp-5);
+  color: var(--tb-sub);
+  font-size: var(--fs-aux);
+}
+.tb-app .tb-hlist {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tb-app .tb-topic {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 72px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--tb-line);
+  border-radius: var(--r-box);
+  background: var(--tb-card);
+  color: var(--tb-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.tb-app .tb-topic:hover {
+  border-color: var(--hp-navy);
+}
+.tb-app .tb-topic[aria-current="true"] {
+  border: 1.5px solid var(--hp-blue);
+  background: #f8faff;
+}
+.tb-app .tb-topic-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.tb-app .tb-topic-text strong {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.tb-app .tb-topic-text small {
+  color: var(--tb-sub);
+  font-size: var(--fs-caption);
+}
+.tb-app .tb-topic-go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--tb-soft);
+  color: var(--tb-sub);
+}
+.tb-app .tb-topic-on {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--hp-blue-soft);
+  color: var(--hp-blue);
+  font-size: var(--fs-caption);
+  font-style: normal;
+  font-weight: 700;
+}
+.tb-app .tb-hlist-none {
+  padding: var(--sp-5);
+  border: 1px dashed var(--tb-line);
+  border-radius: var(--r-box);
+  color: var(--tb-sub);
+  font-size: var(--fs-aux);
+  text-align: center;
+}
+@media (min-width: 1024px) {
+  .tb-app .tb-main.browse {
+    max-width: calc(var(--page-max) + var(--page-gutter) * 2);
+  }
+  .tb-app .tb-browse {
+    padding-top: var(--sp-7);
+  }
+  .tb-app .tb-hlist {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3);
+  }
+  /* 오른쪽 도우미 패널이 열리면 목록은 왼쪽 칸만 쓴다 */
+  .tb-app .tb-main.withpanel {
+    max-width: none;
+    margin: 0;
+    padding-right: 460px;
+  }
+  .tb-app .tb-main.withpanel .tb-browse {
+    max-width: 900px;
+    margin-left: max(0px, calc((100vw - var(--page-max) - var(--page-gutter) * 2) / 2));
+  }
+}
+
+/* ---------- 도우미: 고른 할 일 카드 · 빠른 시작 ---------- */
+.tb-app .tb-topic-intro {
+  margin: var(--sp-4) var(--sp-4) 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--tb-line);
+  border-radius: var(--r-box);
+  background: var(--tb-card);
+}
+.tb-app .tb-topic-intro-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.tb-app .tb-topic-intro-head > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.tb-app .tb-topic-intro-head small {
+  color: var(--tb-mute);
+  font-size: var(--fs-caption);
+}
+.tb-app .tb-topic-intro-head strong {
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+.tb-app .tb-topic-intro-x {
+  flex: none;
+  padding: 6px 0;
+  background: none;
+  color: var(--tb-sub);
+  font-size: var(--fs-caption);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tb-app .tb-topic-intro > p {
+  margin: var(--sp-3) 0;
+  color: var(--tb-sub);
+  font-size: var(--fs-aux);
+}
+.tb-app .tb-topic-intro .tb-examples {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: 0;
+}
+.tb-app .tb-topic-intro .tb-examples button {
+  max-width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--tb-line);
+  border-radius: var(--r-box);
+  background: var(--tb-soft);
+  color: var(--tb-ink);
+  font-size: var(--fs-aux);
+  text-align: left;
+  cursor: pointer;
+}
+.tb-app .tb-topic-intro .tb-examples button.act {
+  border-color: var(--hp-navy);
+  background: var(--tb-card);
+  color: var(--hp-navy);
+  font-weight: 600;
+}
+.tb-app .tb-quick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin: var(--sp-4) 0;
+}
+.tb-app .tb-quick button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--tb-line);
+  border-radius: var(--r-pill);
+  background: var(--tb-card);
+  color: var(--tb-ink);
+  font-size: var(--fs-aux);
+  cursor: pointer;
+}
+.tb-app .tb-chat-top .tb-hint-badge {
+  margin-right: 2px;
+}
+
+/* ---------- PC 둘러보기 오른쪽 도우미 패널 ---------- */
+@media (min-width: 1024px) {
+  .tb-app .tb-helper-panel {
+    position: fixed;
+    z-index: 20;
+    top: var(--header-h);
+    right: 0;
+    bottom: 0;
+    width: 440px;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--tb-line);
+    background: var(--tb-bg);
+    box-shadow: -12px 0 32px rgba(20, 20, 19, 0.04);
+  }
+  .tb-app .tb-helper-panel .tb-chat.panel {
+    position: static;
+    flex: 1;
+    min-height: 0;
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .tb-app .tb-helper-panel .tb-chat.panel .tb-chat-top {
+    position: static;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    margin: 0;
+    padding: var(--sp-3) var(--sp-4);
+    border-bottom: 1px solid var(--tb-line);
+  }
+  .tb-app .tb-helper-panel .tb-chat.panel .tb-chat-top > span:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+  }
+  .tb-app .tb-helper-panel .tb-chat.panel .tb-msgs {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 0;
+    padding: var(--sp-4);
+  }
+  .tb-app .tb-helper-panel .tb-chat.panel.empty .tb-msgs,
+  .tb-app .tb-helper-panel .tb-chat.panel.empty .tb-chat-empty {
+    flex: 1;
+  }
+  .tb-app .tb-helper-panel .tb-chat.panel .tb-topic-intro {
+    flex: none;
+  }
+  .tb-app .tb-helper-panel .tb-chat.panel.empty .tb-topic-intro {
+    margin-bottom: auto;
+  }
+  .tb-app .tb-helper-panel .tb-chat.panel .tb-dock {
+    position: static;
+    flex: none;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: var(--sp-3) var(--sp-4) var(--sp-4);
+    border-top: 1px solid var(--tb-line);
+    transform: none;
+    background: var(--tb-bg);
+  }
+}
+
+/* ---------- 메뉴 ---------- */
+.tb-app .tb-new-badge {
+  display: none;
+}
+@media (min-width: 1024px) {
+  /* 왼쪽 로고 · 가운데 네 메뉴 · 오른쪽 프로필(마이) */
+  .tb-app .tb-tabbar .tb-tabbar-logo {
+    flex: 1 1 0;
+    margin-right: 0;
+  }
+  .tb-app .tb-tab.me {
+    order: 10;
+    flex: 1 1 0;
+    max-width: none;
+    justify-content: flex-end;
+  }
+  .tb-app .tb-tab.me span {
+    display: none;
+  }
+  .tb-app .tb-tab.me svg {
+    display: block;
+    box-sizing: content-box;
+    width: 20px;
+    height: 20px;
+    padding: 8px;
+    border-radius: 50%;
+    background: var(--tb-soft);
+    color: var(--tb-ink);
+  }
+  .tb-app .tb-tab.me[aria-current="page"]::after {
+    content: none;
+  }
+  .tb-app .tb-tab.me[aria-current="page"] svg {
+    background: var(--hp-navy);
+    color: #fff;
+  }
+  .tb-app .tb-new-badge {
+    display: inline;
+    margin-left: 6px;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--hp-blue);
+  }
+}
+/* 도우미 머리글: HINT 배지가 있어 이름 앞 점은 그리지 않는다 */
+.tb-app .tb-chat-top strong::before {
+  content: none !important;
+}
+.tb-app .tb-hlist li {
+  display: block;
+}
+@media (min-width: 1024px) {
+  /* 패널 입력창은 한 줄 높이 */
+  .tb-app .tb-helper-panel .tb-chat.panel .tb-composer {
+    min-height: 56px;
+    align-items: center;
+  }
+  .tb-app .tb-helper-panel .tb-chat.panel .tb-composer input {
+    outline: none;
+  }
+}
