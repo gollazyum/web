@@ -42,6 +42,8 @@ import {
   mergePicks,
   nightsOf,
   MAX_QUESTIONS,
+  pickNote,
+  TOP_PICKS,
   refineFlights,
   refineStays,
   STAY_REFINES,
@@ -84,7 +86,7 @@ import { getVerified, prefetchPrices, rankItemsOf, shownCost, shownPrice, useLaz
 import { cityFirst } from "@/lib/city-bounds";
 import { budgetQuestion, fixAskCount, readBudget, totalBudget } from "@/lib/budget-read";
 import { checkFlightReason } from "@/lib/flight-reason";
-import { budgetLead, budgetTag, conditionLine, endDot, facilityTags, KID_AMENITY, partyReason, stationOf, type BudgetTag } from "@/lib/stay-reason";
+import { budgetLead, budgetTag, conditionLine, endDot, facilityTags, KID_AMENITY, partyReason, stationOf, stationText, type BudgetTag } from "@/lib/stay-reason";
 import { setSavedList, type SavedBase } from "./saved-price";
 import type { Trip } from "@/lib/trips";
 import { flightLink } from "@/lib/flights";
@@ -515,7 +517,7 @@ export function TripApp() {
       let next: string | null = null;
       let savedNote = "";
       if (!options) {
-        const r = await searchStays(query);
+        const r = await searchStays(query, undefined, o.home ? undefined : "ai_chat");
         if (!r.ok) return patch(id, { status: "error", err: r.status });
         options = r.data.options;
         next = r.data.next;
@@ -619,7 +621,7 @@ export function TripApp() {
       if (!options) {
         // [2026-12-07 수정 3/4] 새 검색이 1.5초 안에 안 오면 저장된 결과(같은 조건·같은 노선, 유료 호출 0번)를 먼저 그리고, 새 결과가 오면 바꾼다.
         // 새 검색이 실패하면 먼저 그린 저장된 결과를 그대로 둔다 (빈 화면·오류로 바꾸지 않는다)
-        const fresh = searchFlights(query);
+        const fresh = searchFlights(query, o.home ? undefined : "ai_chat");
         const early = await Promise.race([fresh.then(() => null), new Promise<"slow">((res) => setTimeout(() => res("slow"), PEEK_AFTER_MS))]);
         let shown = false;
         if (early === "slow") {
@@ -1661,7 +1663,7 @@ function ChatPicks({ m, saved, onSave, onOpen }: { m: StayMsg; saved: Set<string
     .map((p) => ({ ...p, h: options.find((o) => o.token === p.token)! }))
     // 확인했더니 예약처가 0곳인 숙소는 추천 3곳에서 뺀다
     .filter((p) => p.h && !shownPrice(p.h, q).none)
-    .slice(0, 3)
+    .slice(0, TOP_PICKS)
     .map((p) => {
       const bt = budgetTag(shownPrice(p.h, q), q.budget);
       const why = partyReason(p.reason, kids);
@@ -1681,9 +1683,10 @@ function ChatPicks({ m, saved, onSave, onOpen }: { m: StayMsg; saved: Set<string
       </aside>
     );
   return (
-    <aside className="tb-ai3" aria-label={m.aiOff ? "확인한 낮은 가격 3곳" : "AI 추천 3곳"}>
+    <aside className="tb-ai3" aria-label={`${m.aiOff ? "확인한 낮은 가격" : "AI 추천"} ${picks.length}곳`}>
       <div className="tb-ai3-head">
-        <h2>{m.aiOff ? "확인한 낮은 가격 3곳" : "AI 추천 3곳"}</h2>
+        {/* 제목 숫자 = 실제로 그리는 카드 수 (대화 본문 'N곳'과 같은 규칙·같은 길이) */}
+        <h2>{m.aiOff ? "확인한 낮은 가격" : "AI 추천"} {picks.length}곳</h2>
         <small>
           {md(q.checkIn)}–{md(q.checkOut)} {q.place} {nights}박 · {guestText(q)} · {nights}박 예상 총액(최종 금액은 결제 화면에서 확인)
         </small>
@@ -2181,6 +2184,7 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
   const ranked = (m.picks ?? [])
     .map((p) => ({ ...p, reason: partyReason(p.reason, kids), h: options.find((o) => o.token === p.token)! }))
     .filter((p) => p.h && !shownPrice(p.h, q).none) // 확인했더니 예약처가 0곳인 숙소는 추천에서 뺀다
+    .slice(0, TOP_PICKS) // PC 오른쪽 패널(ChatPicks)과 같은 배열 길이 → 본문 'N곳'과 패널 'N곳'이 늘 같다
     .map((p) => ({ ...p, bt: budgetTag(shownPrice(p.h, q), q.budget) }));
   const GROUP = { fit: 0, unknown: 1, over: 2 } as const;
   const picks = q.budget ? [...ranked].sort((a, b) => GROUP[a.bt!.kind] - GROUP[b.bt!.kind]) : ranked;
@@ -2204,6 +2208,9 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
   };
   // 이유 첫 문장은 역 거리 조건만 (예산은 이름 위 꼬리표로 옮겼다)
   const condOf = (i: number) => conditionLine(picks[i].h, q.taste ?? "", null, nights);
+  // 보여 주는 곳 모두 역 거리 데이터가 있으면 "역 거리는 예약 사이트에서 확인" 같은 모순 안내는 숨긴다 (데이터가 없을 때만 미확인 안내)
+  const stationKnown = picks.length > 0 && picks.every((p) => !!stationText(p.h));
+  const note = m.note ? pickNote(m.note, stationKnown) : "";
   // AI 응답 전에는 임시 순위를 보여 주지 않고 같은 자리에 회색 카드만 (응답 뒤 다른 숙소로 바뀌며 흔들리지 않게)
   if (m.aiPending)
     return (
@@ -2222,16 +2229,17 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
         <>
           <AiSay>
             조건 일부를 확인하지 못했어요. 확인한 가격 기준으로 <b>{picks.length}곳</b>을 먼저 보여 드릴게요.
-            {m.note ? ` ${m.note}` : ""}
+            {note ? ` ${note}` : ""}
           </AiSay>
           <AiOffNote onRetry={onAiRetry} />
         </>
       ) : (
         <AiSay>
+          {/* 본문 'N곳' = 아래(PC는 오른쪽) 카드 수 picks.length. 예산이 있으면 그중 예산 안으로 확인된 수를 따로 말한다 */}
           {q.budget > 0 ? (
             fitCount > 0 ? (
               <>
-                {options.length}곳 중에 말씀하신 조건에 맞는 <b>{fitCount}곳</b>을 먼저 보여드릴게요.
+                {options.length}곳 중에 <b>{picks.length}곳</b>을 먼저 보여드릴게요.{fitCount < picks.length ? ` 그중 예산 안으로 확인된 곳은 ${fitCount}곳이에요.` : ""}
               </>
             ) : (
               budgetLead(options.length, 0, picks.length)
@@ -2241,7 +2249,7 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
               {options.length}곳 중에 말씀하신 조건에 맞는 <b>{picks.length}곳</b>을 먼저 보여드릴게요.
             </>
           )}
-          {m.note ? ` ${m.note}` : ""}
+          {note ? ` ${note}` : ""}
         </AiSay>
       )}
       {/* 예산을 말한 질문에만 '조건에 맞는 곳' / '조건에서 조금 벗어난 곳' 두 묶음 (휴대폰 가로 카드 줄도 묶음마다 따로) */}

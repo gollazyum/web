@@ -3,19 +3,18 @@ import { DATE, DETAIL_DAILY_CAP, isBatchReq, serpSearch, today } from "@/lib/ser
 import { normalizeText } from "@/lib/search-cache";
 import { amenityKo, dealKo, kindKo } from "@/lib/hotelText";
 import { cleanSources, shapePrices, type SerpPrice } from "@/lib/hotel-prices";
-import { after } from "next/server";
 import { priceHistoryOn, recordPrices } from "@/lib/price-history";
 import { listRows, verifiedRow } from "@/lib/price-history-rows";
 import { isNearCheckIn, priceCacheSec, stayCacheSec } from "@/lib/stay-cache";
 import { POPULAR_CACHE_SEC, popularCity } from "@/lib/popular-stay-cities";
 import { recordMaster } from "@/lib/hotels-master";
-import { canonicalCityQuery, cityKey as toCityKey, knownCityKey, placeForRecord } from "@/lib/city-key";
+import { canonicalCityQuery, cityKey as toCityKey, knownCityKey, placeKeyForSave } from "@/lib/city-key";
 import { countCity } from "@/lib/site-stats";
 import { recordSnapshot } from "@/lib/seller-snapshot";
 import { supabaseOn } from "@/lib/supabase-server";
 import { savedList } from "@/lib/saved-list";
 import { isMonitorReq } from "@/lib/monitor";
-import { STAY_REUSE_SEC } from "@/lib/durable-cache";
+import { STAY_REUSE_SEC, VERIFIED_REUSE_SEC } from "@/lib/durable-cache";
 
 // 호텔 가격 조회. 외부 검색 결과를 받아 화면용으로 줄인다.
 // token 없이 부르면 호텔 목록, token을 주면 그 호텔의 예약 사이트별 가격.
@@ -233,9 +232,9 @@ export async function POST(req: Request) {
       const found = verifiedRow(token, q.q, d.sources, q, Date.now(), d.checkedAt);
       // 확인가 줄의 place: 화면이 보낸 검색 도시(아는 도시면 슬러그), 없으면 저장할 때 hotels_master 로 채운다
       const row = found ? { ...found, place: knownCityKey(q.place) || null } : null;
-      after(async () => {
-        await Promise.all([row && !batchRun ? recordPrices([row]) : null, recordSnapshot(token, q.q, knownCityKey(q.place) || null, q, d.sources)]);
-      });
+      // 저장한 가격 행 수를 돌려준다 → 유료 호출 기록(paid_call_log.saved_rows). 서버리스 종료 전까지는 serpSearch 가 after 로 기다린다
+      // 배치(batchRun)는 배치가 직접 저장·집계하므로 null (cron_run_log 에 따로 남는다)
+      return Promise.all([row && !batchRun ? recordPrices([row]) : null, recordSnapshot(token, q.q, knownCityKey(q.place) || null, q, d.sources)]).then(([n]) => (batchRun ? null : (n ?? 0)));
     };
     // 예약처별 가격은 12시간 저장해 두고 같이 쓴다. 목록 행·상세 페이지가 같은 저장분을 쓴다.
     // 상세 페이지(detail)에서 새로 부를 때만 한 접속 주소당 하루 70번까지 (저장된 가격은 무제한)
@@ -246,7 +245,7 @@ export async function POST(req: Request) {
       fresh: q.fresh,
       keyParams,
       ttlSec: priceCacheSec(q.checkIn),
-      durable: { table: "stay_search_cache" as const, maxAgeSec: STAY_REUSE_SEC, kind: "price" },
+      durable: { table: "stay_search_cache" as const, maxAgeSec: VERIFIED_REUSE_SEC, kind: "price" }, // 단건 확인 6시간 재사용 (목록은 3시간)
       ...(q.detail ? { dailyCap: { scope: "detail", max: DETAIL_DAILY_CAP } } : {}),
       ...(supabaseOn() ? { onFresh } : {}),
     }); // fresh: 다시 확인할 때는 저장된 가격을 쓰지 않는다
@@ -259,10 +258,10 @@ export async function POST(req: Request) {
   const city = popularCity(q.q);
   const cityKey = city ?? toCityKey(q.q); // 영어 소문자 슬러그 하나로 (lib/city-key.ts)
   if (!q.page && !q.stars && !isBatchReq(req) && !isMonitorReq(req) && req.headers.get("x-cache-only") !== "1") countCity(cityKey); // 관리자 화면 인기 도시 (첫 검색만, 더 보기·성급 필터는 빼고)
+  // 저장한 목록 예상가 행 수를 돌려준다 (유료 호출 기록 saved_rows. 배치는 null — 배치가 직접 센다)
+  // place: 아는 도시면 영어 소문자 키('osaka'), 모르면 비운다 (호텔 이름·모르는 글자는 저장하지 않는다. lib/city-key.ts placeKeyForSave)
   const onFresh = (d: HotelResults) =>
-    after(async () => {
-      await Promise.all([priceHistoryOn() && !batchRun ? recordPrices(listRows(d.options, { ...q, place: knownCityKey(q.q) || placeForRecord(q.q) })) : null, recordMaster(d.options, cityKey)]);
-    });
+    Promise.all([priceHistoryOn() && !batchRun ? recordPrices(listRows(d.options, { ...q, place: placeKeyForSave(q.q) ?? "" })) : null, recordMaster(d.options, q.q)]).then(([n]) => (batchRun ? null : (n ?? 0)));
   // 같은 조건(검색어·날짜·인원·쪽)이 3시간 안에 조회돼 Supabase 에 남아 있으면 유료 호출 없이 그 값 (lib/durable-cache.ts)
   // fresh: 목록은 정기 갱신(batch)이 '오늘 기록이 없는 관찰 날짜'를 새로 받을 때만 쓴다 (손님 목록 검색은 저장분 재사용)
   const opts = { ttlSec, fresh: q.fresh && isBatchReq(req), durable: { table: "stay_search_cache" as const, maxAgeSec: STAY_REUSE_SEC, kind: "list" }, ...(supabaseOn() ? { onFresh } : {}) };

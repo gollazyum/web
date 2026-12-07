@@ -216,7 +216,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
     </div>
   );
   const saveLine = (() => {
-    // 아낀 금액: 예약처에서 확인한 세금 포함 총액끼리만 (검색 목록의 예상 금액·가격을 못 받은 경우는 보여 주지 않는다)
+    // 아낀 금액: 예약처에서 확인한 총액끼리만 (검색 목록의 예상 금액·가격을 못 받은 경우는 보여 주지 않는다)
     const save = rows?.length && state?.status === "ok" ? savingsOf(rows) : null;
     return save ? (
       <p className="tb-save-line" role="note">

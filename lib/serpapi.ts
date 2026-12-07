@@ -3,6 +3,7 @@ import { cached, cacheKey, memoryHit, NoStore, put } from "./search-cache";
 import { countStat, isHumanReq, searchMetric } from "./site-stats";
 import { isMonitorReq, MONITOR_EMPTY } from "./monitor";
 import { durableOn, readDurable, readDurableMany, STALE_FALLBACK_SEC, writeDurable, type DurableTable } from "./durable-cache";
+import { callerOf, condHash, emptyOf, recentFailure, targetOf, writePaidLog, type CallerType, type CallStatus, type PaidLogRow } from "./paid-log";
 
 // 검색 API 공통 호출. 서버에서만 쓴다. API 키는 Vercel 환경변수 SERPAPI_API_KEY 에만 둔다.
 // 검색 1번마다 요금이 나가서 같은 조건의 성공 응답은 서버 캐시(lib/search-cache.ts)에 저장해 두고 다시 쓰고,
@@ -97,15 +98,30 @@ const NO_RESULTS = "hasn't returned any results";
 // 검색 한 번. 실패하면 SearchFail을 던진다.
 // 외부 유료 검색을 실제로 부르는 곳은 여기 하나뿐이다: 부를 때마다(성공·실패 상관없이 시도 1번) 오늘 유료 호출 횟수를 +1 한다.
 // 저장된 응답을 다시 쓰는 경우(캐시)는 여기까지 오지 않아 세지 않는다. 세는 일은 검색과 동시에 해서 기다리는 시간이 늘지 않는다
-async function call(params: Record<string, string>, key: string, timeoutMs = 25_000, source: PaidSource = "guest"): Promise<Record<string, unknown>> {
+// 한 요청 안의 유료 호출 기록 묶음 (lib/paid-log.ts). 없으면 호출마다 바로 기록한다
+export type PaidCtx = { caller: CallerType; cond: string | null; rows: PaidLogRow[] };
+
+async function call(params: Record<string, string>, key: string, timeoutMs = 25_000, source: PaidSource = "guest", ctx?: PaidCtx): Promise<Record<string, unknown>> {
   const engine = params.engine ?? "";
   const counted = countPaidCall(engine, source);
+  const t0 = Date.now();
+  let status: CallStatus = "error";
+  let err: string | null = null;
   try {
-    return await callOnce(params, key, engine, timeoutMs);
+    const json = await callOnce(params, key, engine, timeoutMs);
+    status = emptyOf(params, json) ? "empty" : "success";
+    return json;
+  } catch (e) {
+    err = e instanceof SearchFail ? e.kind : "unexpected";
+    throw e;
   } finally {
+    // 출처·대상·결과 기록 (2026-12-07 수정 2-5). saved_rows 는 serpSearch 가 저장을 마친 뒤 채운다
+    const row: PaidLogRow = { caller_type: ctx?.caller ?? callerOf(source), target: targetOf(params), engine, status, saved_rows: null, error: err, cond: ctx?.cond ?? null, ms: Date.now() - t0 };
+    if (ctx) ctx.rows.push(row);
+    else writePaidLog([row]);
     const n = await counted;
     // 유료 호출 로그 (Vercel 로그에서 같은 조건 반복 호출을 찾을 수 있게). 키는 남기지 않는다
-    console.info("[paid-call]", JSON.stringify({ engine, source, today: n, token: params.property_token ? params.property_token.slice(0, 24) : undefined, q: params.property_token ? undefined : params.q, in: params.check_in_date ?? params.outbound_date, out: params.check_out_date ?? params.return_date, adults: params.adults, page: params.next_page_token ? 1 : undefined, cls: params.hotel_class }));
+    console.info("[paid-call]", JSON.stringify({ engine, source, caller: row.caller_type, target: row.target, status, today: n, token: params.property_token ? params.property_token.slice(0, 24) : undefined, q: params.property_token ? undefined : params.q, in: params.check_in_date ?? params.outbound_date, out: params.check_out_date ?? params.return_date, adults: params.adults, page: params.next_page_token ? 1 : undefined, cls: params.hotel_class }));
   }
 }
 
@@ -154,12 +170,19 @@ function ipOf(req: Request): string {
 }
 
 // 새로 받은 검색 결과를 넘겨받는 곳(가격 기록 등). 여기서 무슨 일이 나도 검색 응답은 그대로 나간다
-function fresh<T>(cb: ((data: T) => void) | undefined, data: T) {
-  if (!cb) return;
+// onFresh 가 저장한 가격 기록 행 수를 돌려주면(Promise<number>) 그 값을 유료 호출 기록(saved_rows)에 쓴다
+function fresh<T>(cb: ((data: T) => unknown) | undefined, data: T): Promise<number | null> {
+  if (!cb) return Promise.resolve(null);
   try {
-    cb(data);
+    return Promise.resolve(cb(data))
+      .then((n) => (typeof n === "number" ? n : null))
+      .catch((e) => {
+        console.error("[search] onFresh", e instanceof Error ? e.message : e);
+        return null;
+      });
   } catch (e) {
     console.error("[search] onFresh", e instanceof Error ? e.message : e);
+    return Promise.resolve(null);
   }
 }
 
@@ -232,7 +255,7 @@ export async function serpSearch<T>(
   // fallbackKeys + mergeFallback: 새로 못 받았을 때 같은 조건 저장분(48시간 안)이 없으면 이 키들의 저장분을 모아 대신 보여 준다
   opts: {
     fresh?: boolean;
-    onFresh?: (data: T) => void;
+    onFresh?: (data: T) => unknown; // 저장한 가격 기록 행 수(Promise<number>)를 돌려주면 유료 호출 기록에 남는다
     ttlSec?: number;
     follow?: (json: Record<string, unknown>) => Record<string, string> | null;
     followPages?: number;
@@ -278,6 +301,9 @@ export async function serpSearch<T>(
     return saved ? Response.json(saved, { headers: { "x-cache": "PEEK", "Cache-Control": "no-store" } }) : failResponse("cache_miss");
   }
   let fromDb = false;
+  // 이 요청의 유료 호출 기록 (출처 · 대상 · 결과 · 저장 행 수). 끝날 때 한 번에 남긴다 (lib/paid-log.ts)
+  const ctx: PaidCtx = { caller: callerOf(source, req), cond: condHash(ck), rows: [] };
+  let savedP: Promise<number | null> = Promise.resolve(null);
   try {
     const load = async (useDb = true): Promise<T | NoStore<T>> => {
       // 같은 조건이 Supabase 에 maxAgeSec 안의 값으로 남아 있으면 유료 호출 없이 그 값 (배치·점검·손님 검색 모두)
@@ -289,17 +315,26 @@ export async function serpSearch<T>(
         }
       }
       if (cacheOnly || !key) throw new SearchFail("cache_miss");
+      // 자동 재호출 루프 막기 (2026-12-07 수정 2-6): 같은 조건의 직전 유료 호출이 10분 안에 오류였거나, 저장하지 않는 빈 결과(항공 0편)였으면
+      // 다시 유료로 부르지 않고 실패로 본다 (아래 catch 가 같은 조건 저장분을 대신 보여 준다). 손님이 누른 '다시 확인'(doFresh)은 건너뛴다
+      if (!doFresh) {
+        const bad = await recentFailure(ctx.cond!);
+        if (bad === "error" || (bad === "empty" && opts.isEmpty)) {
+          console.info("[search] fail guard", JSON.stringify({ engine: params.engine, last: bad }));
+          throw new SearchFail(bad === "empty" ? "empty" : "upstream");
+        }
+      }
       if (rateLimited(ip)) throw new SearchFail("rate_limited");
       if (opts.dailyCap && dailyCapped(`${opts.dailyCap.scope}:${ip}`, opts.dailyCap.max)) throw new SearchFail("rate_limited");
       const fetchedAt = Date.now();
-      const json = await call(params, key, budget(), source);
+      const json = await call(params, key, budget(), source, ctx);
       let more: Record<string, unknown> | null = null;
       let partial = false;
       const next = typeof extra === "function" ? extra(json) : (extra ?? null);
       if (next && left() < 3_000) partial = true; // 시간이 없으면 추가 조회 없이 기본 결과만 (저장하지 않는다)
       else if (next) {
         try {
-          more = await call(next, key, budget(), source);
+          more = await call(next, key, budget(), source, ctx);
         } catch {
           partial = true;
         }
@@ -315,7 +350,7 @@ export async function serpSearch<T>(
             break;
           }
           try {
-            last = await call(nextPage, key, budget(), source);
+            last = await call(nextPage, key, budget(), source, ctx);
             after.push(last);
           } catch {
             partial = true; // 다음 쪽이 실패하면 받은 쪽까지만 보여 주고 저장하지 않는다
@@ -329,7 +364,7 @@ export async function serpSearch<T>(
         console.warn("[search] empty", JSON.stringify({ engine: params.engine, from: params.departure_id, to: params.arrival_id, retry: !!opts.retryEmpty }));
         if (opts.retryEmpty && left() > 5_000) {
           try {
-            const again = shape(await call(opts.retryEmpty, key, budget(), source), null, []);
+            const again = shape(await call(opts.retryEmpty, key, budget(), source, ctx), null, []);
             if (!opts.isEmpty(again)) data = again;
           } catch {
             // 다시 찾기도 실패하면 아래에서 실패로
@@ -350,7 +385,7 @@ export async function serpSearch<T>(
       const data = out instanceof NoStore ? out.data : out;
       // 다시 확인한 값으로 공용 저장분도 바꿔 둔다 (Supabase 저장분은 load 가 바꾼다. Supabase 가 없을 때만 서버 캐시)
       if (!(out instanceof NoStore) && !dbOnly) await put(ck, data, opts.ttlSec ?? TRAVEL_CACHE_SEC);
-      fresh(opts.onFresh, data);
+      savedP = fresh(opts.onFresh, data);
       if (!batch) seen(params, false, human);
       return Response.json(data, { headers: { "x-cache": "BYPASS" } });
     }
@@ -375,7 +410,7 @@ export async function serpSearch<T>(
       data = r.data;
       reused = !!r.hit || fromDb;
     }
-    if (!reused) fresh(opts.onFresh, data); // 저장된 응답을 다시 쓸 때는 같은 값이라 넘기지 않는다
+    if (!reused) savedP = fresh(opts.onFresh, data); // 저장된 응답을 다시 쓸 때는 같은 값이라 넘기지 않는다
     if (!batch && !cacheOnly) seen(params, reused, human);
     return Response.json(data, { headers: { "x-cache": reused ? (fromDb ? "HIT-DB" : "HIT") : "MISS" } });
   } catch (e) {
@@ -392,6 +427,16 @@ export async function serpSearch<T>(
     if (e instanceof SearchFail) return failResponse(e.kind);
     console.error("[search] unexpected", scrubKey(e instanceof Error ? `${e.name}: ${e.message}` : String(e)));
     return failResponse("upstream");
+  } finally {
+    // 실제 유료 호출이 있었을 때만 기록 (저장분 재사용은 0줄). 저장한 가격 행 수는 첫 호출 줄에 (저장을 마친 뒤)
+    if (ctx.rows.length) {
+      const sp = savedP;
+      writePaidLog(async () => {
+        const n = await sp;
+        if (n !== null) ctx.rows[0].saved_rows = n;
+        return ctx.rows;
+      });
+    }
   }
 }
 

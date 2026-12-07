@@ -4,7 +4,7 @@
 -- 이 SQL 을 실행하기 전에도 사이트는 돈다 (새 칸·새 표가 없으면 코드가 예전 방식으로 건너뛴다).
 
 -- 1) 숙소 확인가(verified) 줄에 화면과 같은 메타를 같이 남긴다 (DB 값을 다시 읽어도 예약처·무료 취소·'두 번째로 싼 곳보다' 줄이 그대로 보이게)
-ALTER TABLE hotel_price_history ADD COLUMN IF NOT EXISTS second_total_krw INT;      -- 두 번째로 싼 예약처 총액 (세금 포함 총액끼리 비교할 수 있을 때만)
+ALTER TABLE hotel_price_history ADD COLUMN IF NOT EXISTS second_total_krw INT;      -- 두 번째로 싼 예약처 총액 (예약처 확인 총액끼리 견줄 수 있을 때만)
 ALTER TABLE hotel_price_history ADD COLUMN IF NOT EXISTS seller_count INT;          -- 비교한 예약처 수
 ALTER TABLE hotel_price_history ADD COLUMN IF NOT EXISTS any_free_cancel BOOLEAN;   -- 무료 취소라고 온 예약처가 하나라도 있음 (모르면 null)
 ALTER TABLE hotel_price_history ADD COLUMN IF NOT EXISTS checked_at TIMESTAMPTZ;    -- 이 가격을 외부에서 실제로 받은 시각

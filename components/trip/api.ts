@@ -16,11 +16,13 @@ import type { HotelOption } from "@/lib/hotels";
 // 화면 → 서버 호출. 실패하면 status(연결 실패는 null)만 돌려준다 (서버 오류 원문은 화면에 쓰지 않는다)
 export type Res<T> = { ok: true; data: T } | { ok: false; status: number | null };
 
+// via: 도우미(/chat) 대화에서 부른 검색이면 "ai_chat" → 서버 유료 호출 기록의 caller_type (lib/paid-log.ts)
+export type Via = "ai_chat";
 // timeoutMs: 숙소·항공 검색은 서버가 20초에 끊으므로 화면도 25초가 지나면 기다리지 않고 실패로 본다 (2026-12-07 수정 3/4)
 export const SEARCH_CLIENT_TIMEOUT_MS = 25_000;
-async function post<T>(url: string, body: unknown, timeoutMs?: number): Promise<Res<T>> {
+async function post<T>(url: string, body: unknown, timeoutMs?: number, via?: Via): Promise<Res<T>> {
   try {
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}) });
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...(via ? { "x-triphint-caller": via } : {}) }, body: JSON.stringify(body), ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}) });
     if (!r.ok) return { ok: false, status: r.status };
     return { ok: true, data: (await r.json()) as T };
   } catch {
@@ -80,9 +82,9 @@ async function cached<T>(key: string, load: () => Promise<Res<T>>, fresh = false
 }
 
 // stars: 성급 필터를 눌렀을 때만 "4" 또는 "4,5"처럼 그 성급만 다시 찾는다
-export const searchStays = (q: StayQuery, stars?: string) => {
+export const searchStays = (q: StayQuery, stars?: string, via?: Via) => {
   const body = { q: q.place, checkIn: q.checkIn, checkOut: q.checkOut, adults: q.adults, ...kids(q), ...(stars ? { stars } : {}) };
-  return cached(`stay:${JSON.stringify(body)}`, () => post<HotelResults>("/api/hotels", body, SEARCH_CLIENT_TIMEOUT_MS), false, stayCacheSec(q.checkIn) * 1000);
+  return cached(`stay:${JSON.stringify(body)}`, () => post<HotelResults>("/api/hotels", body, SEARCH_CLIENT_TIMEOUT_MS, via), false, stayCacheSec(q.checkIn) * 1000);
 };
 
 // 숙소 목록 다음 쪽 (스크롤 끝에서만 부른다. 한 쪽 = 검색 1번). 같은 쪽은 이 탭에 잠시 담아 둔다
@@ -102,11 +104,11 @@ export const stayPrices = (token: string, q: StayQuery, name: string, fresh = fa
   return cached(`price:${token}:${q.checkIn}:${q.checkOut}:${q.adults}:${(q.childAges ?? []).join(".")}`, () => post<HotelPrices>("/api/hotels/prices", body, SEARCH_CLIENT_TIMEOUT_MS), fresh, priceCacheSec(q.checkIn) * 1000);
 };
 
-export async function searchFlights(q: FlightQuery) {
+export async function searchFlights(q: FlightQuery, via?: Via) {
   // 도시 코드(SEL, OSA)는 그 도시 공항들로 바꿔 보낸다
   const [from, to] = await Promise.all([airportsFor(q.from), airportsFor(q.to)]);
   const body = { from, to, depart: q.depart, ret: q.ret, adults: q.adults, ...pax(q) };
-  return koFlights(await cached(`flight:${JSON.stringify(body)}`, () => post<FlightResults>("/api/flights", body, SEARCH_CLIENT_TIMEOUT_MS)));
+  return koFlights(await cached(`flight:${JSON.stringify(body)}`, () => post<FlightResults>("/api/flights", body, SEARCH_CLIENT_TIMEOUT_MS, via)));
 }
 
 // 같은 조건의 저장된 항공 결과만 바로 (유료 호출 0번). 새 검색이 늦을 때 화면에 먼저 그린다. 이 탭에 담아 두지 않는다
@@ -114,6 +116,12 @@ export async function peekFlights(q: FlightQuery) {
   const [from, to] = await Promise.all([airportsFor(q.from), airportsFor(q.to)]);
   const body = { from, to, depart: q.depart, ret: q.ret, adults: q.adults, ...pax(q), peek: true };
   return koFlights(await post<FlightResults>("/api/flights", body, 5_000));
+}
+
+// 손님이 누른 '다시 확인'(여러 곳 한 번에)의 결과 요약: 몇 곳 요청해 몇 곳 성공/실패했는지 (유료 호출 기록 paid_call_log 의 summary 줄)
+export function refreshSummary(requested: number, ok: number, failed: number) {
+  if (requested < 1) return;
+  void post("/api/stats/refresh", { requested, ok, failed }).catch(() => {});
 }
 
 // 저장된 예전 응답·새로 생긴 표기까지 항공사 이름을 한국어로 맞춘다

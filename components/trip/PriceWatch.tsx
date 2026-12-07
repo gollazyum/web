@@ -8,6 +8,7 @@ import type { SavedBase, SavedLike } from "./saved-price";
 import { baseOf, priceChange } from "./saved-price";
 import { getVerified, usePriceVersion } from "./prices";
 import { recheck } from "./TripRecheck";
+import { refreshSummary } from "./api";
 
 // 찜한 숙소 가격 다시 확인 결과를 화면 어디서나 (홈·탭 점·내 여행) 같이 본다
 const subs = new Set<() => void>();
@@ -176,14 +177,17 @@ async function runLines(list: SavedLike[]) {
 }
 
 async function linesFor(list: SavedLike[]): Promise<WatchLine[]> {
-  return Promise.all(
-    list.map(async (s): Promise<WatchLine> => {
+  const lines = await Promise.all(
+    list.map(async (s): Promise<WatchLine & { ok: boolean }> => {
       const rows = await recheck(s.hotel.token, s.hotel.name, s.query);
       const now = rows?.length ? rows[0].cost : null;
       const q = { place: s.query.place, checkIn: s.query.checkIn, checkOut: s.query.checkOut, adults: s.query.adults };
-      return { token: s.hotel.token, name: s.hotel.name, q, now, diff: watchDiff(baseOf(s), now) };
+      return { token: s.hotel.token, name: s.hotel.name, q, now, diff: watchDiff(baseOf(s), now), ok: rows !== null };
     }),
   );
+  // 몇 곳 요청해 몇 곳 성공/실패했는지 서버 기록에 요약 한 줄 (2026-12-07 수정 2-6)
+  refreshSummary(lines.length, lines.filter((l) => l.ok).length, lines.filter((l) => !l.ok).length);
+  return lines.map(({ ok: _ok, ...l }) => l);
 }
 
 const ago = (at: number) => {
