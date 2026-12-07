@@ -55,6 +55,9 @@ export function today(): string {
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+// 외부 검색 한 번(추가·다음 쪽 포함)의 최대 대기 (2026-12-07 수정 3/4). 넘기면 끊고 저장분으로 답한다
+export const SEARCH_DEADLINE_MS = 20_000;
+
 export type SearchFailKind = "quota" | "upstream" | "rate_limited" | "cache_miss" | "empty";
 
 // 외부 검색 실패. 화면에는 kind만 간다
@@ -240,6 +243,9 @@ export async function serpSearch<T>(
     retryEmpty?: Record<string, string> | null;
     fallbackKeys?: string[];
     mergeFallback?: (list: { data: T; at: number }[]) => T | null;
+    // peek: 유료 호출 없이 저장분(같은 조건 48시간 안 → 비슷한 조건)만 바로 돌려준다. 없으면 404 cache_miss (화면이 먼저 그릴 1차 결과)
+    peek?: boolean;
+    deadlineMs?: number;
   } = {},
 ): Promise<Response> {
   // 점검용 테스트 모드: 유료 호출 0번, 저장된 값만 (lib/monitor.ts). 키가 없어도 저장분은 읽는다
@@ -248,6 +254,10 @@ export async function serpSearch<T>(
   if (!key && !monitor) return Response.json({ error: "not_configured" }, { status: 503 });
 
   const started = Date.now();
+  // [2026-12-07 수정 3/4] 외부 조회 전체 마감: 첫 조회부터 20초. 그 뒤의 추가·다음 쪽·재검색은 남은 시간 안에서만 (넘기면 받은 데까지)
+  const deadline = started + (opts.deadlineMs ?? SEARCH_DEADLINE_MS);
+  const left = () => deadline - Date.now();
+  const budget = () => Math.max(1_000, Math.min(25_000, left()));
   const ck = cacheKey("travel", opts.keyParams ?? params, typeof extra === "function" ? "chain" : (extra ?? null), ...(opts.follow ? [`p${(opts.followPages ?? 1) + 1}`] : []));
   // 요청 헤더는 캐시 함수 밖에서 읽는다 (Next 캐시 안에서는 요청 데이터를 못 쓴다)
   const ip = ipOf(req);
@@ -263,6 +273,10 @@ export async function serpSearch<T>(
   // Supabase 한 곳만 기준으로 쓰는지 (위 설명)
   const dbOnly = !!opts.durable && durableOn();
   if (monitor) countStat("monitor_run");
+  if (opts.peek) {
+    const saved = opts.durable ? await savedFallback(opts, ck) : null;
+    return saved ? Response.json(saved, { headers: { "x-cache": "PEEK", "Cache-Control": "no-store" } }) : failResponse("cache_miss");
+  }
   let fromDb = false;
   try {
     const load = async (useDb = true): Promise<T | NoStore<T>> => {
@@ -278,13 +292,14 @@ export async function serpSearch<T>(
       if (rateLimited(ip)) throw new SearchFail("rate_limited");
       if (opts.dailyCap && dailyCapped(`${opts.dailyCap.scope}:${ip}`, opts.dailyCap.max)) throw new SearchFail("rate_limited");
       const fetchedAt = Date.now();
-      const json = await call(params, key, 25_000, source);
+      const json = await call(params, key, budget(), source);
       let more: Record<string, unknown> | null = null;
       let partial = false;
       const next = typeof extra === "function" ? extra(json) : (extra ?? null);
-      if (next) {
+      if (next && left() < 3_000) partial = true; // 시간이 없으면 추가 조회 없이 기본 결과만 (저장하지 않는다)
+      else if (next) {
         try {
-          more = await call(next, key, 25_000, source);
+          more = await call(next, key, budget(), source);
         } catch {
           partial = true;
         }
@@ -295,8 +310,12 @@ export async function serpSearch<T>(
         for (let i = 0; i < (opts.followPages ?? 1); i++) {
           const nextPage = opts.follow(last);
           if (!nextPage) break;
+          if (left() < 3_000) {
+            partial = true; // 마감이 가까우면 받은 쪽까지만
+            break;
+          }
           try {
-            last = await call(nextPage, key, 25_000, source);
+            last = await call(nextPage, key, budget(), source);
             after.push(last);
           } catch {
             partial = true; // 다음 쪽이 실패하면 받은 쪽까지만 보여 주고 저장하지 않는다
@@ -308,9 +327,9 @@ export async function serpSearch<T>(
       // 빈 결과(항공 0편)는 '없음'으로 저장하지 않는다. 대표 공항만으로 한 번 더 찾아보고(시간이 남을 때), 그래도 비면 실패
       if (opts.isEmpty?.(data)) {
         console.warn("[search] empty", JSON.stringify({ engine: params.engine, from: params.departure_id, to: params.arrival_id, retry: !!opts.retryEmpty }));
-        if (opts.retryEmpty && Date.now() - started < 30_000) {
+        if (opts.retryEmpty && left() > 5_000) {
           try {
-            const again = shape(await call(opts.retryEmpty, key, 20_000, source), null, []);
+            const again = shape(await call(opts.retryEmpty, key, budget(), source), null, []);
             if (!opts.isEmpty(again)) data = again;
           } catch {
             // 다시 찾기도 실패하면 아래에서 실패로

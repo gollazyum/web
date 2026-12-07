@@ -7,9 +7,14 @@ import { sb, supabaseOn } from "@/lib/supabase-server";
 export const runtime = "nodejs";
 
 const CANDIDATES = 40;
+const LOWS_CACHE = "public, s-maxage=600, stale-while-revalidate=3600";
+const LOWS_CDN = "max-age=600, stale-while-revalidate=3600";
 
 export async function GET() {
-  const headers = { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600" };
+  // [2026-12-07 수정 3/4] 정상 응답은 CDN 엣지에 10분 두고, 그 뒤 1시간까지는 옛 응답을 바로 주면서 뒤에서 새로 만든다.
+  // Vercel 은 s-maxage 를 엣지에서 쓰고 브라우저로 가는 머리글에서는 지우므로(브라우저에는 'public'만 보인다) Vercel-CDN-Cache-Control 도 같이 둔다.
+  // 실패·빈 설정 응답은 no-store (빈 목록이 엣지에 남지 않게)
+  const headers = { "Cache-Control": LOWS_CACHE, "CDN-Cache-Control": LOWS_CDN, "Vercel-CDN-Cache-Control": LOWS_CDN };
   if (!supabaseOn()) return Response.json({ items: [] }, { headers: { "Cache-Control": "no-store" } });
   try {
     const today = kstToday();
