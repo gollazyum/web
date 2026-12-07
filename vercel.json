@@ -1,3 +1,4 @@
 {
+  "regions": ["icn1"],
   "crons": [{ "path": "/api/cron/search-usage", "schedule": "0 0 * * *" }]
 }
