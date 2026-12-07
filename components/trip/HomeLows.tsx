@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { addDays } from "@/lib/dates";
 import { won, type StayQuery } from "@/lib/trip";
 import type { HomeLow } from "@/lib/usual-price";
-import { recordedText } from "@/lib/checked-at";
+import { recordAgeText } from "@/lib/checked-at";
 import { DealBadge } from "./DealBadge";
 
 // 홈 '평소보다 낮은 숙소': 서버에 이미 쌓인 가격 기록만 읽는다 (외부 검색 호출 0회).
@@ -43,7 +43,7 @@ function LowCard({ x, onOpen }: { x: HomeLow; onOpen: (token: string, q: StayQue
   const q: StayQuery = { place: x.place, checkIn: x.stayDate, checkOut: addDays(x.stayDate, x.nights), adults, budget: 0, taste: "" };
   // 평균·할인율이 없으면 배지와 평균 줄을 숨긴다. 기준 시점도 데이터 값 그대로, 없으면 그 줄을 숨긴다
   const hasAvg = x.avg > 0 && x.pct > 0 && x.days > 0;
-  const when = x.at ? recordedText(x.at) : "";
+  const when = recordAgeText(x.at); // "오늘 기록" · "N일 전 기록" (기록이 없으면 줄을 숨긴다)
   return (
     <article className="tb-lowcard">
       <div className="tb-lowcard-top">
@@ -61,10 +61,10 @@ function LowCard({ x, onOpen }: { x: HomeLow; onOpen: (token: string, q: StayQue
               {x.days}일 평균 {won(x.avg)}
             </small>
           )}
-          <small>기록된 총액{when ? ` · ${when}` : ""}</small>
+          {when && <small className="tb-lowcard-when">{when}</small>}
         </div>
-        <button type="button" className="tb-btn-line" onClick={() => onOpen(x.token, q)} aria-label={`${x.name} ${x.nights}박 총액 보기`}>
-          총액 보기
+        <button type="button" className="tb-btn-line" onClick={() => onOpen(x.token, q)} aria-label={`${x.name} ${x.nights}박 지금 총액 보기${when ? ` (${when})` : ""}`}>
+          지금 총액 보기
         </button>
       </div>
     </article>

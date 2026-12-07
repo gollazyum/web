@@ -140,7 +140,8 @@
 }
 
 /* ---------- 2) /chat 비교표 ---------- */
-.tb-app .tb-cmp-kind {
+.tb-app .tb-cmp-kind,
+.tb-app .tb-cmp-orig {
   display: block;
   margin-top: 2px;
   font-size: var(--fs-caption);

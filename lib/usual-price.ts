@@ -91,14 +91,18 @@ export function baseWindow(rows: HistoryRow[], day: string): HistoryRow[] {
   return rows.filter((r) => r.recorded_at >= from && r.recorded_at < day);
 }
 
-export function homeLows(recent: RecentRow[], history: (HistoryRow & { property_token: string })[], max = 6, today?: string): HomeLow[] {
+// 정렬 (2026-12-07 수정 4/4): 기록한 지 STALE_LOW_DAYS일이 넘은 카드는 최근 기록 카드 뒤로. 같은 묶음 안에서는 많이 낮은 순
+export const STALE_LOW_DAYS = 3;
+// today 를 주면(서버 라우트) 48시간보다 오래된 가격을 뺀다 (수정 2/4). 정렬 기준 날짜는 today, 없으면 지금 한국 날짜
+export function homeLows(recent: RecentRow[], history: (HistoryRow & { property_token: string })[], max = 6, todayArg?: string): HomeLow[] {
+  const today = todayArg ?? new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
   const hist = new Map<string, HistoryRow[]>();
   for (const r of history) {
     const l = hist.get(r.property_token) ?? [];
     l.push(r);
     hist.set(r.property_token, l);
   }
-  const fresh = today ? dayShift(today, -RECENT_MAX_AGE_DAYS) : "";
+  const fresh = todayArg ? dayShift(todayArg, -RECENT_MAX_AGE_DAYS) : "";
   const best = new Map<string, HomeLow>();
   for (const r of recent) {
     if (!r.place || !r.total_krw || r.total_krw <= 0 || !(r.nights >= 1)) continue;
@@ -114,5 +118,6 @@ export function homeLows(recent: RecentRow[], history: (HistoryRow & { property_
     if (prev && prev.at === r.recorded_at && prev.pct >= pct) continue;
     best.set(r.property_token, { token: r.property_token, name: r.hotel_name, place: placeLabel(r.place), stayDate: r.stay_date, nights: r.nights, total: r.total_krw, avg, pct, days: s.days, at: r.recorded_at });
   }
-  return [...best.values()].sort((a, b) => b.pct - a.pct).slice(0, max);
+  const old = (x: HomeLow) => (x.at && (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${x.at}T00:00:00Z`)) / 86_400_000 > STALE_LOW_DAYS ? 1 : 0);
+  return [...best.values()].sort((a, b) => old(a) - old(b) || b.pct - a.pct).slice(0, max);
 }
