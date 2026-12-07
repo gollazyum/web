@@ -5,7 +5,9 @@ import Image, { type ImageLoaderProps } from "next/image";
 import { recordedText, staleText } from "@/lib/checked-at";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { labelForCode, loadAirports, searchCities, searchPlaces } from "@/lib/airports";
+import { hotelNameKo } from "@/lib/hotelText";
+import { flightAirports, labelForCode, loadAirports, searchCities, searchPlaces } from "@/lib/airports";
+import { airportChips, FLIGHT_FAIL_TITLE, FLIGHT_NONE_TITLE, nearDateChips, routeChips } from "@/lib/flight-next";
 import { unknownPlace } from "@/lib/place-check";
 import { brand, BRAND_NAME } from "@/lib/brand";
 import { today as localToday } from "@/lib/dates";
@@ -23,7 +25,7 @@ import { topicById, type HelperTopic } from "@/lib/helper-topics";
 import type { CityLow } from "@/lib/home-cities";
 
 // PC 홈 대표 사진: 인기 여행지 카드와 같은 도쿄 사진
-import { HOME_STEPS, HOME_TRUST } from "@/lib/home-info";
+import { HOME_ROUTES, HOME_STEPS, HOME_TRUST } from "@/lib/home-info";
 import type { FlightOption } from "@/lib/flights";
 import { searchErrorMessage, SEARCH_RETRY_LABEL } from "@/lib/search-error";
 import { dateFixText, flightHref, parseHomeSearch, stayHref, TAB_PATH, tabOf, type Tab } from "@/lib/trip-url";
@@ -82,7 +84,7 @@ import { getVerified, prefetchPrices, rankItemsOf, shownCost, shownPrice, useLaz
 import { cityFirst } from "@/lib/city-bounds";
 import { budgetQuestion, fixAskCount, readBudget, totalBudget } from "@/lib/budget-read";
 import { checkFlightReason } from "@/lib/flight-reason";
-import { budgetLead, budgetTag, conditionLine, endDot, facilityTags, KID_AMENITY, partyReason, stationStraightOf, type BudgetTag } from "@/lib/stay-reason";
+import { budgetLead, budgetTag, conditionLine, endDot, facilityTags, KID_AMENITY, partyReason, stationOf, type BudgetTag } from "@/lib/stay-reason";
 import { setSavedList, type SavedBase } from "./saved-price";
 import type { Trip } from "@/lib/trips";
 import { flightLink } from "@/lib/flights";
@@ -1225,6 +1227,7 @@ export function TripApp() {
                     onAll={() => setListId(m.id)}
                     onRefine={(id, label) => (m.t === "stay" || m.t === "flight") && refine(m, id, label)}
                     onRetry={() => (m.t === "stay" ? runStay(m.query) : m.t === "flight" ? runFlight(m.query) : undefined)}
+                    onFlight={(q) => runFlight(q)}
                     onAiRetry={() => retryAi(m.id)}
                     onSay={send}
                     onPrefill={prefill}
@@ -1273,6 +1276,7 @@ export function TripApp() {
               onOpen={(h) => homeMsg.t === "stay" && openHotel(h, homeMsg.query)}
               active={activeToken}
               onRetry={() => (homeMsg.t === "stay" ? runStay(homeMsg.query, { home: true }) : runFlight(homeMsg.query, { home: true }))}
+              onFlight={(q) => homeFlight(q, [])}
               onAiRetry={() => retryAi(homeMsg.id)}
               fixNote={dateFix && homeHrefOf(homeMsg) === dateFix.href ? dateFix.text : ""}
               onPlace={(place) => {
@@ -1748,7 +1752,7 @@ function ChatPickRow({ i, h, reason, q, saved: on, onSave, onOpen, budget }: { b
           <>
             <small>{t.verified ? "확인한 최저가" : t.stale && t.at ? staleText(t.at) : ""}</small>
             <span className="tb-price-line">
-              <PriceTag est={!t.verified} />
+              <PriceTag est={!t.verified} past={!!t.stale} />
               <b>{won(t.value)}</b>
               {!t.verified && <span className="tb-sr">{nights}박 예상가, 예약처 확인 전</span>}
             </span>
@@ -1841,7 +1845,7 @@ const EMPTY_QUERY: StayQuery = { place: "", checkIn: "2000-01-01", checkOut: "20
 // 목록 끝 상태: 더 불러올 수 있음 / 불러오는 중 / 실패 / 끝
 const moreOf = (m: StayMsg): "more" | "loading" | "error" | "end" => (m.more === "loading" ? "loading" : m.more === "error" ? "error" : m.next && (m.pages ?? 0) < MORE_PAGES ? "more" : "end");
 
-function HomeResult({ m, saved, onBack, onSave, onOpen, onRetry, onAiRetry, onPlace, onMore, onStars, active, fixNote, opts, onMap, onShown, onHover, only, onAllArea, viewSwitch }: { onShown?: (l: HotelOption[]) => void; onHover?: (t: string | null) => void; only?: Set<string> | null; onAllArea?: () => void; viewSwitch?: React.ReactNode; onMap: () => void; opts: string[]; fixNote?: string; onAiRetry: () => void; m: StayMsg | FlightMsg; saved: Set<string>; onBack: () => void; onSave: (h: HotelOption) => void; onOpen: (h: HotelOption) => void; onRetry: () => void; onPlace: (name: string) => void; onMore: () => void; onStars: (s: number[]) => void; active?: string }) {
+function HomeResult({ m, saved, onBack, onSave, onOpen, onRetry, onAiRetry, onPlace, onFlight, onMore, onStars, active, fixNote, opts, onMap, onShown, onHover, only, onAllArea, viewSwitch }: { onShown?: (l: HotelOption[]) => void; onHover?: (t: string | null) => void; only?: Set<string> | null; onAllArea?: () => void; viewSwitch?: React.ReactNode; onMap: () => void; opts: string[]; fixNote?: string; onAiRetry: () => void; m: StayMsg | FlightMsg; saved: Set<string>; onBack: () => void; onSave: (h: HotelOption) => void; onOpen: (h: HotelOption) => void; onRetry: () => void; onFlight?: (q: FlightQuery) => void; onPlace: (name: string) => void; onMore: () => void; onStars: (s: number[]) => void; active?: string }) {
   const title = m.t === "stay" ? m.query.place : `${cityOf(m.query.fromLabel || m.query.from)} → ${cityOf(m.query.toLabel || m.query.to)}`;
   if (m.status !== "done" || !m.options?.length)
     return (
@@ -1866,6 +1870,10 @@ function HomeResult({ m, saved, onBack, onSave, onOpen, onRetry, onAiRetry, onPl
               <div key={i} className="tb-srow skel" />
             ))}
           </div>
+        ) : m.status === "error" && m.t === "flight" ? (
+          <div className="tb-rlist pad">
+            <FlightNext q={m.query} err={m.err} onRetry={onRetry} onGo={onFlight} />
+          </div>
         ) : m.status === "error" ? (
           <div className="tb-rlist pad">
             <p className="tb-note">{searchErrorMessage(m.err ?? null)}</p>
@@ -1880,6 +1888,10 @@ function HomeResult({ m, saved, onBack, onSave, onOpen, onRetry, onAiRetry, onPl
           </div>
         ) : m.t === "stay" && m.unknown ? (
           <UnknownPlace onPlace={onPlace} />
+        ) : m.t === "flight" ? (
+          <div className="tb-rlist pad">
+            <FlightNext q={m.query} none onRetry={onRetry} onGo={onFlight} />
+          </div>
         ) : (
           <p className="tb-note pad">{m.t === "stay" ? "이 조건으로는 숙소를 찾지 못했어요. 지역 이름을 조금 넓게(예: “오사카”) 적거나 날짜를 바꿔 보세요." : "이 날짜에는 항공편을 찾지 못했어요. 날짜나 공항을 바꿔 보세요."}</p>
         )}
@@ -1939,6 +1951,7 @@ type MsgProps = {
   onSay: (t: string) => void;
   onPrefill: (k: SearchKind, q: Partial<StayQuery> | Partial<FlightQuery>) => void;
   onMap: () => void; // 숙소 결과를 가격 핀 지도로
+  onFlight?: (q: FlightQuery) => void; // 항공 실패·0편 카드의 칩: 바꾼 조건으로 새로 찾기
   active?: string; // PC 패널에 열려 있는 숙소
   side?: boolean; // PC: 이 답의 추천 3곳 카드는 오른쪽 'AI 추천 3곳'에 보여 주므로 대화 안에서는 비교표만
 };
@@ -2029,6 +2042,49 @@ function ErrorBox({ status, onRetry, fallbackHref, fallbackLabel }: { status: nu
         </button>
         <a className="tb-btn tb-err-sub" href={fallbackHref} target="_blank" rel="noopener noreferrer">
           {fallbackLabel} <IconOut />
+        </a>
+      </div>
+    </div>
+  );
+}
+
+// [2026-12-07 수정 4/4] 항공 조회 실패·0편: 오류 문구 한 줄 대신 바로 누를 다음 행동 (다시 시도, 공항 하나씩, 하루 앞뒤 날짜, 인기 노선)
+// 칩은 모두 같은 인원·좌석으로 새로 찾는다. 공항 목록을 못 받으면 공항 칩만 빠진다
+function FlightNext({ q, err, none, onRetry, onGo }: { q: FlightQuery; err?: number | null; none?: boolean; onRetry: () => void; onGo?: (q: FlightQuery) => void }) {
+  const [air, setAir] = useState<{ metros: Record<string, string[]>; labelOf: (c: string) => string } | null>(null);
+  useEffect(() => {
+    let on = true;
+    loadAirports()
+      .then((d) => on && setAir({ metros: Object.fromEntries(d.metros.map((m) => [m[0], flightAirports(m[4])])), labelOf: (c) => labelForCode(d, c) }))
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, []);
+  const chips = onGo ? [...(air ? airportChips(q, air.metros, air.labelOf) : []), ...nearDateChips(q, localToday()), ...routeChips(q, HOME_ROUTES)] : [];
+  const sub = none ? "아래에서 날짜나 공항을 바꿔 바로 다시 찾을 수 있어요." : err === 503 ? searchErrorMessage(503) : "도시 전체 대신 공항을 하나씩 찾거나 날짜를 하루 옮기면 바로 불러올 수 있어요.";
+  return (
+    <div className="tb-col tb-fnext">
+      <AiSay>
+        <strong>{none ? FLIGHT_NONE_TITLE : FLIGHT_FAIL_TITLE}</strong>
+        <br />
+        {sub}
+      </AiSay>
+      {chips.length > 0 && (
+        <div className="tb-follow" aria-label="다른 조건으로 찾기">
+          {chips.map((c) => (
+            <button key={c.label} type="button" onClick={() => onGo?.({ ...q, ...c.patch })}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="tb-ask-go">
+        <button type="button" className="tb-cta small" onClick={onRetry}>
+          {SEARCH_RETRY_LABEL}
+        </button>
+        <a className="tb-btn tb-err-sub" data-out="flight" href={flightLink(q)} target="_blank" rel="noopener noreferrer">
+          트립닷컴에서 보기 <IconOut />
         </a>
       </div>
     </div>
@@ -2219,7 +2275,9 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
                   <span className="tb-cmp-head">
                     <i className="tb-cmp-n" aria-hidden>{i + 1}</i>
                     <span>
-                      {p.h.name}
+                      {/* [2026-12-07 수정 4/4] 한국어 이름을 제목으로, 원래(일본어·영어) 이름은 아래 작은 줄로. 한국어로 바꿀 수 없으면 원래 이름 한 줄 */}
+                      {hotelNameKo(p.h.name)}
+                      {hotelNameKo(p.h.name) !== p.h.name && <small className="tb-cmp-orig" lang="ja">{p.h.name}</small>}
                       {/* 숙소 종류('호텔', '휴가용 숙소')는 등급 줄 대신 이름 아래 작은 회색 글씨로 */}
                       {p.h.kind && <small className="tb-cmp-kind">{p.h.kind}</small>}
                     </span>
@@ -2236,7 +2294,7 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
                 <td key={p.token} className={Number.isFinite(low) && totals[i] === low ? "best" : undefined}>
                   {!prices[i].none && prices[i].value !== null ? (
                     <span className="tb-cmp-price">
-                      <PriceTag est={!prices[i].verified} />
+                      <PriceTag est={!prices[i].verified} past={!!prices[i].stale} />
                       <b>{won(prices[i].value!)}</b>
                     </span>
                   ) : (
@@ -2245,28 +2303,26 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
                 </td>
               ))}
             </tr>
-            {/* 직선 거리 한 가지 형식만 ('직선 450m'·'직선 1.2km', 2026-12-02 Part 2-2). 걸음 시간으로 바꾸지 않는다. 없으면 '—' */}
-            {/* 첫째 줄 굵게 거리, 둘째 줄 작은 회색 역 이름 */}
-            {picks.some((p) => stationStraightOf(p.h)) && (
-              <tr>
-                <td>역까지</td>
-                {picks.map((p) => {
-                  const st = stationStraightOf(p.h);
-                  return (
-                    <td key={p.token}>
-                      {st ? (
-                        <span className="tb-cmp-st">
-                          <b>{st.text}</b>
-                          <small>{st.name}</small>
-                        </span>
-                      ) : (
-                        <Dash label="역까지 거리 정보 없음" />
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            )}
+            {/* [2026-12-07 수정 4/4] '역까지' 줄은 항상 보인다. 추천 카드와 같은 값(stationOf: 검색에 온 역 소요 시간 먼저, 없으면 가까운 역까지 직선 거리)
+                첫째 줄 굵게 거리·시간, 둘째 줄 작은 회색 역 이름. 값이 없는 칸만 '—' */}
+            <tr>
+              <td>역까지</td>
+              {picks.map((p) => {
+                const st = stationOf(p.h);
+                return (
+                  <td key={p.token}>
+                    {st ? (
+                      <span className="tb-cmp-st">
+                        <b>{st.text}</b>
+                        <small>{st.name}</small>
+                      </span>
+                    ) : (
+                      <Dash label="역까지 거리 정보 없음" />
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
             <tr>
               <td>평점</td>
               {picks.map((p) => (
@@ -2308,13 +2364,13 @@ function StayResult({ m, saved, onOpenHotel, onSave, onAll, onRefine, onRetry, o
   );
 }
 
-function FlightResult({ m, onAll, onRefine, onRetry, onAiRetry, onPrefill }: MsgProps & { m: FlightMsg }) {
+function FlightResult({ m, onAll, onRefine, onRetry, onAiRetry, onPrefill, onFlight }: MsgProps & { m: FlightMsg }) {
   const q = m.query;
   const route = `${cityOf(q.fromLabel || q.from)} → ${cityOf(q.toLabel || q.to)}`;
   if (m.status === "loading") return <Searching text={`${route} 항공편을 찾고 있어요`} />;
-  if (m.status === "error") return <ErrorBox status={m.err} onRetry={onRetry} fallbackHref={flightLink(q)} fallbackLabel="트립닷컴에서 보기" />;
+  if (m.status === "error") return <FlightNext q={q} err={m.err} onRetry={onRetry} onGo={onFlight} />;
   const options = m.options ?? [];
-  if (!options.length) return <AiSay>이 날짜에는 항공편을 찾지 못했어요. 날짜나 공항을 바꿔 보세요.</AiSay>;
+  if (!options.length) return <FlightNext q={q} none onRetry={onRetry} onGo={onFlight} />;
   const picks = (m.picks ?? []).map((p) => ({ ...p, o: options[p.n - 1] })).filter((p) => p.o);
   if (m.aiPending)
     return (

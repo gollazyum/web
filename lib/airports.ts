@@ -47,7 +47,7 @@ function cityName(a: Airport): string {
 }
 
 // 자주 찾는 공항의 한국어 이름. 없으면 한국어 도시 이름 + '공항', 그것도 없으면 영어 이름
-const KO_AIRPORT: Record<string, string> = {
+export const KO_AIRPORT: Record<string, string> = {
   ICN: "인천국제공항", GMP: "김포국제공항", PUS: "김해국제공항", CJU: "제주국제공항", TAE: "대구국제공항", CJJ: "청주국제공항",
   NRT: "나리타국제공항", HND: "하네다공항", KIX: "간사이국제공항", ITM: "이타미공항", UKB: "고베공항", NGO: "주부국제공항",
   FUK: "후쿠오카공항", CTS: "신치토세공항", OKA: "나하공항", KOJ: "가고시마공항", KMJ: "구마모토공항", HIJ: "히로시마공항",
@@ -236,4 +236,10 @@ export function searchCities(d: Data, input: string, limit = 6): CityHit[] {
     .sort((x, y) => y.s - x.s)
     .slice(0, limit)
     .map((x) => x.hit);
+}
+
+// 공항 짧은 한국어 이름 ("NRT" → "나리타", "KIX" → "간사이"). 모르면 코드 그대로 (항공 빈 결과 안내 칩)
+export function airportShort(code: string): string {
+  const ko = KO_AIRPORT[code];
+  return ko ? ko.replace(/(국제)?공항$/, "") || code : code;
 }

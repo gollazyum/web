@@ -78,7 +78,9 @@ export const LOW_MIN_RATIO = 0.1;
 export type RecentRow = HistoryRow & { property_token: string; hotel_name: string; place: string | null; stay_date: string };
 export type HomeLow = { token: string; name: string; place: string; stayDate: string; nights: number; total: number; avg: number; pct: number; days: number; at?: string };
 
-export function homeLows(recent: RecentRow[], history: (HistoryRow & { property_token: string })[], max = 6): HomeLow[] {
+// 정렬 (2026-12-07 수정 4/4): 기록한 지 STALE_LOW_DAYS일이 넘은 카드는 최근 기록 카드 뒤로. 같은 묶음 안에서는 많이 낮은 순
+export const STALE_LOW_DAYS = 3;
+export function homeLows(recent: RecentRow[], history: (HistoryRow & { property_token: string })[], max = 6, today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)): HomeLow[] {
   const hist = new Map<string, HistoryRow[]>();
   for (const r of history) {
     const l = hist.get(r.property_token) ?? [];
@@ -97,5 +99,6 @@ export function homeLows(recent: RecentRow[], history: (HistoryRow & { property_
     if (prev && prev.pct >= pct) continue;
     best.set(r.property_token, { token: r.property_token, name: r.hotel_name, place: placeLabel(r.place), stayDate: r.stay_date, nights: r.nights, total: r.total_krw, avg, pct, days: s.days, at: r.recorded_at });
   }
-  return [...best.values()].sort((a, b) => b.pct - a.pct).slice(0, max);
+  const old = (x: HomeLow) => (x.at && (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${x.at}T00:00:00Z`)) / 86_400_000 > STALE_LOW_DAYS ? 1 : 0);
+  return [...best.values()].sort((a, b) => old(a) - old(b) || b.pct - a.pct).slice(0, max);
 }

@@ -1337,6 +1337,12 @@
   color: var(--tb-sub);
   border: 1px dashed var(--tb-mute);
 }
+/* 지난 확인: 예전에 예약처에서 확인한 가격 (흰 바탕 먹색 실선, 2026-12-07 수정 4/4) */
+.tb-app .tb-ptag.past {
+  background: #fff;
+  color: var(--tb-ink);
+  border: 1px solid var(--tb-ink);
+}
 .tb-app .tb-price-line {
   display: inline-flex;
   align-items: center;

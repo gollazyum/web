@@ -290,7 +290,7 @@ export function StayList({ query, options, picks, aiPending, saved, onSave, onOp
           {/* 목록 맨 위 안내 한 줄 (2026-12-02 Part 2-6): 카드마다 되풀이하던 'N박 · 예약처 확인 전 금액'을 여기 한 번만. 추천이 0곳이면 앞 구절은 뺀다 */}
           <p className="tb-results-note">
             {!aiPending && !aiOff && top3.length ? <>{rowsShown.length}곳 중 AI 추천 {top3.length}곳 · </> : null}
-            {nights}박 총액 기준 · <PriceTag est /> 표시는 예약처 확인 전 금액이에요
+            {nights}박 총액 기준 · <PriceTag est /> 표시는 예약처 확인 전 예상 총액, <PriceTag est past /> 표시는 예전에 확인한 금액이에요
           </p>
           {/* ⓘ 안내는 한 번만: 위 'AI 추천 3곳' 띠가 보이는 화면(휴대폰·PC 지도 화면)에서는 띠 머리에만 둔다 */}
           <span className="tb-pc-only tb-ainfo-dup">
@@ -399,9 +399,9 @@ function AiTop3({ hotels, reasons, pending, off, query, onOpen, taste }: { hotel
                       <small>예약처 가격 없음</small>
                     ) : p.value !== null ? (
                       <>
-                        <PriceTag est={!p.verified} />
+                        <PriceTag est={!p.verified} past={!!p.stale} />
                         <b>{won(p.value)}</b>
-                        <small> · {nights}박</small>
+                        <small> · {nights}박{p.stale && p.at ? ` · ${checkedText(p.at)}` : !p.verified ? " 예상 총액" : ""}</small>
                       </>
                     ) : (
                       <small>예약 사이트에서 확인</small>
@@ -613,7 +613,7 @@ export function PriceBlock({ p, nights }: { p: ReturnType<typeof shownPrice>; ni
     return (
       <span className="tb-srow-price est">
         <span className="tb-price-line">
-          {p.value !== null && <PriceTag est />}
+          {p.value !== null && <PriceTag est past={!!p.stale} />}
           <strong>{p.value !== null ? won(p.value) : "가격 확인"}</strong>
           {/* 'N박 · 예약처 확인 전 금액'은 목록 맨 위 안내 줄 한 번으로 옮겼다. 읽기 프로그램에는 그대로 알린다 */}
           {p.value !== null && <span className="tb-sr">{nights}박 예상가, 예약처 확인 전</span>}

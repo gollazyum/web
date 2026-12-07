@@ -56,3 +56,15 @@ export function staleText(at: number | string | null | undefined, now = Date.now
   const t = checkedText(at, now);
   return t ? `${t} · 변동 가능` : "";
 }
+
+// 홈 '평소보다 낮은 숙소' 카드: 기록한 날(한국 날짜 YYYY-MM-DD)까지 며칠 지났는지 → "오늘 기록" / "N일 전 기록" (2026-12-07 수정 4/4)
+export function recordAgeDays(day: string | null | undefined, now = Date.now()): number | null {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const today = new Date(now + 9 * 3_600_000).toISOString().slice(0, 10);
+  const d = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);
+  return d >= 0 ? d : 0;
+}
+export function recordAgeText(day: string | null | undefined, now = Date.now()): string {
+  const d = recordAgeDays(day, now);
+  return d === null ? "" : d === 0 ? "오늘 기록" : `${d}일 전 기록`;
+}

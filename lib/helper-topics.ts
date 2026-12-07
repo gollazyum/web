@@ -63,7 +63,7 @@ export const HELPER_TOPICS: HelperTopic[] = [
     prod: "stay",
     icon: "chart",
     title: "지금 예약해도 될까?",
-    desc: "지난주 같은 조건 가격과 견줘서 알려 드려요",
+    desc: "최근 기록된 같은 조건 가격과 견줘서 알려 드려요",
     examples: ["오사카 12월 20일부터 2박, 지금 예약해도 괜찮을까요?"],
   },
   {

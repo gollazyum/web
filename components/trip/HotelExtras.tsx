@@ -64,7 +64,7 @@ export function HotelFacts({ hotel, info }: { hotel: HotelOption; info: HotelInf
   );
 }
 
-type Sim = { token: string; name: string; image: string | null; stars: number | null; rating: number | null; reviews: number | null; gps: [number, number] | null; price: number | null; verified: boolean; hotel?: HotelOption };
+type Sim = { token: string; name: string; image: string | null; stars: number | null; rating: number | null; reviews: number | null; gps: [number, number] | null; price: number | null; verified: boolean; stale?: boolean; hotel?: HotelOption };
 
 // 비슷한 후보 숙소 3~5곳: 같은 탭의 검색 목록(가격 포함) → 없으면 검색에 나온 적 있는 숙소 목록(가격 없이). 유료 호출 0회
 export function SimilarHotels({ hotel, query, pool }: { hotel: HotelOption; query: StayQuery; pool?: HotelOption[] }) {
@@ -74,7 +74,7 @@ export function SimilarHotels({ hotel, query, pool }: { hotel: HotelOption; quer
     if (!pool?.length) return [];
     const cands = pool.map((h) => {
       const p = shownPrice(h, query);
-      return { token: h.token, name: h.name, image: h.image || null, stars: h.stars, rating: h.rating, reviews: h.reviews, gps: h.gps, price: p.none ? null : p.value, verified: p.verified, hotel: h };
+      return { token: h.token, name: h.name, image: h.image || null, stars: h.stars, rating: h.rating, reviews: h.reviews, gps: h.gps, price: p.none ? null : p.value, verified: p.verified, stale: p.stale, hotel: h };
     });
     return pickSimilar({ token: hotel.token, gps: hotel.gps, stars: hotel.stars, rating: hotel.rating, reviews: hotel.reviews, price: mine.none ? null : mine.value }, cands, SIM_MAX);
   }, [pool, hotel.token, hotel.gps, hotel.stars]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -84,7 +84,7 @@ export function SimilarHotels({ hotel, query, pool }: { hotel: HotelOption; quer
     const ctl = new AbortController();
     fetch(`/api/hotels/similar?token=${encodeURIComponent(hotel.token)}`, { signal: ctl.signal })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { hotels?: Omit<Sim, "verified">[] } | null) => setRemote((j?.hotels ?? []).map((h) => ({ ...h, price: null, verified: false }))))
+      .then((j: { hotels?: Omit<Sim, "verified" | "stale">[] } | null) => setRemote((j?.hotels ?? []).map((h) => ({ ...h, price: null, verified: false }))))
       .catch(() => undefined);
     return () => ctl.abort();
   }, [hotel.token, local.length]);
@@ -111,7 +111,7 @@ export function SimilarHotels({ hotel, query, pool }: { hotel: HotelOption; quer
             <small>{[s.stars ? `${s.stars}성급` : "", s.rating ? `★ ${s.rating.toFixed(1)}` : "", s.reviews ? `후기 ${s.reviews.toLocaleString("ko-KR")}` : ""].filter(Boolean).join(" · ")}</small>
             {s.price !== null && (
               <span className="tb-sim-price tb-num">
-                <PriceTag est={!s.verified} /><b>{won(s.price)}</b> <small>· {nights}박</small>
+                <PriceTag est={!s.verified} past={!!s.stale} /><b>{won(s.price)}</b> <small>· {nights}박</small>
               </span>
             )}
           </a>
