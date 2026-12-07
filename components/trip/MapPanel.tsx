@@ -181,7 +181,7 @@ export function MapPanel({ query, options, onOpen, onList, panel, modal, initial
         <span className="tb-map-card-price">
           {pick.price !== null ? (
             <>
-              <PriceTag est={!pick.verified} />
+              <PriceTag est={!pick.verified} past={!!pick.stale} />
               <b className={pick.token === low && pick.verified ? "low" : undefined}>{won(pick.price)}</b>
               <small>
                 {" "}
@@ -269,7 +269,7 @@ export function MapPanel({ query, options, onOpen, onList, panel, modal, initial
                     <p className="tb-mini-price">
                       {pick.price !== null ? (
                         <>
-                          <PriceTag est={!pick.verified} />
+                          <PriceTag est={!pick.verified} past={!!pick.stale} />
                           <b>{won(pick.price)}</b>
                           <small> · {nights}박 {pick.verified ? "예약처에서 확인한 낮은 총액" : pick.stale && pick.at ? `예상 · ${staleText(pick.at)}` : "예약처 확인 전 금액"}</small>
                         </>
