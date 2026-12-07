@@ -44,6 +44,7 @@ export type FlightResults = {
   typical: [number, number] | null;
   history?: [number, number][] | null; // 가격 흐름 (시각 초, 원). 응답에 있을 때만
   checkedAt?: number; // 이 결과를 받은 시각 (ms). 저장된 결과를 다시 보여 줄 때 '○분 전 확인'
+  saved?: boolean; // 새로 불러오지 못해 저장된 결과(같은 조건 또는 같은 노선 개별 공항)로 보여 주는 중
 };
 
 // 결과 페이지 주소 (/flights?from=SEL&to=TYO…). from·to는 고른 도시·공항 코드 하나

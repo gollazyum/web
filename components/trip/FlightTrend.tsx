@@ -5,7 +5,7 @@ import { won } from "@/lib/trip";
 
 // 항공 결과 위 '가격 흐름' 카드. 검색 응답에 가격 정보(수준·평소 가격대·흐름)가 실제로 온 노선에서만 보인다.
 // 새 검색은 하지 않는다 (이미 받은 응답만 쓴다)
-export type FlightInsights = { level: string | null; typical: [number, number] | null; history?: [number, number][] | null; checkedAt?: number };
+export type FlightInsights = { level: string | null; typical: [number, number] | null; history?: [number, number][] | null; checkedAt?: number; saved?: boolean };
 
 const LEVEL: Record<string, string> = {
   low: "평소 가격대보다 낮은 편이에요",

@@ -1,4 +1,4 @@
-import { lowestOffer, type HotelOption, type NearPlace, type HotelPrices, type HotelResults } from "@/lib/hotels";
+import { sellerRows, type HotelOption, type HotelQuery, type NearPlace, type HotelPrices, type HotelResults } from "@/lib/hotels";
 import { DATE, DETAIL_DAILY_CAP, isBatchReq, serpSearch, today } from "@/lib/serpapi";
 import { normalizeText } from "@/lib/search-cache";
 import { amenityKo, dealKo, kindKo } from "@/lib/hotelText";
@@ -98,15 +98,18 @@ function nearOf(list: SerpNearby[] | undefined): NearPlace | null {
 
 
 
-function toOption(p: SerpProperty): HotelOption | null {
+function toOption(p: SerpProperty, cond: Cond): HotelOption | null {
   if (!p.name || !p.property_token) return null;
   const raw = p.prices ?? [];
   const sources = cleanSources(raw);
   // 카드의 큰 숫자는 허용 목록으로 거른 사이트 중 숙박 총액이 가장 낮은 곳이다 (예약처 표·가격 기록과 같은 기준. 총액이 모자라면 1박 요금).
   // 사이트 가격이 아예 없으면 목록에 온 1박 요금을 쓰고, 그때는 어느 사이트인지 밝히지 않는다.
   // 사이트 가격은 왔는데 모두 허용 목록 밖이면 그 가격을 쓰지 않는다 (목록에서 빠진다)
-  const best = lowestOffer(sources);
-  if (!best && raw.some((r) => r.source)) return null;
+  // [2026-12-07] 예약처 표·확인가 기록과 같은 함수(sellerRows): 허용 목록 + 예약 링크를 만들 수 있는 곳 중 총액(없으면 1박 × 박 수)이 가장 낮은 곳.
+  // 링크를 못 만드는 곳만 온 숙소는 어느 사이트인지 밝히지 않고 목록 1박 요금을 쓴다
+  const linked = sellerRows(sources, cond.nights, p.name, cond.query)[0];
+  const best = linked ? (sources.find((s) => s.name === linked.name) ?? null) : null;
+  if (!best && !sources.length && raw.some((r) => r.source)) return null;
   const shown = sources.slice(0, 3);
   if (best && !shown.some((s) => s.name === best.name)) shown.unshift(best);
   const images = (p.images ?? []).map((i) => i.thumbnail ?? "").filter(Boolean).slice(0, MAX_IMAGES);
@@ -142,7 +145,9 @@ function propsOf(raw: Record<string, unknown>): { props: SerpProperty[]; single:
   return { props, single };
 }
 
-const optionsOf = (props: SerpProperty[]) => props.map(toOption).filter((o): o is HotelOption => !!o && o.perNight !== null);
+// 목록을 만들 때 쓰는 검색 조건 (예약처 링크·박 수)
+type Cond = { nights: number; query: HotelQuery };
+const optionsOf = (props: SerpProperty[], cond: Cond) => props.map((p) => toOption(p, cond)).filter((o): o is HotelOption => !!o && o.perNight !== null);
 
 // 추천순 첫 20곳 비율. 비싼 고성급만 깔리지 않게 세 묶음으로 나눠 채운다
 // - 가성비 우량: 3~4성, 후기 4.0 이상, 1박가가 전체 중간값 이하 (8~10곳)
@@ -185,23 +190,23 @@ const nextOf = (raw: Record<string, unknown>) => (raw.serpapi_pagination as { ne
 
 // pagesRaw: 인기 도시에서 이어 받은 다음 쪽들. 첫 쪽 20곳 뒤에 겹치지 않는 숙소를 붙이고(최대 60곳), 다음 쪽 값은 마지막 쪽 뒤로
 // at: 이 목록을 실제로 받은 시각 (저장분을 다시 써도 그대로). 홈 카드 기준 시각으로 쓴다
-function shapeList(raw: Record<string, unknown>, upperRaw: Record<string, unknown> | null, pagesRaw: Record<string, unknown>[] = []): HotelResults {
-  return { ...shapeListOnly(raw, upperRaw, pagesRaw), at: Date.now() };
-}
+const shapeListFor = (cond: Cond) => (raw: Record<string, unknown>, upperRaw: Record<string, unknown> | null, pagesRaw: Record<string, unknown>[] = []): HotelResults => ({ ...shapeListOnly(raw, upperRaw, pagesRaw, cond), at: Date.now() });
 
-function shapeListOnly(raw: Record<string, unknown>, upperRaw: Record<string, unknown> | null, pagesRaw: Record<string, unknown>[] = []): HotelResults {
+function shapeListOnly(raw: Record<string, unknown>, upperRaw: Record<string, unknown> | null, pagesRaw: Record<string, unknown>[], cond: Cond): HotelResults {
   const { props, single } = propsOf(raw);
-  const base = optionsOf(props);
-  const first = single || !upperRaw ? base.slice(0, MAX_OPTIONS) : mixClasses(base, optionsOf(propsOf(upperRaw).props));
+  const base = optionsOf(props, cond);
+  const first = single || !upperRaw ? base.slice(0, MAX_OPTIONS) : mixClasses(base, optionsOf(propsOf(upperRaw).props, cond));
   if (single || !pagesRaw.length) return { options: first, next: nextOf(raw) };
   const have = new Set(first.map((o) => o.token));
-  const add = pagesRaw.flatMap((p) => optionsOf(propsOf(p).props)).filter((o) => !have.has(o.token) && have.add(o.token));
+  const add = pagesRaw.flatMap((p) => optionsOf(propsOf(p).props, cond)).filter((o) => !have.has(o.token) && have.add(o.token));
   return { options: [...first, ...add].slice(0, MAX_POPULAR), next: nextOf(pagesRaw[pagesRaw.length - 1]) };
 }
 
 export async function POST(req: Request) {
   const q = parseQuery(await req.json().catch(() => null));
   if (!q) return Response.json({ error: "bad_request" }, { status: 400 });
+  // 정기 갱신(batch)이 부른 검색은 가격 기록(목록·확인가)을 배치가 직접 기다려 저장하고 행 수를 센다 (lib/home-batch.ts)
+  const batchRun = isBatchReq(req);
 
   const params: Record<string, string> = {
     engine: "google_hotels",
@@ -225,11 +230,11 @@ export async function POST(req: Request) {
     // 새로 받은 예약처 가격은 응답을 보낸 뒤 가격 기록에 남긴다 (q는 숙소 이름)
     // 예약처 3곳 이상이면 홈 '실제 검색 예시' 카드용 스냅샷도 남긴다 (place: 그 검색의 도시, 검색 조건에는 넣지 않는다)
     const onFresh = (d: HotelPrices) => {
-      const found = verifiedRow(token, q.q, d.sources, q);
+      const found = verifiedRow(token, q.q, d.sources, q, Date.now(), d.checkedAt);
       // 확인가 줄의 place: 화면이 보낸 검색 도시(아는 도시면 슬러그), 없으면 저장할 때 hotels_master 로 채운다
       const row = found ? { ...found, place: knownCityKey(q.place) || null } : null;
       after(async () => {
-        await Promise.all([row ? recordPrices([row]) : null, recordSnapshot(token, q.q, knownCityKey(q.place) || null, q, d.sources)]);
+        await Promise.all([row && !batchRun ? recordPrices([row]) : null, recordSnapshot(token, q.q, knownCityKey(q.place) || null, q, d.sources)]);
       });
     };
     // 예약처별 가격은 12시간 저장해 두고 같이 쓴다. 목록 행·상세 페이지가 같은 저장분을 쓴다.
@@ -246,6 +251,8 @@ export async function POST(req: Request) {
       ...(supabaseOn() ? { onFresh } : {}),
     }); // fresh: 다시 확인할 때는 저장된 가격을 쓰지 않는다
   }
+  const nights = Math.round((Date.parse(q.checkOut) - Date.parse(q.checkIn)) / 86_400_000);
+  const shapeList = shapeListFor({ nights, query: { q: q.q, checkIn: q.checkIn, checkOut: q.checkOut, adults: q.adults } });
   // 성급 필터를 누른 사람만: 그 성급만 한 번 찾는다 (검색 1번 요금). 다음 쪽도 같은 성급
   if (q.stars) params.hotel_class = q.stars;
   // 새로 받은 목록 예상가는 응답을 보낸 뒤 가격 기록에 남기고 (place는 아는 도시면 영어 슬러그 하나: 'osaka'), 숙소 좌표·기본 정보는 hotels_master에 쌓는다 (둘 다 실패해도 응답과 무관)
@@ -254,7 +261,7 @@ export async function POST(req: Request) {
   if (!q.page && !q.stars && !isBatchReq(req) && !isMonitorReq(req) && req.headers.get("x-cache-only") !== "1") countCity(cityKey); // 관리자 화면 인기 도시 (첫 검색만, 더 보기·성급 필터는 빼고)
   const onFresh = (d: HotelResults) =>
     after(async () => {
-      await Promise.all([priceHistoryOn() ? recordPrices(listRows(d.options, { ...q, place: knownCityKey(q.q) || placeForRecord(q.q) })) : null, recordMaster(d.options, cityKey)]);
+      await Promise.all([priceHistoryOn() && !batchRun ? recordPrices(listRows(d.options, { ...q, place: knownCityKey(q.q) || placeForRecord(q.q) })) : null, recordMaster(d.options, cityKey)]);
     });
   // 같은 조건(검색어·날짜·인원·쪽)이 3시간 안에 조회돼 Supabase 에 남아 있으면 유료 호출 없이 그 값 (lib/durable-cache.ts)
   // fresh: 목록은 정기 갱신(batch)이 '오늘 기록이 없는 관찰 날짜'를 새로 받을 때만 쓴다 (손님 목록 검색은 저장분 재사용)

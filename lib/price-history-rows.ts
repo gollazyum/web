@@ -1,4 +1,6 @@
-import type { HotelOption, HotelSource } from "./hotels";
+import { sellerRows, type HotelOption, type HotelSource } from "./hotels";
+import { sellerDef } from "./hotel-sellers";
+import { savingsOf } from "./savings";
 
 // 숙소 가격 기록(hotel_price_history) 한 줄. 화면에는 쓰지 않고, 나중에 '평소 가격'과 견주려고 쌓아 둔다.
 // 확인 안 된 값은 지어내지 않는다: 무료 취소는 확인된 경우만 true, 모르면 null
@@ -17,6 +19,11 @@ export type PriceRow = {
   best_vendor: string | null;
   is_refundable: true | null;
   recorded_at: string;
+  // [2026-12-07] 확인가(verified)만: 화면과 같은 메타 (supabase/fix1-2026-12-07.sql 의 새 칸. SQL 실행 전에는 저장 함수가 이 칸을 무시한다)
+  second_total_krw?: number | null; // 두 번째로 싼 예약처 총액 (세금 포함 총액끼리 비교할 수 있을 때만)
+  seller_count?: number | null; // 비교한 예약처 수 (화면 예약처 표 줄 수와 같다)
+  any_free_cancel?: boolean | null; // 무료 취소라고 온 예약처가 하나라도 있음 (화면 '무료 취소' 표시와 같은 기준)
+  checked_at?: string | null; // 이 가격을 외부에서 실제로 받은 시각 (옛 값 덮어쓰기 방지)
 };
 
 export type StayCtx = { checkIn: string; checkOut: string; adults: number; childAges: number[] };
@@ -71,24 +78,32 @@ export function listRows(options: HotelOption[], q: StayCtx & { place: string },
   });
 }
 
-// 숙소 한 곳의 예약처별 가격(허용 판매처만) → 총액이 가장 싼 예약처 1줄
-export function verifiedRow(token: string, name: string, sources: HotelSource[], q: StayCtx, now = Date.now()): PriceRow | null {
+// 숙소 한 곳의 예약처별 가격 → 화면 예약처 표와 똑같은 1위 1줄.
+// [2026-12-07] 화면(components/trip/prices.ts setVerified)과 같은 함수 sellerRows 를 거친다: 허용 예약처 목록 + 예약 링크를 만들 수 있는 곳만,
+// 같은 총액 기준(총액이 없으면 1박 × 박 수)으로 줄 세운 첫 줄. 화면에 안 보이는 곳(링크 없는 공식 사이트 등)은 DB 최저가가 되지 않는다
+export function verifiedRow(token: string, name: string, sources: HotelSource[], q: StayCtx, now = Date.now(), checkedAt?: number): PriceRow | null {
   const b = base(q, now);
   if (!b || !token) return null;
-  const priced = sources.filter((s) => okPrice(s.perNight));
-  if (!priced.length) return null;
-  // 화면(예약처 표·카드)과 같은 기준: 숙박 총액이 가장 낮은 예약처 (총액이 없으면 1박 × 박 수). 1박 요금으로 고르면 세금 때문에 화면과 다른 곳이 될 수 있다
-  const cost = (s: HotelSource) => (okPrice(s.total) ? s.total : s.perNight! * b.nights);
-  const best = priced.reduce((a, s) => (cost(s) < cost(a) ? s : a));
+  const rows = sellerRows(sources, b.nights, name, { q: name, checkIn: q.checkIn, checkOut: q.checkOut, adults: q.adults });
+  const best = rows[0];
+  if (!best) return null;
+  const save = savingsOf(rows);
+  const nightly = okPrice(best.perNight) ? Math.round(best.perNight) : Math.round(best.cost / b.nights);
   return {
     property_token: token,
     hotel_name: name.slice(0, 200),
     place: null,
     ...b,
     price_kind: "verified",
-    nightly_krw: Math.round(best.perNight!),
-    total_krw: krw(best.total),
-    best_vendor: best.name,
+    nightly_krw: nightly,
+    // 화면 '확인됨' 금액과 같은 값 (총액이 안 온 곳은 1박 × 박 수로 어림한 값이 화면에 보이므로 그 값)
+    total_krw: Math.round(best.cost),
+    // 예약처 이름은 표준 이름으로 (공식 사이트는 '호텔 공식 사이트': 다시 읽을 때 같은 예약처로 돌아온다)
+    best_vendor: sellerDef(best.key).label,
     is_refundable: best.freeCancel === true ? true : null,
+    second_total_krw: save ? Math.round(best.cost + save.amount) : null,
+    seller_count: rows.length,
+    any_free_cancel: rows.some((r) => r.freeCancel) ? true : null,
+    checked_at: new Date(checkedAt ?? now).toISOString(),
   };
 }

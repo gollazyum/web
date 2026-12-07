@@ -188,10 +188,14 @@ describe("B-7 홈 정기 갱신 관찰 날짜", () => {
     expect(observationDates(now, 3)).toEqual(["2026-12-18", "2026-12-25", "2027-01-01"]);
     expect(observationDates(now + 3_600_000, 3)).toEqual(observationDates(now, 3));
   });
-  it("한국 22:00~07:00 은 쉰다", () => {
-    expect(inQuietHours(Date.parse("2026-12-02T13:30:00Z"))).toBe(true); // 22:30
-    expect(inQuietHours(Date.parse("2026-12-02T21:59:00Z"))).toBe(true); // 06:59
-    expect(inQuietHours(now)).toBe(false);
+  it("[2026-12-07] 기본은 한국 01:00~04:00 만 쉬고 04:00 부터 새벽 갱신을 돌린다 (BATCH_QUIET_HOURS 로 바꿈)", () => {
+    expect(inQuietHours(Date.parse("2026-12-02T13:30:00Z"), "")).toBe(false); // 22:30
+    expect(inQuietHours(Date.parse("2026-12-02T17:30:00Z"), "")).toBe(true); // 02:30
+    expect(inQuietHours(Date.parse("2026-12-02T19:00:00Z"), "")).toBe(false); // 04:00
+    expect(inQuietHours(Date.parse("2026-12-02T21:59:00Z"), "")).toBe(false); // 06:59
+    expect(inQuietHours(now, "")).toBe(false);
+    expect(inQuietHours(Date.parse("2026-12-02T13:30:00Z"), "22-7")).toBe(true); // 예전 설정
+    expect(inQuietHours(Date.parse("2026-12-02T17:30:00Z"), "off")).toBe(false);
   });
   it("오늘 받은 (도시, 날짜)와 1시간 안에 받은 도시는 빼고, 도시마다 하나씩", () => {
     const names = { osaka: "오사카", tokyo: "도쿄", fukuoka: "후쿠오카" };
@@ -200,7 +204,11 @@ describe("B-7 홈 정기 갱신 관찰 날짜", () => {
       { city_key: "tokyo", check_in: "2026-12-18", run_day: "2026-12-02", run_at: new Date(now - 10 * 60_000).toISOString() },
     ];
     const plan = planBatch(["osaka", "tokyo", "fukuoka"], names, 0, logs, now);
-    expect(plan.map((p) => `${p.q} ${p.checkIn}`)).toEqual(["후쿠오카 2026-12-18", "오사카 2026-12-25"]);
+    // [2026-12-07] 홈 검색 칸 기본 조건(3주 뒤 2박)이 맨 앞이고, 그 조건만 추천 상위 확인가까지 받는다
+    expect(plan.map((p) => `${p.q} ${p.checkIn}`)).toEqual(["오사카 2026-12-23", "후쿠오카 2026-12-23"]);
+    expect(plan.every((p) => p.verify === true)).toBe(true);
+    const later = planBatch(["osaka", "tokyo", "fukuoka"], names, 0, [...logs, { city_key: "osaka", check_in: "2026-12-23", run_day: "2026-12-02", run_at: new Date(now - 2 * CITY_LOCK_MS).toISOString() }, { city_key: "fukuoka", check_in: "2026-12-23", run_day: "2026-12-02", run_at: new Date(now - 2 * CITY_LOCK_MS).toISOString() }], now);
+    expect(later.map((p) => `${p.q} ${p.checkIn} ${p.verify ? "v" : "-"}`)).toEqual(["후쿠오카 2026-12-18 -", "오사카 2026-12-25 -"]);
     expect(plan.every((p) => nightsBetween(p.checkIn, p.checkOut) === 2)).toBe(true);
   });
 });

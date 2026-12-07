@@ -155,11 +155,12 @@ export function setVerified(token: string, q: Pick<StayQuery, "checkIn" | "check
 }
 
 // 서버 가격 기록에서 읽은 마지막 확인가를 이 기기에 없을 때만 채운다 (이미 있는 값은 덮어쓰지 않는다)
-export function seedLastVerified(token: string, q: Pick<StayQuery, "checkIn" | "checkOut" | "adults">, total: number, at: number, seller?: HotelSellerKey) {
+// [2026-12-07] 예약처 이름·무료 취소·두 번째로 싼 곳과의 차액·예약처 수도 같이 채워, 처음 조회 직후 화면과 같은 줄이 보이게 한다
+export function seedLastVerified(token: string, q: Pick<StayQuery, "checkIn" | "checkOut" | "adults">, total: number, at: number, seller?: HotelSellerKey, meta: { save?: number; fc?: boolean; count?: number } = {}) {
   init();
   if (getLastVerified(token, q) || !(total > 0) || !(at > 0)) return;
   const k = keyOf(token, q);
-  const v: Verified = { total, count: 0, at, ...(seller ? { seller } : {}), partial: true, db: true };
+  const v: Verified = { total, count: meta.count ?? 0, at, ...(seller ? { seller } : {}), ...(meta.fc ? { fc: true } : {}), ...(meta.save && meta.save > 0 ? { save: meta.save } : {}), partial: true, db: true };
   mem.set(k, v);
   try {
     localStorage.setItem(PREFIX + k, JSON.stringify(v));
@@ -307,9 +308,9 @@ export function useServerLastPrices(list: HotelOption[], q: StayQuery) {
     });
     if (!want.length) return;
     fetch("/api/hotels/last-checked", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tokens: want.slice(0, 60), checkIn: q.checkIn, checkOut: q.checkOut, adults: q.adults }) })
-      .then((r) => (r.ok ? (r.json() as Promise<{ items?: { token: string; total: number; vendor: string | null; at: number }[] }>) : null))
+      .then((r) => (r.ok ? (r.json() as Promise<{ items?: { token: string; total: number; vendor: string | null; at: number; save?: number; fc?: boolean; count?: number }[] }>) : null))
       .then((d) => {
-        for (const x of d?.items ?? []) seedLastVerified(x.token, q, x.total, x.at, hotelSellerKey(x.vendor) ?? undefined);
+        for (const x of d?.items ?? []) seedLastVerified(x.token, q, x.total, x.at, hotelSellerKey(x.vendor) ?? undefined, { save: x.save, fc: x.fc, count: x.count });
       })
       .catch(() => undefined);
   }, [tokens, q.checkIn, q.checkOut, q.adults, q.rooms, (q.childAges ?? []).join(".")]); // eslint-disable-line react-hooks/exhaustive-deps

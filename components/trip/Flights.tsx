@@ -604,6 +604,7 @@ export function FlightBrowser({ data, aiPending, aiOff, onAiRetry, onBack, bare,
             항공편 {shown.length}편 · <span className="tb-pc-only">{aiPending ? "AI가 조건에 맞는 편을 살펴보는 중이에요" : aiOff ? `확인한 낮은 가격 ${Math.min(3, picks.length)}편을 위에 모았어요` : `AI 추천 ${Math.min(3, picks.length)}편을 위에 모았어요`} · </span>
             {paxOf(q)}명 {q.ret ? "왕복" : "편도"} 예상 총액(최종 금액은 결제 화면에서 확인)
             {data.insights?.checkedAt ? ` · ${checkedText(data.insights.checkedAt)}` : ""}
+            {data.insights?.saved ? " · 지금은 새로 불러오지 못해 저장된 결과를 보여 드려요 (가격이 바뀌었을 수 있어요)" : ""}
           </p>
           <span className="tb-pc-only">{!aiOff && <AiSortInfo kind="flight" />}</span>
           {!bare && aiOff && !aiPending && <AiOffNote onRetry={onAiRetry} />}

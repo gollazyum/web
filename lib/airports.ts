@@ -140,11 +140,18 @@ export function searchPlaces(d: Data, input: string, limit = 8): Place[] {
 }
 
 // 도시 코드(SEL)는 그 도시 공항들(ICN,GMP)로 바꾼다. 실시간 가격 서버는 공항 코드만 받는다
+// 도시 전체 검색에 넣지 않는 공항: 국제선이 거의 없어 같이 넣으면 검색 전체가 0편으로 오는 곳 (2026-12-07 확인: ICN,GMP→KIX,ITM,UKB 0편, KIX,ITM 48편)
+const CITY_SEARCH_SKIP = new Set(["UKB", "OKD"]);
+export function flightAirports(codes: string[]): string[] {
+  const ok = codes.filter((c) => !CITY_SEARCH_SKIP.has(c));
+  return (ok.length ? ok : codes).slice(0, 4);
+}
+
 export async function airportsFor(code: string): Promise<string> {
   try {
     const d = await loadAirports();
     const metro = d.metros.find((m) => m[0] === code);
-    if (metro) return metro[4].slice(0, 4).join(",");
+    if (metro) return flightAirports(metro[4]).join(",");
   } catch {
     // 목록을 못 받으면 코드 그대로 보낸다
   }

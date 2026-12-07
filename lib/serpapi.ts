@@ -2,7 +2,7 @@ import { countPaidCall, type PaidSource } from "./paid-usage";
 import { cached, cacheKey, memoryHit, NoStore, put } from "./search-cache";
 import { countStat, isHumanReq, searchMetric } from "./site-stats";
 import { isMonitorReq, MONITOR_EMPTY } from "./monitor";
-import { readDurable, writeDurable, type DurableTable } from "./durable-cache";
+import { durableOn, readDurable, readDurableMany, STALE_FALLBACK_SEC, writeDurable, type DurableTable } from "./durable-cache";
 
 // 검색 API 공통 호출. 서버에서만 쓴다. API 키는 Vercel 환경변수 SERPAPI_API_KEY 에만 둔다.
 // 검색 1번마다 요금이 나가서 같은 조건의 성공 응답은 서버 캐시(lib/search-cache.ts)에 저장해 두고 다시 쓰고,
@@ -15,7 +15,8 @@ import { readDurable, writeDurable, type DurableTable } from "./durable-cache";
 
 // 숙소·항공 30분
 export const TRAVEL_CACHE_SEC = 30 * 60;
-const LIMIT_PER_WINDOW = 20;
+// 비정상 봇 방어용. 손님 한 명이 목록을 내리며 숙소 가격을 여러 곳 확인해도 막히지 않게 넉넉히 둔다 (막히면 저장분으로 답한다)
+const LIMIT_PER_WINDOW = 60;
 const WINDOW_MS = 10 * 60 * 1000;
 
 const hits = new Map<string, { count: number; reset: number }>();
@@ -54,7 +55,7 @@ export function today(): string {
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export type SearchFailKind = "quota" | "upstream" | "rate_limited" | "cache_miss";
+export type SearchFailKind = "quota" | "upstream" | "rate_limited" | "cache_miss" | "empty";
 
 // 외부 검색 실패. 화면에는 kind만 간다
 export class SearchFail extends Error {
@@ -67,6 +68,8 @@ export function failResponse(kind: SearchFailKind): Response {
   if (kind === "quota") return Response.json({ error: "quota" }, { status: 503 });
   if (kind === "rate_limited") return Response.json({ error: "rate_limited" }, { status: 429 });
   if (kind === "cache_miss") return Response.json({ error: "cache_miss" }, { status: 404 });
+  // 외부 응답이 비었고 저장분도 없음: '항공편 없음'이 아니라 '일시적으로 불러오지 못함' (화면이 다시 시도·공항 하나씩 선택을 안내한다)
+  if (kind === "empty") return Response.json({ error: "temporarily_unavailable" }, { status: 424 });
   return Response.json({ error: "upstream" }, { status: 502 });
 }
 
@@ -186,11 +189,33 @@ export function refreshAllowed(key: string, now = Date.now()): boolean {
   return true;
 }
 
+// 같은 인스턴스에 같은 조건이 동시에 들어오면(두 탭·빠른 두 번 누름) 유료 검색은 한 번만 하고 결과를 나눠 쓴다.
+// 요청 안 중복 방지용일 뿐 결과를 들고 있지 않는다 (끝나면 바로 지운다)
+const inflightDb = new Map<string, Promise<unknown>>();
+async function once<T>(key: string, run: () => Promise<T>): Promise<{ data: T; shared: boolean }> {
+  const going = inflightDb.get(key) as Promise<T> | undefined;
+  if (going) return { data: await going, shared: true };
+  const p = run();
+  inflightDb.set(key, p);
+  try {
+    return { data: await p, shared: false };
+  } finally {
+    inflightDb.delete(key);
+  }
+}
+
+// 저장된 검색 키 (조건만으로 만드는 단순 검색: 항공 등). serpSearch 가 쓰는 키와 같다
+export const travelKey = (params: Record<string, string>) => cacheKey("travel", params, null);
+
 // params로 검색하고 shape로 화면용 데이터를 만들어 응답한다.
 // extra를 주면 같은 검색을 조건을 바꿔 한 번 더 불러(검색 1번 요금 추가) shape에 같이 넘긴다.
 // extra에 함수를 주면 첫 결과를 받은 뒤 그 결과로 다음 검색 조건을 만들어 이어서 부른다 (null이면 안 부름).
 // extra 쪽이 실패하면 null로 넘겨 기본 결과만으로 만들고, 이때는 저장하지 않는다.
-// 같은 조건의 성공 응답은 30분 동안 저장해 두고 다시 쓴다. 횟수 제한은 실제로 검색할 때만 센다
+//
+// [2026-12-07 단일 기준] Supabase 가 켜져 있고 durable 을 주면 서버 메모리·Next 캐시를 쓰지 않고 Supabase 저장분(같은 조건의 가장 최근 checked_at 한 줄)만 읽고 쓴다.
+// Vercel 인스턴스마다 따로 들고 있던 메모리 캐시 때문에 새로 고침마다 숙소 수·가격이 바뀌던 문제를 없앤다.
+// Supabase 가 없을 때(개발·미리보기)만 예전 서버 캐시(lib/search-cache.ts)를 쓴다.
+// 횟수 제한은 실제로 검색할 때만 센다
 export async function serpSearch<T>(
   req: Request,
   params: Record<string, string>,
@@ -200,13 +225,29 @@ export async function serpSearch<T>(
   // dailyCap: 새로 검색할 때만 세는 하루 상한 (상세 페이지 가격 조회)
   // keyParams: 저장 키를 만들 조건 (없으면 params). 숙소 한 곳 가격은 숙소 이름(q) 없이 token·날짜·인원만으로 저장해 목록·상세가 같은 저장분을 쓴다
   // durable: 유료 호출 전에 Supabase 에 남긴 같은 조건 결과를 maxAgeSec 안이면 다시 쓴다 (lib/durable-cache.ts)
-  opts: { fresh?: boolean; onFresh?: (data: T) => void; ttlSec?: number; follow?: (json: Record<string, unknown>) => Record<string, string> | null; followPages?: number; dailyCap?: { scope: string; max: number }; keyParams?: Record<string, string>; durable?: { table: DurableTable; maxAgeSec: number; kind: string } } = {},
+  // isEmpty: 이 결과를 '빈 결과'로 볼지 (항공). 빈 결과는 저장하지 않고, retryEmpty 조건으로 한 번 더 찾아본 뒤에도 비면 실패로 본다
+  // fallbackKeys + mergeFallback: 새로 못 받았을 때 같은 조건 저장분(48시간 안)이 없으면 이 키들의 저장분을 모아 대신 보여 준다
+  opts: {
+    fresh?: boolean;
+    onFresh?: (data: T) => void;
+    ttlSec?: number;
+    follow?: (json: Record<string, unknown>) => Record<string, string> | null;
+    followPages?: number;
+    dailyCap?: { scope: string; max: number };
+    keyParams?: Record<string, string>;
+    durable?: { table: DurableTable; maxAgeSec: number; kind: string };
+    isEmpty?: (data: T) => boolean;
+    retryEmpty?: Record<string, string> | null;
+    fallbackKeys?: string[];
+    mergeFallback?: (list: { data: T; at: number }[]) => T | null;
+  } = {},
 ): Promise<Response> {
   // 점검용 테스트 모드: 유료 호출 0번, 저장된 값만 (lib/monitor.ts). 키가 없어도 저장분은 읽는다
   const monitor = isMonitorReq(req);
   const key = process.env.SERPAPI_API_KEY;
   if (!key && !monitor) return Response.json({ error: "not_configured" }, { status: 503 });
 
+  const started = Date.now();
   const ck = cacheKey("travel", opts.keyParams ?? params, typeof extra === "function" ? "chain" : (extra ?? null), ...(opts.follow ? [`p${(opts.followPages ?? 1) + 1}`] : []));
   // 요청 헤더는 캐시 함수 밖에서 읽는다 (Next 캐시 안에서는 요청 데이터를 못 쓴다)
   const ip = ipOf(req);
@@ -219,6 +260,8 @@ export async function serpSearch<T>(
   const wantFresh = !!opts.fresh && !cacheOnly; // 정기 갱신(batch)은 오늘 기록이 없을 때만 fresh 로 부른다 (lib/home-batch.ts)
   const doFresh = wantFresh && refreshAllowed(`${ip}|${ck}`);
   const source: PaidSource = batch ? "batch" : doFresh ? "manual_refresh" : "guest";
+  // Supabase 한 곳만 기준으로 쓰는지 (위 설명)
+  const dbOnly = !!opts.durable && durableOn();
   if (monitor) countStat("monitor_run");
   let fromDb = false;
   try {
@@ -234,6 +277,7 @@ export async function serpSearch<T>(
       if (cacheOnly || !key) throw new SearchFail("cache_miss");
       if (rateLimited(ip)) throw new SearchFail("rate_limited");
       if (opts.dailyCap && dailyCapped(`${opts.dailyCap.scope}:${ip}`, opts.dailyCap.max)) throw new SearchFail("rate_limited");
+      const fetchedAt = Date.now();
       const json = await call(params, key, 25_000, source);
       let more: Record<string, unknown> | null = null;
       let partial = false;
@@ -260,38 +304,88 @@ export async function serpSearch<T>(
           }
         }
       }
-      const data = shape(json, more, after);
+      let data = shape(json, more, after);
+      // 빈 결과(항공 0편)는 '없음'으로 저장하지 않는다. 대표 공항만으로 한 번 더 찾아보고(시간이 남을 때), 그래도 비면 실패
+      if (opts.isEmpty?.(data)) {
+        console.warn("[search] empty", JSON.stringify({ engine: params.engine, from: params.departure_id, to: params.arrival_id, retry: !!opts.retryEmpty }));
+        if (opts.retryEmpty && Date.now() - started < 30_000) {
+          try {
+            const again = shape(await call(opts.retryEmpty, key, 20_000, source), null, []);
+            if (!opts.isEmpty(again)) data = again;
+          } catch {
+            // 다시 찾기도 실패하면 아래에서 실패로
+          }
+        }
+        if (opts.isEmpty(data)) {
+          countStat("search_empty");
+          throw new SearchFail("empty");
+        }
+      }
       if (partial) return new NoStore(data);
-      if (opts.durable) writeDurable(opts.durable.table, ck, data, { kind: opts.durable.kind, source });
+      if (opts.durable) writeDurable(opts.durable.table, ck, data, { kind: opts.durable.kind, source, checkedAt: fetchedAt });
       return data;
     };
     // fresh: '다시 확인하기'처럼 지금 값을 꼭 새로 받아야 할 때는 저장된 응답을 쓰지 않는다 (Supabase 저장분도 건너뛴다)
     if (doFresh) {
       const out = await load(false);
       const data = out instanceof NoStore ? out.data : out;
-      // 다시 확인한 값으로 공용 저장분도 바꿔 둔다 (다른 화면·다른 기기가 옛 가격을 읽지 않게. Supabase 저장분은 load 가 바꾼다)
-      if (!(out instanceof NoStore)) await put(ck, data, opts.ttlSec ?? TRAVEL_CACHE_SEC);
+      // 다시 확인한 값으로 공용 저장분도 바꿔 둔다 (Supabase 저장분은 load 가 바꾼다. Supabase 가 없을 때만 서버 캐시)
+      if (!(out instanceof NoStore) && !dbOnly) await put(ck, data, opts.ttlSec ?? TRAVEL_CACHE_SEC);
       fresh(opts.onFresh, data);
       if (!batch) seen(params, false, human);
       return Response.json(data, { headers: { "x-cache": "BYPASS" } });
     }
-    // 연타로 막힌 '다시 확인하기'는 저장된 값부터 (메모리에 있으면 바로)
+    // 연타로 막힌 '다시 확인하기'는 저장된 값부터
     if (wantFresh && !doFresh) {
-      const mem = memoryHit<T>(ck);
-      if (mem !== undefined) return Response.json(mem, { headers: { "x-cache": "COOLDOWN" } });
+      if (dbOnly && opts.durable) {
+        const saved = await readDurable<T>(opts.durable.table, ck, STALE_FALLBACK_SEC);
+        if (saved) return Response.json(saved.data, { headers: { "x-cache": "COOLDOWN" } });
+      } else {
+        const mem = memoryHit<T>(ck);
+        if (mem !== undefined) return Response.json(mem, { headers: { "x-cache": "COOLDOWN" } });
+      }
     }
-    const { data, hit } = await cached<T>(ck, opts.ttlSec ?? TRAVEL_CACHE_SEC, load);
-    const reused = !!hit || fromDb;
+    let data: T;
+    let reused: boolean;
+    if (dbOnly) {
+      const r = await once(ck, () => load());
+      data = r.data instanceof NoStore ? r.data.data : r.data;
+      reused = r.shared || fromDb;
+    } else {
+      const r = await cached<T>(ck, opts.ttlSec ?? TRAVEL_CACHE_SEC, load);
+      data = r.data;
+      reused = !!r.hit || fromDb;
+    }
     if (!reused) fresh(opts.onFresh, data); // 저장된 응답을 다시 쓸 때는 같은 값이라 넘기지 않는다
     if (!batch && !cacheOnly) seen(params, reused, human);
     return Response.json(data, { headers: { "x-cache": reused ? (fromDb ? "HIT-DB" : "HIT") : "MISS" } });
   } catch (e) {
     // 점검 모드에서 저장분이 없으면 가짜 가격 없이 '캐시 없음' (빈 결과)
     if (monitor && e instanceof SearchFail && e.kind === "cache_miss") return Response.json(MONITOR_EMPTY, { headers: { "x-cache": "MONITOR-MISS", "Cache-Control": "no-store" } });
+    // 새로 못 받았으면(외부 오류·사용량 소진·너무 잦은 요청·빈 결과) 같은 조건의 최근 저장분(48시간 안), 없으면 비슷한 조건 저장분을 기준 시각과 함께 보여 준다
+    if (e instanceof SearchFail && e.kind !== "cache_miss" && opts.durable && !monitor) {
+      const saved = await savedFallback(opts, ck);
+      if (saved) {
+        console.info("[search] saved fallback", JSON.stringify({ kind: e.kind, engine: params.engine }));
+        return Response.json(saved, { headers: { "x-cache": "SAVED", "Cache-Control": "no-store" } });
+      }
+    }
     if (e instanceof SearchFail) return failResponse(e.kind);
     console.error("[search] unexpected", scrubKey(e instanceof Error ? `${e.name}: ${e.message}` : String(e)));
     return failResponse("upstream");
   }
+}
+
+// 새로 못 받았을 때 대신 보여 줄 저장분: 같은 조건 → (없으면) fallbackKeys 를 모은 값. 둘 다 없으면 null. saved: true 를 붙인다
+async function savedFallback<T>(opts: { durable?: { table: DurableTable }; isEmpty?: (d: T) => boolean; fallbackKeys?: string[]; mergeFallback?: (list: { data: T; at: number }[]) => T | null }, ck: string): Promise<(T & { saved: true }) | null> {
+  if (!opts.durable) return null;
+  const ok = (d: T) => !opts.isEmpty?.(d);
+  const same = await readDurable<T>(opts.durable.table, ck, STALE_FALLBACK_SEC);
+  if (same && ok(same.data)) return { ...same.data, saved: true };
+  if (!opts.fallbackKeys?.length || !opts.mergeFallback) return null;
+  const many = (await readDurableMany<T>(opts.durable.table, opts.fallbackKeys, STALE_FALLBACK_SEC)).filter((x) => ok(x.data));
+  const merged = many.length ? opts.mergeFallback(many) : null;
+  return merged && ok(merged) ? { ...merged, saved: true } : null;
 }
 
 // 검색 원본 응답을 그대로 받아 오고, 같은 조건의 성공 응답은 cacheMs 동안 저장해 두고 다시 쓴다.

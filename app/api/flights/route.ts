@@ -1,12 +1,13 @@
 import type { FlightOption, FlightResults } from "@/lib/flights";
 import { airlineKo } from "@/lib/flight-filters";
-import { DATE, serpSearch, today } from "@/lib/serpapi";
+import { DATE, serpSearch, today, travelKey } from "@/lib/serpapi";
+import { flightFallbackParams, mergeFlightResults, primaryParams } from "@/lib/flight-fallback";
 import { flightCacheSec } from "@/lib/durable-cache";
 
 // 실시간 항공권 가격. SerpApi의 Google Flights 결과를 받아 화면용으로 줄인다.
 export const runtime = "nodejs";
-// SerpApi 응답이 10초를 넘길 때가 있어 함수 시간을 넉넉히 준다
-export const maxDuration = 30;
+// 외부 응답이 10초를 넘길 때가 있고, 빈 결과면 대표 공항으로 한 번 더 찾으므로 함수 시간을 넉넉히 준다
+export const maxDuration = 60;
 
 const MAX_OPTIONS = 30;
 const AIRPORTS = /^[A-Z]{3}(,[A-Z]{3}){0,3}$/;
@@ -130,7 +131,18 @@ export async function POST(req: Request) {
   if (q.cabin !== "y") params.travel_class = CABIN[q.cabin];
   // 왕복 첫 검색에는 가는 편만 온다. 카드의 '상세 보기'를 누르면 그 가는 편의 토큰으로 오는 편을 한 번 더 찾는다
   if (q.token) params.departure_token = q.token;
-  // 같은 조건(출발·도착·편도/왕복·날짜·인원·좌석 등급)은 6시간 동안 저장된 결과를 쓴다 (서버 캐시 + Supabase flight_search_cache)
+  // 같은 조건(출발·도착·편도/왕복·날짜·인원·좌석 등급)은 6시간 동안 저장된 결과를 쓴다 (Supabase flight_search_cache 한 곳 기준)
+  // [2026-12-07] 0편 응답은 '항공편 없음'으로 저장하지 않는다:
+  // 1) 여러 공항(도시 전체)이면 대표 공항(목록 첫 공항)끼리 한 번 더 찾는다
+  // 2) 그래도 비면 같은 조건 저장분(48시간 안) → 같은 노선 개별 공항 저장분을 모아 기준 시각과 함께 보여 준다
+  // 3) 그것도 없으면 424 temporarily_unavailable (화면: '일시적으로 항공편을 불러오지 못했어요')
   const ttlSec = flightCacheSec();
-  return serpSearch(req, params, shape, undefined, { ttlSec, durable: { table: "flight_search_cache", maxAgeSec: ttlSec, kind: q.token ? "return" : "search" } });
+  return serpSearch(req, params, shape, undefined, {
+    ttlSec,
+    durable: { table: "flight_search_cache", maxAgeSec: ttlSec, kind: q.token ? "return" : "search" },
+    isEmpty: (d) => !d.options.length,
+    retryEmpty: q.token ? null : primaryParams(params),
+    fallbackKeys: q.token ? [] : flightFallbackParams(params).map(travelKey),
+    mergeFallback: mergeFlightResults,
+  });
 }

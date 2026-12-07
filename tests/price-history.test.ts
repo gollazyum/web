@@ -29,8 +29,8 @@ describe("가격 기록 줄 만들기", () => {
 
   it("예약처 가격은 가장 싼 1박 1줄만", () => {
     const s = (name: string, perNight: number | null): HotelSource => ({ name, perNight, total: perNight && perNight * 2, logo: "", link: "", official: false });
-    const r = verifiedRow("t1", "호텔 A", [s("A", 120000), s("B", 98000), s("C", null)], { ...q, checkIn: "2026-12-01", checkOut: "2026-12-02" }, NOW);
-    expect(r).toMatchObject({ price_kind: "verified", nightly_krw: 98000, best_vendor: "B", is_weekend: false, nights: 1, place: null, is_refundable: null });
+    const r = verifiedRow("t1", "호텔 A", [s("Agoda", 120000), s("Booking.com", 98000), s("Expedia", null)], { ...q, checkIn: "2026-12-01", checkOut: "2026-12-02" }, NOW);
+    expect(r).toMatchObject({ price_kind: "verified", nightly_krw: 98000, best_vendor: "Booking.com", is_weekend: false, nights: 1, place: null, is_refundable: null });
     expect(verifiedRow("t1", "x", [], q, NOW)).toBeNull();
   });
 });

@@ -22,6 +22,7 @@ export const STAT_METRICS = [
   "ai_tokens_out", // AI가 쓴 글자 양(토큰)
   "ai_fail", // AI 답을 못 받음 (오류·시간 초과·거절)
   "search_fail", // 가격 조회 실패 (외부 오류)
+  "search_empty", // 외부 응답이 비어 저장하지 않은 검색 (항공 0편 등)
   "search_quota", // 가격 조회 한도 초과
   "cron_run", // 가격 지킴이 자동 확인이 돈 횟수 (15분마다)
   "cron_error", // 자동 확인이 중간에 멈춤
