@@ -7,12 +7,13 @@ import { isShownAmenity } from "@/lib/hotelText";
 import { sellerDef } from "@/lib/hotel-sellers";
 import { sellerCountText } from "./seller-count";
 import { DealBadge } from "./DealBadge";
+import { dealPctFor } from "@/lib/deal-pct";
 import { rankNotes, stayFactLine, type RankNote } from "@/lib/stay-facts";
 import { checkInput, priceState, type Checkpoints } from "@/lib/checkpoints";
 import { CheckLine } from "./CheckBox";
 import { useCheckpoints } from "./useCheckpoints";
 import { activeCount, applyFilter, countFilters, EMPTY_FILTER, hasFreeCancel, type StayFilter } from "@/lib/stay-filters";
-import { guestText, isPlainReason, nightsOf, roomsOf, won, type StayQuery } from "@/lib/trip";
+import { guestText, isPlainReason, nightsOf, roomsOf, stayTotal, won, type StayQuery } from "@/lib/trip";
 import { partyFitText } from "@/lib/room-fit";
 import { SIMILAR_EVENT, takeSimilar } from "./similar";
 import { checkedText, staleText } from "@/lib/checked-at";
@@ -363,7 +364,8 @@ function ViewSwitch({ onMap }: { onMap: () => void }) {
 }
 
 // '평소보다 N% 저렴'(또는 '일반적인 가격 대비 N% 저렴')이 검색 결과에 같이 온 숙소만 배지로 (없으면 만들지 않는다)
-const dealPct = (h: HotelOption) => h.deal.match(/(?:평소보다|가격 대비) (\d+)% 저렴/)?.[1] ?? null;
+// [2026-12-07] 비율은 지금 화면에 보이는 금액(확인가가 있으면 확인가) 기준으로 다시 낸다 (lib/deal-pct.ts)
+const dealPct = (h: HotelOption, q: StayQuery) => dealPctFor(h.deal, stayTotal(h, nightsOf(q))?.value, shownPrice(h, q).value);
 const DEAL_TIP = "검색할 때 함께 받은 이 숙소의 평소 요금과 지금 요금을 견준 비율이에요. 같은 날짜·인원 기준이고, 예약처 최종 총액과는 다를 수 있어요";
 
 // 휴대폰: 결과 맨 위 높이 고정 'AI 추천 3곳' 가로 띠. AI 응답 전에는 같은 높이의 회색 자리만 (화면이 밀리지 않게)
@@ -463,7 +465,7 @@ export function StayRow({ h, query, reason, note, check, cheapest, saved, active
           </span>
         ) : null}
         {stayFactLine(h, t.fc) && <span className="tb-fact">{stayFactLine(h, t.fc)}</span>}
-        {dealPct(h) && <DealBadge pct={dealPct(h)!} tip={DEAL_TIP} />}
+        {dealPct(h, query) !== null && <DealBadge pct={dealPct(h, query)!} tip={DEAL_TIP} />}
         {reason && !isPlainReason(reason) && (
           <span className="tb-why">
             <IconSpark size={15} /> {endDot(reason)}

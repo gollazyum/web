@@ -20,8 +20,13 @@ export async function POST(req: Request) {
   if (!(nights >= 1 && nights <= 30) || !supabaseOn()) return Response.json({ items: [] });
   try {
     const inList = `in.(${tokens.map((t) => encodeURIComponent(`"${t.replace(/"/g, "")}"`)).join(",")})`;
-    const qs = new URLSearchParams({ select: "property_token,total_krw,nightly_krw,best_vendor,updated_at", price_kind: "eq.verified", stay_date: `eq.${checkIn}`, nights: `eq.${nights}`, adults: `eq.${adults}`, total_krw: "gt.0", order: "updated_at.desc", limit: "500" });
-    const rows = await sb<LastRow[]>(`hotel_price_history?${qs}&property_token=${inList}`);
+    const read = (select: string) => {
+      const qs = new URLSearchParams({ select, price_kind: "eq.verified", stay_date: `eq.${checkIn}`, nights: `eq.${nights}`, adults: `eq.${adults}`, total_krw: "gt.0", order: "updated_at.desc", limit: "500" });
+      return sb<LastRow[]>(`hotel_price_history?${qs}&property_token=${inList}`);
+    };
+    const OLD = "property_token,total_krw,nightly_krw,best_vendor,updated_at,is_refundable";
+    // 2026-12-07 새 칸(예약처 수·두 번째 총액·무료 취소·확인 시각)을 같이 읽는다. SQL 실행 전이라 칸이 없으면 예전 칸만
+    const rows = await read(`${OLD},checked_at,second_total_krw,seller_count,any_free_cancel`).catch(() => read(OLD));
     return Response.json({ items: pickLast(rows ?? [], nights) }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return Response.json({ items: [] });

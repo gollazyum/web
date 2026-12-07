@@ -1,6 +1,7 @@
 import { after } from "next/server";
 // Supabase 호출은 서버 전용 모듈(supabase-server, server-only)을 쓸 때만 불러온다 (검색 공통 모듈의 테스트가 깨지지 않게)
-const supabaseOn = () => !!(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+export const durableOn = () => !!(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+const supabaseOn = durableOn;
 const db = () => import("./supabase-server");
 
 // 검색 결과를 Supabase 에 남겨 두는 오래가는 캐시 (2026-12-02 Part 1 B-4·B-5). 서버에서만 쓴다.
@@ -25,7 +26,7 @@ export async function readDurable<T>(table: DurableTable, key: string, maxAgeSec
   if (!supabaseOn()) return null;
   try {
     const since = new Date(now - maxAgeSec * 1000).toISOString();
-    const qs = new URLSearchParams({ select: "data,checked_at", cache_key: `eq.${key}`, checked_at: `gte.${since}`, limit: "1" });
+    const qs = new URLSearchParams({ select: "data,checked_at", cache_key: `eq.${key}`, checked_at: `gte.${since}`, order: "checked_at.desc", limit: "1" });
     const { sb } = await db();
     const row = (await sb<Row[]>(`${table}?${qs}`))?.[0];
     if (!row || row.data === null || typeof row.data !== "object") return null;
@@ -35,15 +36,43 @@ export async function readDurable<T>(table: DurableTable, key: string, maxAgeSec
   }
 }
 
-// 응답을 보낸 뒤에 저장한다 (기다리는 시간이 늘지 않게). 같은 키는 새 값으로 바꾼다
-export function writeDurable(table: DurableTable, key: string, data: unknown, meta: { kind: string; source: string }): void {
+// 저장분이 없거나 오래돼 새로 받지 못했을 때(외부 오류·빈 결과) 대신 보여 줄 수 있는 최대 나이: 48시간
+export const STALE_FALLBACK_SEC = 48 * 60 * 60;
+
+// 여러 키를 한 번에 (항공 '모든 공항' 검색이 비었을 때 같은 노선의 개별 공항 저장분을 모아 쓴다). 없거나 실패하면 빈 배열
+export async function readDurableMany<T>(table: DurableTable, keys: string[], maxAgeSec: number, now = Date.now()): Promise<{ key: string; data: T; at: number }[]> {
+  if (!supabaseOn() || !keys.length) return [];
+  try {
+    const since = new Date(now - maxAgeSec * 1000).toISOString();
+    const qs = new URLSearchParams({ select: "cache_key,data,checked_at", checked_at: `gte.${since}`, limit: String(keys.length) });
+    const { sb } = await db();
+    const rows = (await sb<(Row & { cache_key: string })[]>(`${table}?${qs}&cache_key=in.(${keys.map((k) => encodeURIComponent(`"${k}"`)).join(",")})`)) ?? [];
+    return rows.filter((r) => r.data !== null && typeof r.data === "object").map((r) => ({ key: r.cache_key, data: r.data as T, at: Date.parse(r.checked_at) }));
+  } catch {
+    return [];
+  }
+}
+
+// 응답을 보낸 뒤에 저장한다 (기다리는 시간이 늘지 않게). 같은 키는 새 값으로 바꾼다.
+// checkedAt: 이 값을 외부에서 실제로 받은 시각. [옛 값 덮어쓰기 방지] 같은 키에 더 최근 시각의 값이 이미 있으면 바꾸지 않는다
+// (supabase/fix1-2026-12-07.sql put_search_cache. 함수가 아직 없으면 예전처럼 그냥 바꾼다)
+export function writeDurable(table: DurableTable, key: string, data: unknown, meta: { kind: string; source: string; checkedAt?: number }): void {
   if (!supabaseOn()) return;
+  const checked_at = new Date(meta.checkedAt ?? Date.now()).toISOString();
+  const kind = meta.kind.slice(0, 20);
+  const source = meta.source.slice(0, 20);
   const job = async () => {
+    const { sb, rpc } = await db();
     try {
-      const { sb } = await db();
+      await rpc("put_search_cache", { p_table: table, p_key: key, p_kind: kind, p_source: source, p_data: data, p_checked_at: checked_at });
+      return;
+    } catch {
+      // 함수가 아직 없으면(SQL 실행 전) 아래 예전 방식
+    }
+    try {
       await sb(`${table}?on_conflict=cache_key`, {
         method: "POST",
-        body: { cache_key: key, kind: meta.kind.slice(0, 20), source: meta.source.slice(0, 20), data, checked_at: new Date().toISOString() },
+        body: { cache_key: key, kind, source, data, checked_at },
         prefer: "resolution=merge-duplicates,return=minimal",
       });
     } catch (e) {

@@ -27,11 +27,14 @@ export async function fillPlaces(input: PriceRow[]): Promise<PriceRow[]> {
   }
 }
 
-export async function recordPrices(rows: PriceRow[]): Promise<void> {
-  if (!supabaseOn() || !rows.length) return;
+// 저장에 성공하면 보낸 줄 수, 실패·꺼짐이면 0 (크론 기록에 실제 저장 행 수로 남긴다)
+export async function recordPrices(rows: PriceRow[]): Promise<number> {
+  if (!supabaseOn() || !rows.length) return 0;
   try {
     await rpc("record_hotel_prices", { rows: await fillPlaces(rows) });
+    return rows.length;
   } catch (e) {
     console.error("[price-history] save", e instanceof Error ? e.message : e);
+    return 0;
   }
 }

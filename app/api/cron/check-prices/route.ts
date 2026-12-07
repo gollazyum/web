@@ -29,6 +29,7 @@ export async function POST(req: Request) {
   const nowIso = new Date(started).toISOString();
   let step = "expire";
   const out = { expired: 0, groups: 0, checked: 0, failed: 0, cap: false, timeUp: false, emailed: 0 };
+  const saved = { saved: 0 }; // 가격 지킴이가 실제로 저장한 가격 기록 행 수
   let batch: BatchOut | null = null;
   try {
     // or=(…) 안에서는 시각의 ':'·'.'를 따옴표로 감싸야 해서, 두 조건을 따로 끝낸다
@@ -70,7 +71,7 @@ export async function POST(req: Request) {
       out.groups++;
       try {
         const prices = await stayPricesFor(rows[0], Math.min(15_000, left));
-        await applyPrices(rows, prices, Date.now());
+        await applyPrices(rows, prices, Date.now(), saved);
         out.checked += rows.length;
       } catch (e) {
         if (e instanceof CapReached) {
@@ -92,8 +93,38 @@ export async function POST(req: Request) {
   } catch (e) {
     console.error("[price-watch] cron", e instanceof Error ? e.message : e);
     countStat("cron_error");
+    await logCronRun(started, out, saved.saved, batch, `db_error:${step}`);
     // 어느 단계에서 멈췄는지 응답에 남긴다 (Supabase의 net._http_response 에서 볼 수 있게, 비밀값·내용은 넣지 않는다)
     return Response.json({ error: "db", step, detail: e instanceof Error ? e.message.slice(0, 40) : "", ...out }, { status: 502 });
   }
-  return Response.json({ ok: true, ...out, batch });
+  const summary = await logCronRun(started, out, saved.saved, batch, null);
+  return Response.json({ ok: true, ...out, batch, summary });
+}
+
+// [2026-12-07] 크론 한 번의 실제 결과를 cron_run_log 표에 남긴다 (supabase/fix1-2026-12-07.sql).
+// pg_cron 기록의 '1 row'는 요청을 보냈다는 뜻일 뿐이라, 여기서 요청 수 · 실제 저장된 가격 행 수 · 실패 수 · 건너뛴 이유를 남긴다.
+// 표가 아직 없으면 조용히 건너뛴다 (응답 JSON summary 에는 늘 같은 값이 있다 → net._http_response 에서도 볼 수 있다)
+type Out = { groups: number; checked: number; failed: number; cap: boolean; timeUp: boolean; expired: number; emailed: number };
+async function logCronRun(started: number, out: Out, watchSaved: number, batch: BatchOut | null, error: string | null) {
+  const reasons = [
+    ...(out.cap ? ["watch_daily_cap"] : []),
+    ...(out.timeUp ? ["watch_time_up"] : []),
+    ...(!out.groups ? ["watch_none_due"] : []),
+    ...(batch?.stop ? [`batch_${batch.stop}`] : []),
+    ...(batch?.reasons ?? []).map((r) => `batch_${r}`),
+    ...(!batch && !error ? ["batch_not_run"] : []),
+    ...(error ? [error] : []),
+  ];
+  const summary = {
+    requested: out.groups + (batch?.calls ?? 0), // 실제 유료 조회 요청 수 (가격 지킴이 묶음 + 배치 호출)
+    saved_rows: watchSaved + (batch?.rows ?? 0), // 실제로 DB 에 저장한 가격 기록 행 수
+    failed: out.failed + (batch?.failed ?? 0),
+    skipped: reasons.join(",").slice(0, 300),
+  };
+  await sb("cron_run_log", {
+    method: "POST",
+    body: { job: "check-prices", ...summary, ms: Date.now() - started, detail: { watch: out, watch_saved: watchSaved, batch } },
+    prefer: "return=minimal",
+  }).catch(() => {});
+  return summary;
 }

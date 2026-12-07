@@ -616,7 +616,7 @@ export function TripApp() {
         if (!r.ok) return patch(id, { status: "error", err: r.status });
         options = r.data.options;
         // 가격 흐름 카드: 응답에 온 가격 정보만 (받은 목록 안에서 다시 거른 결과에는 붙이지 않는다)
-        patch(id, { insights: { level: r.data.level, typical: r.data.typical, history: r.data.history ?? null, checkedAt: r.data.checkedAt ?? r.at } });
+        patch(id, { insights: { level: r.data.level, typical: r.data.typical, history: r.data.history ?? null, checkedAt: r.data.checkedAt ?? r.at, ...(r.data.saved ? { saved: true } : {}) } });
       }
       if (!options.length) return patch(id, { status: "done", options: [], picks: [] });
       const want = withProfile(query.taste, profileRef.current, "flight");

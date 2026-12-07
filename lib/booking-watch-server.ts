@@ -167,7 +167,8 @@ export async function stayPricesFor(s: StayKey, timeoutMs: number, source: PaidS
 
 // 받은 가격을 같은 조건의 예약 행들에 반영한다 (알림 기준은 행마다).
 // 알림 3가지: ① 같은 방·같은 조건이 예약가보다 기준 금액 이상 ② 무료 취소 호텔 최저가가 처음 본 값보다 3% ③ 그 밖의 요금 최저가가 10%
-export async function applyPrices(rows: WatchRow[], prices: HotelPrices, now: number): Promise<WatchRow[]> {
+// counter: 크론이 실제로 저장한 가격 기록 행 수를 셀 때만 넘긴다
+export async function applyPrices(rows: WatchRow[], prices: HotelPrices, now: number, counter?: { saved: number }): Promise<WatchRow[]> {
   const s = rows[0];
   const nights = Math.round((Date.parse(s.check_out) - Date.parse(s.check_in)) / 86_400_000);
   const list = sellerRows(prices.sources, nights, s.hotel_name, { q: s.place ?? s.hotel_name, checkIn: s.check_in, checkOut: s.check_out, adults: s.adults });
@@ -213,7 +214,10 @@ export async function applyPrices(rows: WatchRow[], prices: HotelPrices, now: nu
     if (n && kind) await notify({ device: r.device_token, watchId: r.id, kind, ...n }, now);
   }
   const hist = verifiedRow(s.property_token, s.hotel_name, prices.sources, { checkIn: s.check_in, checkOut: s.check_out, adults: s.adults, childAges: agesOf(s) }, now);
-  if (hist) await recordPrices([hist]);
+  if (hist) {
+    const n = await recordPrices([hist]);
+    if (counter) counter.saved += n;
+  }
   return out;
 }
 
