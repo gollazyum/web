@@ -17,7 +17,7 @@ export type PriceState = { kind: "loading" } | { kind: "ok"; sources: HotelSourc
 
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
-// 카드의 큰 숫자: 세금 포함 총액, 없으면 1박 × 박 수
+// 카드의 큰 숫자: 예상 총액, 없으면 1박 × 박 수
 export function totalOf(h: HotelOption, nights: number): number | null {
   return h.total ?? (h.perNight !== null ? h.perNight * nights : null);
 }
@@ -38,8 +38,8 @@ export function roboSummary(h: HotelOption, all: HotelOption[], nights: number, 
   if (total !== null) {
     const cheaper = (list: HotelOption[]) => list.filter((o) => (totalOf(o, nights) ?? Infinity) < total).length;
     const same = h.stars ? all.filter((o) => o.stars === h.stars) : [];
-    if (all.length > 1 && cheaper(all) === 0) facts.push(`이 검색 ${all.length}곳 중 세금 포함 총액이 가장 저렴해요`);
-    else if (same.length > 1 && cheaper(same) === 0) facts.push(`이 검색의 ${h.stars}성급 ${same.length}곳 중 세금 포함 총액이 가장 저렴해요`);
+    if (all.length > 1 && cheaper(all) === 0) facts.push(`이 검색 ${all.length}곳 중 예상 총액이 가장 낮아요`);
+    else if (same.length > 1 && cheaper(same) === 0) facts.push(`이 검색의 ${h.stars}성급 ${same.length}곳 중 예상 총액이 가장 낮아요`);
     else if (all.length >= 5 && cheaper(all) < all.length / 4) facts.push(`이 검색 ${all.length}곳 중 총액이 ${cheaper(all) + 1}번째로 낮아요`);
   }
   if (h.rating !== null && h.rating >= 4.5 && (h.reviews ?? 0) >= 50) facts.push(`후기 ${h.rating.toFixed(1)}점(${(h.reviews ?? 0).toLocaleString("ko-KR")}개)으로 평가가 아주 좋아요`);
@@ -183,7 +183,7 @@ export function HotelPriceSheet({ hotel, query, nights, prices, summary, onRetry
           </p>
 
           <h3>
-            예약 사이트별 {best?.totals === false ? "1박 요금" : "총액"} <small>({nights}박 · 세금 포함)</small>
+            예약 사이트별 {best?.totals === false ? "1박 요금" : "총액"} <small>({nights}박 · 예상, 최종 금액은 결제 화면에서 확인)</small>
             {prices?.kind === "loading" && <span className="dots"> 더 불러오는 중</span>}
           </h3>
           <p className="ps-terms">객실·취소·조식 조건은 사이트마다 달라요</p>

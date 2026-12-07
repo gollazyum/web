@@ -28,7 +28,7 @@ const POPULAR_CALLS = 4; // 인기 도시 첫 검색: 기본 + 4·5성 + 다음 
 const OTHER_CALLS = 2;
 
 // [2026-12-07] 실행 결과: 실제 유료 요청 수 · 실제로 DB 에 저장한 가격 행 수 · 실패 수 · 건너뛴 이유 (크론 기록 cron_run_log 에 남는다)
-export type BatchOut = { calls: number; rows: number; verified: number; done: number; skipped: number; failed: number; reasons: string[]; stop?: string };
+export type BatchOut = { calls: number; rows: number; verified: number; done: number; skipped: number; failed: number; reasons: string[]; stop?: string; targets?: number; cities?: string[] };
 
 async function batchUsedToday(): Promise<number> {
   const rows = await sb<{ n: number }[]>(`site_daily_stats?day=eq.${usageDate()}&metric=eq.batch_paid&select=n&limit=1`);
@@ -113,6 +113,8 @@ export async function runHomeBatch(slot: number, timeLeftMs: () => number): Prom
   const cities = batchCities();
   const names = Object.fromEntries(cities.map((k) => [k, HOME_PLACES.find((p) => cityKey(p.name) === k)?.name ?? k]));
   const plan = planBatch(cities, names, slot, logs);
+  out.targets = new Set(plan.map((c) => cityKey(c.q))).size; // 이번 실행의 대상 도시 수 (cron_run_log)
+  out.cities = [...new Set(plan.map((c) => cityKey(c.q)))].slice(0, 20);
   if (!plan.length) why("all_done_today_or_locked");
   for (const c of plan) {
     const cost = (popularCity(c.q) ? POPULAR_CALLS : OTHER_CALLS) + (c.verify ? VERIFY_TOP : 0);

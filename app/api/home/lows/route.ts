@@ -1,9 +1,10 @@
-import { homeLows, type HistoryRow, type RecentRow } from "@/lib/usual-price";
+import { BASE_WINDOW_DAYS, homeLows, RECENT_MAX_AGE_DAYS, type HistoryRow, type RecentRow } from "@/lib/usual-price";
 import { kstToday } from "@/lib/price-history-rows";
 import { sb, supabaseOn } from "@/lib/supabase-server";
 
 // 홈 '평소보다 낮은 숙소': hotel_price_history 에 이미 쌓인 기록만 읽는다 (외부 유료 검색 호출 0회).
-// 최근 2일 안에 기록된 성인 2명 숙소 가격 중, 같은 숙소의 지난 기록 평균보다 10% 이상 낮은 곳. 기록이 5일치가 안 되면 빈 목록
+// 오늘·어제(한국 날짜, 48시간 안쪽) 기록된 성인 2명 숙소 가격 중, 그 기록일 바로 전 7일 창 평균보다 10% 이상 낮은 곳.
+// 창 안 기록이 5일치가 안 되면 빼고, 규칙은 lib/usual-price.ts homeLows 한 곳 (2026-12-07 수정 2-4)
 export const runtime = "nodejs";
 
 const CANDIDATES = 40;
@@ -13,7 +14,8 @@ export async function GET() {
   if (!supabaseOn()) return Response.json({ items: [] }, { headers: { "Cache-Control": "no-store" } });
   try {
     const today = kstToday();
-    const since = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+    const dayBefore = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+    const since = dayBefore(RECENT_MAX_AGE_DAYS);
     const rq = new URLSearchParams({
       select: "property_token,hotel_name,place,stay_date,recorded_at,nights,total_krw,is_weekend",
       adults: "eq.2",
@@ -36,14 +38,15 @@ export async function GET() {
     const hq = new URLSearchParams({
       select: "property_token,recorded_at,nights,total_krw,is_weekend",
       adults: "eq.2",
-      recorded_at: `gte.${new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10)}`,
+      // 평소 가격 창: 가장 이른 '지금 가격' 기록일 전 7일까지면 충분하다
+      recorded_at: `gte.${dayBefore(RECENT_MAX_AGE_DAYS + BASE_WINDOW_DAYS)}`,
       property_token: `in.(${tokens.map((t) => `"${t.replace(/"/g, "")}"`).join(",")})`,
       total_krw: "gt.0",
       limit: "5000",
     });
     const history = (await sb<(HistoryRow & { property_token: string })[]>(`hotel_price_history?${hq}`)) ?? [];
     const set = new Set(tokens);
-    return Response.json({ items: homeLows(recent.filter((r) => set.has(r.property_token)), history) }, { headers });
+    return Response.json({ items: homeLows(recent.filter((r) => set.has(r.property_token)), history, 6, today) }, { headers });
   } catch {
     return Response.json({ items: [] }, { headers: { "Cache-Control": "no-store" } });
   }

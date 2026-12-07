@@ -77,7 +77,7 @@ export function HotelResultsView({ query }: { query: HotelQuery | null }) {
       {!query ? (
         <ResultsMessage title="Stays 호텔 가격">
           도시나 호텔 이름과 날짜를 위에서 넣어 주세요. TripHint가 아고다·트립닷컴·부킹닷컴 같은 예약 사이트와 호텔 공식 사이트의 가격을
-          검색할 때마다 새로 받아 세금 포함 총액으로 보여 드려요. 궁금한 건 오른쪽의 TripHint AI에게 예산이나 원하는 조건을 물어보세요.
+          검색할 때마다 새로 받아 예상 총액으로 보여 드려요. 궁금한 건 오른쪽의 TripHint AI에게 예산이나 원하는 조건을 물어보세요.
         </ResultsMessage>
       ) : !revealed ? (
         <>
@@ -100,7 +100,7 @@ export function HotelResultsView({ query }: { query: HotelQuery | null }) {
             waitLines={[
               "🔍 예약 사이트마다 가격을 하나씩 확인하고 있어요",
               "🏨 같은 방이라도 사이트마다 값이 달라서 꼼꼼히 보는 중이에요",
-              "💸 세금 포함 총액으로 맞춰 보고 있어요. 거의 다 왔어요!",
+              "💸 예상 총액으로 맞춰 보고 있어요. 거의 다 왔어요!",
             ]}
           />
         </div>
@@ -488,7 +488,7 @@ function HotelBoard({ data: first, query }: { data: HotelResults; query: HotelQu
           </div>
         )}
         <p className="results-hint">
-          큰 숫자는 {brandCopy("hotelHintLowest")} <b>1박 평균</b>(세금 포함)이에요 · <span className="m-only">카드를 누르면</span>
+          큰 숫자는 {brandCopy("hotelHintLowest")} <b>1박 평균</b>(예상)이에요 · <span className="m-only">카드를 누르면</span>
           <span className="pc-only">&apos;가격 보기&apos;를 누르면</span> 사이트별 가격
         </p>
 
@@ -883,10 +883,10 @@ function HotelCard({ hotel, query, nights, flash, badge, prices, onPrices, onShe
         )}
       </div>
       <div className="hcard-price">
-        {/* 큰 숫자는 비교한 사이트 중 가장 낮은 1박 평균(세금 포함). 총액과 사이트 이름은 그 곳의 값 */}
+        {/* 큰 숫자는 비교한 사이트 중 가장 낮은 1박 평균(예상). 총액과 사이트 이름은 그 곳의 값 */}
         {perNight !== null ? (
           <>
-            <em>1박 평균 · 세금 포함</em>
+            <em>1박 평균 · 예상</em>
             <strong>{won(perNight)}</strong>
             {sourceName && <span className="hcard-src">{sourceName}</span>}
             {nights > 1 && total !== null && (
@@ -898,7 +898,7 @@ function HotelCard({ hotel, query, nights, flash, badge, prices, onPrices, onShe
         ) : (
           total !== null && (
             <>
-              <em>{nights}박 총액 · 세금 포함</em>
+              <em>{nights}박 예상 총액</em>
               <strong>{won(total)}</strong>
               {sourceName && <span className="hcard-src">{sourceName}</span>}
             </>
@@ -986,7 +986,7 @@ function HotelSkeletons() {
         <img src="/brand/gollazyum-mark.svg" alt="" />
         <p>
           <strong>🔍 TripHint AI가 예약 사이트별 가격을 모으고 있어요...</strong>
-          <span>세금 포함 총액까지 계산하는 중 · 약 5~10초</span>
+          <span>예상 총액까지 계산하는 중 · 약 5~10초</span>
         </p>
       </div>
       <ul className="hcards" aria-hidden="true">

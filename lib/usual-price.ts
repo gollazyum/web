@@ -72,29 +72,46 @@ export const isWeekendStay = (checkIn: string) => {
 };
 
 // ---------- 홈 '평소보다 낮은 숙소' ----------
-// 최근 기록(recent)마다 같은 숙소의 지난 기록(history) 평균과 견준다. 기록이 HISTORY_MIN_DAYS일 이상이고
-// 평균보다 LOW_MIN_RATIO 이상 낮은 곳만 고른다 (기록이 모자라면 아무것도 고르지 않는다. 할인율을 지어내지 않는다)
+// 규칙 고정 (2026-12-07 수정 2-4). 날짜가 지난다고 할인율이 저절로 커지지 않게:
+// - 지금 가격(recent): 최근 RECENT_MAX_AGE_DAYS일(오늘·어제, 한국 날짜 = 48시간 안쪽) 안에 기록된 값만. 더 오래된 값은 배지에 쓰지 않는다
+// - 평소 가격(base): 그 기록일 '바로 전' BASE_WINDOW_DAYS일 창 안의 기록만 (기록 당일은 빼서 자기 자신과 견주지 않는다).
+//   창 안에 서로 다른 날짜가 HISTORY_MIN_DAYS일 이상일 때만 계산한다. 창 길이는 카드마다 같다 (5일/6일/8일 평균처럼 바뀌지 않는다)
+// - 평균보다 LOW_MIN_RATIO 이상 낮은 곳만. 기록이 모자라면 아무것도 고르지 않는다 (할인율을 지어내지 않는다)
 export const LOW_MIN_RATIO = 0.1;
+export const BASE_WINDOW_DAYS = 7;
+export const RECENT_MAX_AGE_DAYS = 1; // 오늘(0)·어제(1)까지
 export type RecentRow = HistoryRow & { property_token: string; hotel_name: string; place: string | null; stay_date: string };
 export type HomeLow = { token: string; name: string; place: string; stayDate: string; nights: number; total: number; avg: number; pct: number; days: number; at?: string };
 
-export function homeLows(recent: RecentRow[], history: (HistoryRow & { property_token: string })[], max = 6): HomeLow[] {
+const dayShift = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+// 기록일 day 바로 전 BASE_WINDOW_DAYS일 [day-7, day) 창
+export function baseWindow(rows: HistoryRow[], day: string): HistoryRow[] {
+  const from = dayShift(day, -BASE_WINDOW_DAYS);
+  return rows.filter((r) => r.recorded_at >= from && r.recorded_at < day);
+}
+
+export function homeLows(recent: RecentRow[], history: (HistoryRow & { property_token: string })[], max = 6, today?: string): HomeLow[] {
   const hist = new Map<string, HistoryRow[]>();
   for (const r of history) {
     const l = hist.get(r.property_token) ?? [];
     l.push(r);
     hist.set(r.property_token, l);
   }
+  const fresh = today ? dayShift(today, -RECENT_MAX_AGE_DAYS) : "";
   const best = new Map<string, HomeLow>();
   for (const r of recent) {
-    if (!r.place || !r.total_krw || !(r.nights >= 1)) continue;
-    const s = historyStats(hist.get(r.property_token) ?? [], r.is_weekend);
+    if (!r.place || !r.total_krw || r.total_krw <= 0 || !(r.nights >= 1)) continue;
+    if (fresh && r.recorded_at < fresh) continue; // 48시간보다 오래된 가격은 배지에 쓰지 않는다
+    const s = historyStats(baseWindow(hist.get(r.property_token) ?? [], r.recorded_at), r.is_weekend);
     if (s.days < HISTORY_MIN_DAYS || !s.avgNightly) continue;
     const avg = Math.round((s.avgNightly * r.nights) / 100) * 100;
     const pct = Math.floor(((avg - r.total_krw) / avg) * 100);
     if (pct < LOW_MIN_RATIO * 100) continue;
     const prev = best.get(r.property_token);
-    if (prev && prev.pct >= pct) continue;
+    // 같은 숙소는 가장 최근 기록 하나만 (오래된 기록이 더 큰 %로 이기지 않게), 같은 날이면 더 낮은 쪽
+    if (prev && (prev.at ?? "") > r.recorded_at) continue;
+    if (prev && prev.at === r.recorded_at && prev.pct >= pct) continue;
     best.set(r.property_token, { token: r.property_token, name: r.hotel_name, place: placeLabel(r.place), stayDate: r.stay_date, nights: r.nights, total: r.total_krw, avg, pct, days: s.days, at: r.recorded_at });
   }
   return [...best.values()].sort((a, b) => b.pct - a.pct).slice(0, max);

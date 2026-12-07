@@ -48,13 +48,22 @@ const on = () => !!(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROL
 const CITY_METRIC = /^city_[a-z0-9-]{1,40}$/;
 export type CityMetric = `city_${string}`;
 
-async function bump(metric: StatMetric | CityMetric, delta: number): Promise<void> {
+async function bump(metric: StatMetric | CityMetric, delta: number): Promise<boolean> {
   try {
     const { rpc } = await import("./supabase-server");
     await rpc("increment_site_stat", { p_day: usageDate(), p_metric: metric, p_delta: delta });
+    return true;
   } catch (e) {
     console.error("[site-stats]", metric, e instanceof Error ? e.message : e);
+    return false;
   }
+}
+
+// 기다려서 센다 (방문처럼 한 번 놓치면 다시 오지 않는 숫자). 모두 성공하면 true. Supabase 가 꺼져 있으면 true (셀 곳이 없음)
+export async function countStatNow(metrics: readonly StatMetric[]): Promise<boolean> {
+  if (!on()) return true;
+  const res = await Promise.all(metrics.map((m) => bump(m, 1)));
+  return res[0] !== false; // 첫 항목(방문)이 기록됐으면 성공으로 본다 (부가 항목 실패로 방문을 두 번 세지 않게)
 }
 
 // 응답을 보낸 뒤에 센다 (기다리는 시간이 늘지 않게). 요청 밖(테스트 등)이면 그냥 보낸다. 절대 던지지 않는다

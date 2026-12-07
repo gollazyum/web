@@ -20,7 +20,7 @@ export type PriceRow = {
   is_refundable: true | null;
   recorded_at: string;
   // [2026-12-07] 확인가(verified)만: 화면과 같은 메타 (supabase/fix1-2026-12-07.sql 의 새 칸. SQL 실행 전에는 저장 함수가 이 칸을 무시한다)
-  second_total_krw?: number | null; // 두 번째로 싼 예약처 총액 (세금 포함 총액끼리 비교할 수 있을 때만)
+  second_total_krw?: number | null; // 두 번째로 싼 예약처 총액 (예약처 확인 총액끼리 견줄 수 있을 때만)
   seller_count?: number | null; // 비교한 예약처 수 (화면 예약처 표 줄 수와 같다)
   any_free_cancel?: boolean | null; // 무료 취소라고 온 예약처가 하나라도 있음 (화면 '무료 취소' 표시와 같은 기준)
   checked_at?: string | null; // 이 가격을 외부에서 실제로 받은 시각 (옛 값 덮어쓰기 방지)
@@ -62,7 +62,9 @@ export function listRows(options: HotelOption[], q: StayCtx & { place: string },
   if (!b) return [];
   return options.flatMap((h) => {
     const nightly = krw(h.perNight);
-    if (!nightly || !h.token) return [];
+    const total = krw(h.total);
+    // 2026-12-07 수정 2-9: 목록 예상가(list)는 총액이 없거나 0 이하면 저장하지 않는다 (빈 가격 행이 평균·최저가를 흐리지 않게)
+    if (!nightly || !total || !h.token) return [];
     const best = h.priceSource ? h.sources.find((s) => s.name === h.priceSource) : undefined;
     return [{
       property_token: h.token,
@@ -71,7 +73,7 @@ export function listRows(options: HotelOption[], q: StayCtx & { place: string },
       ...b,
       price_kind: "list" as const,
       nightly_krw: nightly,
-      total_krw: krw(h.total),
+      total_krw: total,
       best_vendor: h.priceSource,
       is_refundable: best?.freeCancel === true ? true : null,
     }];
