@@ -57,7 +57,7 @@ import {
   type StayRefineId,
   type StayQuery,
 } from "@/lib/trip";
-import { parseText, pickFlights, rankStaysAi, searchFlights, searchStays, searchStaysPage } from "./api";
+import { parseText, pickFlights, rankStaysAi, peekFlights, searchFlights, searchStays, searchStaysPage } from "./api";
 import { rankStays } from "@/lib/stay-rank";
 import { fixStayPair } from "@/lib/stay-dates";
 import { FlightSheet, StaySheet } from "./InputSheets";
@@ -125,6 +125,9 @@ import { sellerCountText } from "./seller-count";
 import { PriceWatchBox, useDrops } from "./PriceWatch";
 import { BookingWatchBox } from "./BookingWatch";
 import { MySettings } from "./MySettings";
+
+// 항공 새 검색이 이 시간 안에 안 오면 저장된 결과를 먼저 보여 준다 (2026-12-07 수정 3/4)
+const PEEK_AFTER_MS = 1_500;
 import { bumpAiCount } from "@/lib/ui-prefs";
 
 type Status = "loading" | "done" | "error";
@@ -614,7 +617,22 @@ export function TripApp() {
       if (o.home) setHomeId(id);
       let options = o.reuse;
       if (!options) {
-        const r = await searchFlights(query, o.home ? undefined : "ai_chat");
+        // [2026-12-07 수정 3/4] 새 검색이 1.5초 안에 안 오면 저장된 결과(같은 조건·같은 노선, 유료 호출 0번)를 먼저 그리고, 새 결과가 오면 바꾼다.
+        // 새 검색이 실패하면 먼저 그린 저장된 결과를 그대로 둔다 (빈 화면·오류로 바꾸지 않는다)
+        const fresh = searchFlights(query, o.home ? undefined : "ai_chat");
+        const early = await Promise.race([fresh.then(() => null), new Promise<"slow">((res) => setTimeout(() => res("slow"), PEEK_AFTER_MS))]);
+        let shown = false;
+        if (early === "slow") {
+          const p = await Promise.race([peekFlights(query), fresh.then(() => null)]);
+          if (p && p.ok && p.data.options.length) {
+            const want0 = withProfile(query.taste, profileRef.current, "flight");
+            patch(id, { status: "done", options: p.data.options, picks: fallbackFlightPicks(p.data.options, want0), aiPending: false, insights: { level: null, typical: null, history: null, checkedAt: p.data.checkedAt, saved: true } });
+            setActiveId(id);
+            shown = true;
+          }
+        }
+        const r = await fresh;
+        if (!r.ok && shown) return;
         if (!r.ok) return patch(id, { status: "error", err: r.status });
         options = r.data.options;
         // 가격 흐름 카드: 응답에 온 가격 정보만 (받은 목록 안에서 다시 거른 결과에는 붙이지 않는다)

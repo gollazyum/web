@@ -17,7 +17,7 @@ const TOKEN = /^[A-Za-z0-9_\-=+/]{1,2000}$/;
 
 function parseQuery(body: unknown) {
   if (!body || typeof body !== "object") return null;
-  const { from, to, depart, ret, adults, token, children, cabin } = body as Record<string, unknown>;
+  const { from, to, depart, ret, adults, token, children, cabin, peek } = body as Record<string, unknown>;
   // P1-4: 소아 수, 좌석 등급
   if (children !== undefined && (typeof children !== "number" || !Number.isInteger(children) || children < 0 || children > 8)) return null;
   if (cabin !== undefined && (typeof cabin !== "string" || !CABIN[cabin])) return null;
@@ -29,7 +29,7 @@ function parseQuery(body: unknown) {
   // 오는 편 조회: 가는 편 결과의 departure_token (왕복일 때만)
   if (token !== undefined && (typeof token !== "string" || !ret || !TOKEN.test(token))) return null;
   if (adults + ((children as number | undefined) ?? 0) > 9) return null;
-  return { from, to, depart, ret, adults, children: (children as number | undefined) ?? 0, cabin: (cabin as string | undefined) ?? "y", token: (token as string | undefined) ?? "" };
+  return { from, to, depart, ret, adults, children: (children as number | undefined) ?? 0, cabin: (cabin as string | undefined) ?? "y", token: (token as string | undefined) ?? "", peek: peek === true };
 }
 
 type Segment = {
@@ -144,5 +144,7 @@ export async function POST(req: Request) {
     retryEmpty: q.token ? null : primaryParams(params),
     fallbackKeys: q.token ? [] : flightFallbackParams(params).map(travelKey),
     mergeFallback: mergeFlightResults,
+    // peek: 화면이 새 검색과 같이 보내는 '저장된 결과 먼저 보기' (유료 호출 0번, 바로 응답)
+    peek: q.peek,
   });
 }
