@@ -7,6 +7,7 @@ import { StayRow } from "./StayList";
 import { IconBed } from "./icons";
 import { TripActions } from "./TripRecheck";
 import { useState } from "react";
+import { CandidateCompare } from "./CandidateCompare";
 import { isTracked, setTrack, TRACK_MAX, useTracked } from "./PriceWatch";
 
 const md = (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일`;
@@ -62,6 +63,8 @@ export function MyTrips<T extends TripItem>({ saved, onOpen, onSave, onHome, onM
                 {!t.past && <em className="tb-dday">{d > 0 ? `D-${d}` : d === 0 ? "오늘 출발" : "여행 중"}</em>}
               </header>
 
+              {/* 2026-12-08 내 후보 맞비교 표: 찜한 숙소가 두 곳 이상이면 목록 위에 나란히 견준다 */}
+              {!t.past && <CandidateCompare items={t.items} onOpen={onOpen} />}
               <h4 className="tb-trip-sub">
                 <IconBed size={16} /> 찜한 숙소 {t.items.length}곳
               </h4>
