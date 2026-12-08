@@ -1,0 +1,155 @@
+/* 2026-12-08 내 후보 맞비교 표 (내 여행 탭, 여행마다 찜한 숙소 2곳 이상) */
+.tb-app .tb-mycmp {
+  margin: var(--sp-4, 16px) 0 var(--sp-2, 8px);
+  padding: 14px;
+  border: 1px solid var(--tb-line);
+  border-radius: var(--r-box, 14px);
+  background: #fff;
+}
+.tb-app .tb-mycmp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+}
+.tb-app .tb-mycmp-head strong {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--tb-ink);
+}
+.tb-app .tb-mycmp-head small {
+  font-size: var(--fs-caption);
+  color: var(--tb-mute);
+}
+.tb-app .tb-mycmp-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tb-app .tb-mycmp-pick button {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--tb-line);
+  border-radius: var(--r-pill, 999px);
+  background: #fff;
+  color: var(--tb-sub);
+  font-size: var(--fs-caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tb-app .tb-mycmp-pick button.on {
+  border-color: var(--tb-ink);
+  background: var(--tb-ink);
+  color: #fff;
+  font-weight: 600;
+}
+.tb-app .tb-mycmp-note {
+  margin: 0 0 8px;
+  font-size: var(--fs-caption);
+  color: var(--tb-sub);
+}
+.tb-app .tb-mycmp-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.tb-app .tb-mycmp-table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  font-size: var(--fs-small, 14px);
+}
+.tb-app .tb-mycmp-table th,
+.tb-app .tb-mycmp-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--tb-line);
+  text-align: left;
+  vertical-align: top;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.tb-app .tb-mycmp-table thead th {
+  border-bottom: 1px solid var(--tb-ink);
+  font-weight: 600;
+}
+.tb-app .tb-mycmp-table tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 84px;
+  min-width: 84px;
+  background: #fff;
+  color: var(--tb-sub);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  vertical-align: middle;
+}
+.tb-app .tb-mycmp-table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #fff;
+}
+.tb-app .tb-mycmp-name {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tb-ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--tb-line);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tb-app .tb-mycmp-name small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-caption);
+  font-weight: 400;
+  color: var(--tb-mute);
+  text-decoration: none;
+}
+.tb-app .tb-mycmp-price {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.tb-app .tb-mycmp-two {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tb-app .tb-mycmp-two small {
+  font-size: var(--fs-caption);
+  color: var(--tb-mute);
+}
+.tb-app .tb-mycmp-table td b {
+  font-weight: 500;
+  color: var(--tb-ink);
+}
+/* 더 나은 칸: 옅은 강조 바탕 + 굵게 */
+.tb-app .tb-mycmp-table td.best {
+  background: var(--tb-accent-soft);
+}
+.tb-app .tb-mycmp-table td.best b {
+  font-weight: 800;
+}
+.tb-app .tb-mycmp-unk {
+  font-size: var(--fs-caption);
+  color: var(--tb-mute);
+}
+.tb-app .tb-mycmp-foot {
+  margin: 8px 0 0;
+  font-size: var(--fs-caption);
+  color: var(--tb-mute);
+  line-height: 1.45;
+}

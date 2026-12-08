@@ -7,6 +7,8 @@ import "./v8.css";
 import "./part2.css";
 // 2026-12-04 예약 비서 개편 (메뉴·둘러보기·도우미 패널·검색 위 탭)
 import "./helper.css";
+// 2026-12-08 내 후보 맞비교 표
+import "./compare.css";
 
 // 홈(/)·AI 추천(/chat)·내 여행(/trips)·마이(/my)는 한 앱의 탭이다. 예전 /explore·/now 는 /chat 으로 보낸다.
 // 앱은 이 레이아웃에 한 번만 두고, 탭 주소를 옮겨 다녀도 대화·검색 결과가 그대로 남는다 (각 page.tsx는 제목·설명만 정한다)

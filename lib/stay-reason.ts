@@ -139,3 +139,9 @@ export function partyReason(reason: string, kids: number): string {
   if (!kids && KID_AMENITY.test(reason)) return "";
   return reason;
 }
+
+// 내 후보 맞비교 표 (2026-12-08): 가까운 역까지 직선 거리(km). 좌표가 있는 숙소끼리만 같은 잣대로 견준다. 없으면 null
+export function stationKm(h: Pick<HotelOption, "gps">): number | null {
+  const s = nearby(h.gps, 6).find((n) => !n.airport && /역/.test(n.name) && n.km <= STATION_KM);
+  return s ? s.km : null;
+}
