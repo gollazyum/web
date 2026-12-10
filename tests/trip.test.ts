@@ -60,10 +60,10 @@ describe("브랜드 설정", () => {
   });
   it("색을 CSS 변수로 내린다", () => {
     expect(cssVarName("accentDark")).toBe("--tb-accent-dark");
-    // 대표 색 3개: --bg 흰색(2026-12-01 흰 바탕 90% 규칙), --primary 먹색, --accent 남색(확인한 최저가 전용)
+    // 대표 색 3개: --bg 흰색, --primary 먹색, --accent 그린(2026-12-11 시안 C: 확인한 최저가·가격 내림)
     expect(brandCssVars()).toContain("--bg:#FFFFFF;");
-    expect(brandCssVars()).toContain("--primary:#1A1A18;");
-    expect(brandCssVars()).toContain("--accent:#1E3A5F;");
+    expect(brandCssVars()).toContain("--primary:#191F28;");
+    expect(brandCssVars()).toContain("--accent:#0F9D78;");
     expect(brandCssVars()).toContain("--tb-price:var(--accent);");
     expect(brandCssVars()).toContain("--tb-ink:var(--primary);");
   });

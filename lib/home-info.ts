@@ -23,7 +23,7 @@ export const HOME_TRUST: { title: string; text: string }[] = [
 export const HOME_STEPS: { n: string; title: string; text: string }[] = [
   { n: "01", title: "예약처별 예상 총액 통합 비교", text: "예약처마다 예상 총액을 나란히 보여 드려요. 최종 금액은 결제 화면에서 확인해 주세요." },
   { n: "02", title: "예약 후 무료 취소 기한까지 가격 추적", text: "무료 취소로 예약한 숙소를 등록하면 체크인 전까지 가격을 다시 확인해요." },
-  { n: "03", title: "차액 감지 시 재예약 타이밍 알림", text: "예약한 총액보다 내려가면 내 여행 탭에서 알려 드려요." },
+  { n: "03", title: "차액 감지 시 재예약 타이밍 알림", text: "예약한 총액보다 내려가면 지켜보기 탭에서 알려 드려요." },
 ];
 
 // 자주 묻는 질문 5개 (약관 제2·4·5·6·7조)

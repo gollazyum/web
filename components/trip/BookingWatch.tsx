@@ -107,7 +107,7 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
     });
     setBusy(false);
     if (!r.ok) return setMsg({ ok: false, text: r.message });
-    setMsg({ ok: true, text: "가격 지킴이에 등록했어요. 가격이 내리면 내 여행 탭 맨 위에 알려 드려요" });
+    setMsg({ ok: true, text: "가격 지킴이에 등록했어요. 가격이 내리면 지켜보기 탭 맨 위에 알려 드려요" });
     reportJoin();
     endRegister(); // changed()도 부른다
   }
@@ -118,7 +118,7 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
         <button type="button" className="tb-bw-pill" onClick={() => setOpen(true)}>
           예약 등록하고 취소 기한까지 지켜보기
         </button>
-        <small>이미 무료 취소로 예약했다면, 취소 기한 전에 더 낮은 총액이 나오는지 지켜보고 내 여행에서 알려 드려요</small>
+        <small>이미 무료 취소로 예약했다면, 취소 기한 전에 더 낮은 총액이 나오는지 지켜보고 지켜보기에서 알려 드려요</small>
       </div>
     );
   return (
@@ -176,7 +176,7 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
   );
 }
 
-// ---------- 이 기기의 가격 지킴이 목록 (홈 배너·내 여행 탭이 같이 쓴다) ----------
+// ---------- 이 기기의 가격 지킴이 목록 (홈 배너·지켜보기 탭이 같이 쓴다) ----------
 // 등록한 적이 없는 기기(번호 없음)는 서버에 묻지 않는다. 서버는 Supabase만 읽는다 (외부 검색 호출 없음)
 let shared: { at: number; list: PublicWatch[] } | null = null;
 let loading: Promise<PublicWatch[]> | null = null;
@@ -198,7 +198,7 @@ async function fetchWatches(force = false): Promise<PublicWatch[]> {
 // 알림 기준 금액 (서버 환경변수 값을 목록 응답으로 받는다. 받기 전에는 기본 5,000원)
 let alertMin = ALERT_MIN_WON;
 
-// ---------- 내 여행 탭 예약 상세: 예약 후 가격 지킴이 카드 ----------
+// ---------- 지켜보기 탭 예약 상세: 예약 후 가격 지킴이 카드 ----------
 // 무료 취소 마감 · 마지막 확인 시각 · 알림 안내. 가격은 정해진 때마다 확인하므로 '바로/실시간'이라고 쓰지 않는다
 export function AfterBookingCard({ w }: { w: PublicWatch }) {
   const min = won(alertMin);
@@ -285,7 +285,7 @@ export function WatchBanner({ onOpen }: { onOpen: () => void }) {
 }
 
 // ---------- 숙소 검색해서 내 예약 등록하기 ----------
-// 내 여행 탭에서 시작하면 이 탭(sessionStorage)에 표시를 남긴다. 숙소 상세를 열면 등록 칸이 바로 펼쳐지고, 등록하면 표시를 지운다
+// 지켜보기 탭에서 시작하면 이 탭(sessionStorage)에 표시를 남긴다. 숙소 상세를 열면 등록 칸이 바로 펼쳐지고, 등록하면 표시를 지운다
 const REG_KEY = "tb-bw-register";
 export const startRegister = () => {
   try {
@@ -334,7 +334,7 @@ export function RegisterHint() {
   );
 }
 
-// ---------- 내 여행 탭: 가격 지킴이 목록 ----------
+// ---------- 지켜보기 탭: 가격 지킴이 목록 ----------
 export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
   const [list, setList] = useWatches();
   const locals = useLocalBookings();

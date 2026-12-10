@@ -18,7 +18,7 @@ import {
 } from "@/lib/booking-parse";
 import { HOTEL_SELLER_ALLOWLIST } from "@/lib/hotel-sellers";
 
-// 내 여행 '이메일/영수증 AI 자동 입력'. 받은 이미지·텍스트는 이 요청 안에서만 쓰고 저장·기록하지 않는다 (로그에도 내용을 남기지 않음).
+// 지켜보기 '이메일/영수증 AI 자동 입력'. 받은 이미지·텍스트는 이 요청 안에서만 쓰고 저장·기록하지 않는다 (로그에도 내용을 남기지 않음).
 // 숙소 예약 확인서가 아니면 거절한다. 하루 10회 (기기 번호·접속 주소 각각, 서버 인스턴스마다 따로 셈)
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

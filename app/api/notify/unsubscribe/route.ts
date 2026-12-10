@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const page = (msg: string) =>
   new Response(
-    `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>이메일 알림</title></head><body style="font-family:sans-serif;padding:32px 16px;line-height:1.6"><p>${msg}</p><p><a href="${siteConfig.url}/trips">내 여행으로 가기</a></p></body></html>`,
+    `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>이메일 알림</title></head><body style="font-family:sans-serif;padding:32px 16px;line-height:1.6"><p>${msg}</p><p><a href="${siteConfig.url}/trips">지켜보기으로 가기</a></p></body></html>`,
     { headers: { "Content-Type": "text/html; charset=utf-8" } },
   );
 

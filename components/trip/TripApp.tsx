@@ -18,14 +18,12 @@ import { site } from "@/lib/site";
 import { Wordmark } from "@/components/Logo";
 import { HOME_PLACES, localPhotoUrl, photoUrl } from "@/lib/home-places";
 import { hotelFromPreview, hotelFromSeed, hotelHref, hotelQueryOf, hotelTokenOf, readPreview, savePreview, type HotelSeed } from "@/lib/hotel-link";
-import { HomeExampleCard } from "./HomeWatchCard";
-import { HomeGuard } from "./HomeGuard";
-import { BookingStrip, BrowseView, HelperQuickStart, HomeSituations, TopicIntro } from "./Helper";
+import { BrowseView, HelperQuickStart, TopicIntro } from "./Helper";
 import { topicById, type HelperTopic } from "@/lib/helper-topics";
 import type { CityLow } from "@/lib/home-cities";
 
 // PC 홈 대표 사진: 인기 여행지 카드와 같은 도쿄 사진
-import { HOME_ROUTES, HOME_STEPS, HOME_TRUST } from "@/lib/home-info";
+import { HOME_ROUTES, HOME_TRUST } from "@/lib/home-info";
 import type { FlightOption } from "@/lib/flights";
 import { searchErrorMessage, SEARCH_RETRY_LABEL } from "@/lib/search-error";
 import { dateFixText, flightHref, parseHomeSearch, stayHref, TAB_PATH, tabOf, type Tab } from "@/lib/trip-url";
@@ -63,7 +61,6 @@ import { fixStayPair } from "@/lib/stay-dates";
 import { FlightSheet, StaySheet } from "./InputSheets";
 import type { SearchKind, StayCond } from "./SearchCard";
 import { HomeSearch } from "./HomeSheet";
-import { HeroDeck, type DeckCard } from "./HeroDeck";
 import { HomeLows } from "./HomeLows";
 import { flightFilterOf, optsParam, readOpts, stayFilterOf } from "@/lib/home-opts";
 import { agoText, readActive, readSnaps, saveActive, writeSnap, type Snapshot } from "@/lib/home-snapshot";
@@ -120,7 +117,7 @@ function warmChunks() {
   void loadFlights();
   void loadSeller();
 }
-import { IconArrow, IconBack, IconBed, IconChat, IconChatStar, IconClose, IconGrid, IconHeart, IconHome, IconOut, IconPlane, IconPlus, IconSpark, IconUp, IconUser } from "./icons";
+import { IconArrow, IconBack, IconBed, IconChatStar, IconClose, IconEye, IconHeart, IconHome, IconOut, IconPlane, IconPlus, IconSpark, IconUp, IconUser } from "./icons";
 import { sellerCountText } from "./seller-count";
 import { PriceWatchBox, useDrops } from "./PriceWatch";
 import { BookingWatchBox } from "./BookingWatch";
@@ -214,7 +211,7 @@ function useSaved() {
     } catch {
       // 저장소를 못 쓰면 빈 목록으로 둔다
     }
-    // 다른 탭(PC에서 새 탭으로 연 숙소 상세)에서 찜하면 이 탭의 홈 '내 가격 지킴이'·내 여행에도 바로 반영
+    // 다른 탭(PC에서 새 탭으로 연 숙소 상세)에서 찜하면 이 탭의 홈 '내 가격 지킴이'·지켜보기에도 바로 반영
     const on = (e: StorageEvent) => {
       if (e.key !== SAVED_KEY) return;
       try {
@@ -283,7 +280,7 @@ const cityOf = (label: string) => label.replace(/\s*\([A-Z]{3}\)\s*$/, "");
 // calm: AI 채팅 첫 화면처럼 크게 보일 때 움직임을 줄인다 (P2)
 
 export function TripApp() {
-  // 탭은 주소가 정한다 (/ 홈, /chat AI 추천, /trips 내 여행, /my 마이). 뒤로 가기·새로 고침·공유가 그대로 된다
+  // 탭은 주소가 정한다 (/ 홈, /chat AI 추천, /trips 지켜보기, /my 마이). 뒤로 가기·새로 고침·공유가 그대로 된다
   const pathname = usePathname();
   const router = useRouter();
   // 홈 검색 칸 (내 가격 지킴이 빈 상태 버튼이 여기로 옮겨 준다)
@@ -308,24 +305,6 @@ export function TripApp() {
   const cityPrice = (name: string) => (cityLow.key === condKey ? cityLow.map.get(name) : undefined);
   // 홈 도시 카드: 같은 조건의 저장된 가격이 있는 도시를 앞에 (순서만 바꾼다. 가격 없는 도시도 그대로 보여 주고 금액은 쓰지 않는다)
   const placesByPrice = [...HOME_PLACES].sort((a, b) => Number(!!cityPrice(b.name)) - Number(!!cityPrice(a.name)));
-  // 첫 화면 사진 카드: 저장소에 직접 올린 실제 사진이 있는 도시만. 저장된 기록이 있는 도시를 앞에
-  const homeNights = homeCond ? nightsOf({ checkIn: homeCond.checkIn, checkOut: homeCond.checkOut }) : 2;
-  const deckCards: DeckCard[] = placesByPrice
-    .filter((p) => p.local)
-    .map((p) => {
-      const c = cityPrice(p.name);
-      const at = c?.at ? recordedText(c.at) : "";
-      return {
-        name: p.name,
-        country: p.country,
-        local: p.local as string,
-        alt: p.alt ?? `${p.name} 사진`,
-        line: c ? (c.pct ? `지난주 같은 조건보다 ${c.pct}% 낮아요` : `${homeNights}박 총액 ${won(c.from)}부터`) : `${p.name} 숙소 총액, 비교해 볼까요?`,
-        sub: c
-          ? [c.pct ? `${homeNights}박 총액 ${won(c.from)}부터` : "", at, "최종 금액은 결제 화면에서 확인"].filter(Boolean).join(" · ")
-          : "검색하면 예약처별 총액을 바로 보여 드려요",
-      };
-    });
   // 사람이 화면을 처음 만지면(누르기·입력·스크롤) 결과 화면 코드를 미리 받아 둔다. 첫 화면을 그리는 동안에는 받지 않는다
   useEffect(() => {
     const go = () => warmChunks();
@@ -397,7 +376,7 @@ export function TripApp() {
   // 상세 페이지에 앱 안에서 들어왔는지 (휴대폰: 뒤로 가기로 목록·지도와 스크롤 위치를 그대로 되돌린다)
   const inAppHotel = useRef(false);
   const { saved, toggle, upgrade } = useSaved();
-  const drops = useDrops(saved); // 찜한 숙소 중 가격이 내려간 곳 (내 여행 탭에서 하루 한 번 확인한 결과)
+  const drops = useDrops(saved); // 찜한 숙소 중 가격이 내려간 곳 (지켜보기 탭에서 하루 한 번 확인한 결과)
   setSavedList(saved); // 카드·상세가 담을 때 금액을 찾아볼 수 있게
   const priceVersion = usePriceVersion();
   useEffect(() => {
@@ -421,7 +400,7 @@ export function TripApp() {
   const aiRetry = useRef(new Map<string, () => void>());
   const retryAi = useCallback((id: string) => aiRetry.current.get(id)?.(), []);
 
-  // 예전 공유 링크(/my?trip=…)는 담은 숙소가 옮겨 간 내 여행 탭으로 보낸다
+  // 예전 공유 링크(/my?trip=…)는 담은 숙소가 옮겨 간 지켜보기 탭으로 보낸다
   useEffect(() => {
     if (tab === "my" && /[?&]trip=/.test(window.location.search)) router.replace(`${TAB_PATH.trips}${window.location.search}`, { scroll: false });
   }, [tab, router]);
@@ -906,7 +885,7 @@ export function TripApp() {
     } else setTab("chat");
     setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 80);
   }
-  // 할 일 카드의 바로 가기 버튼: 이미 있는 화면(홈 검색·내 여행)으로
+  // 할 일 카드의 바로 가기 버튼: 이미 있는 화면(홈 검색·지켜보기)으로
   function topicAction(t: HelperTopic) {
     const a = t.action;
     if (!a) return;
@@ -1304,36 +1283,16 @@ export function TripApp() {
               {/* 2026-12-01 흰 바탕 90 : 블루 7 : 앰버 3. 왼쪽 '예약 전에, 힌트 한 번.' + 오른쪽 실제 여행 사진 카드, 아래 통합 검색 바.
                   카드 금액은 홈 검색 칸과 같은 조건의 저장된 기록만 쓴다(유료 검색 0회). 기록 없는 도시는 금액 없이 안내만.
                   가격 지킴이 카드는 아래 '예약하고 끝나지 않아요' 고정 예시에 있다 */}
-              <section className="tb-hh hero-c">
+              <section className="tb-hh hero-c hero-cc">
                 <div className="tb-hh-copy">
-                  <p className="tb-hh-eyebrow">숙소 · 항공권 예약처별 총액 비교</p>
-                  <h1 className="tb-hh-title">
-                    예약 전에,
-                    <br />
-                    <em>힌트</em> 한 번.
-                  </h1>
-                  <p className="tb-hh-sub">사이트마다 다른 숙소 총액을 한 화면에서 비교해요. 무료 취소로 예약한 숙소는 체크인 전까지 가격을 다시 확인해요.</p>
-                </div>
-                <div className="tb-hh-deck">
-                  <HeroDeck cards={deckCards} onPick={placeStay} />
+                  <h1 className="tb-hh-title">호텔 · 항공권 최저가 비교</h1>
+                  <p className="tb-hh-sub">여러 예약 사이트의 가격을 세금·봉사료 포함 총액으로 한 번에 비교해요</p>
                 </div>
                 <div className="tb-hh-search" ref={homeSearchRef}>
                   <HomeSearch kind={kind} onKind={setKind} stay={prefStay} flight={prefFlight} onStay={homeStay} onFlight={homeFlight} onStayCond={setHomeCond} />
                 </div>
               </section>
-              {/* 2026-12-04 예약 비서 개편: 검색 아래 '내 예약 · 마감' 한 줄 + '지금 상황에 맞게' 3탭 미리보기 */}
-              <BookingStrip onTrips={() => setTab("trips")} />
-              <HomeSituations onPick={pickTopic} onBrowse={() => setTab("browse")} />
-              <HomeGuard
-                saved={saved}
-                onOpenSaved={(s) => openHotel(s.hotel, s.query)}
-                onGo={(token, q) => router.push(hotelHref(token, q))}
-                onTrips={() => setTab("trips")}
-                onSearch={() => {
-                  homeSearchRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-                  homeSearchRef.current?.querySelector("input")?.focus({ preventScroll: true });
-                }}
-              />
+              {/* 2026-12-11 시안 C: 홈은 검색·예약만. 내 예약·가격 지킴이·도우미 안내는 지켜보기 탭에서만 보여 준다 */}
               {snaps.length > 0 && (
                 <section className="tb-sec">
                   <h2>최근 확인한 최저 가격</h2>
@@ -1404,26 +1363,6 @@ export function TripApp() {
                     </button>
                   ))}
                 </div>
-              </section>
-              {/* 예약하고 끝나지 않아요: 3단계 설명 + 기능 이해용 고정 예시 그래프 (실시간 연동·유료 호출 없음, 예시라고 꼭 밝힌다) */}
-              <section className="tb-sec tb-after" aria-labelledby="tb-after-h">
-                <div className="tb-after-copy">
-                  <h2 id="tb-after-h">예약하고 끝나지 않아요</h2>
-                  <p className="tb-after-sub">무료 취소로 예약한 숙소를 등록하면 체크인 전까지 가격을 다시 확인하고, 더 싸지면 취소 기한 안에 알려 드려요.</p>
-                  <ol className="tb-steps-ol">
-                    {HOME_STEPS.map((st) => (
-                      <li key={st.n}>
-                        <span className="tb-steps-n">{st.n}</span>
-                        <strong>{st.title}</strong>
-                        <p>{st.text}</p>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-                <figure className="tb-after-ex">
-                  <HomeExampleCard onTrips={() => setTab("trips")} onExampleCity={() => placeStay("도쿄")} />
-                  <figcaption className="tb-ex-cap">이해를 돕기 위한 예시 화면이에요</figcaption>
-                </figure>
               </section>
               <ul className="tb-trust" aria-label="이용 안내">
                 {HOME_TRUST.map((t) => (
@@ -1497,13 +1436,11 @@ export function TripApp() {
           <span className="tb-logo tb-tabbar-logo">
             <Wordmark height={22} />
           </span>
-          {/* 2026-12-04 예약 비서 개편: 홈 · 둘러보기 · 도우미 · 내 여행 · 마이. PC 머리글은 가운데 네 메뉴 + 오른쪽 프로필(마이) */}
+          {/* 2026-12-11 시안 C: 메뉴는 홈 · 지켜보기 · 마이 셋. 둘러보기(/browse)·도우미(/chat) 주소는 남겨 두고 메뉴에서만 뺐다 */}
           {(
             [
               { id: "home", label: "홈", icon: <IconHome size={24} /> },
-              { id: "browse", label: "둘러보기", icon: <IconGrid size={24} />, isNew: true },
-              { id: "chat", label: "도우미", icon: <IconChat size={24} /> },
-              { id: "trips", label: "내 여행", icon: <IconHeart size={24} /> },
+              { id: "trips", label: "지켜보기", icon: <IconEye size={24} /> },
               { id: "my", label: "마이", icon: <IconUser size={24} /> },
             ] as { id: Tab; label: string; icon: React.ReactNode; isNew?: boolean }[]
           ).map((it) => (
@@ -1526,7 +1463,7 @@ export function TripApp() {
               {it.icon}
               <span>{it.label}</span>
               {it.isNew && <em className="tb-new-badge">NEW</em>}
-              {it.id === "trips" && drops.length > 0 && tab !== "trips" && <i className="tb-tab-dot" aria-label={`가격이 내려간 숙소 ${drops.length}곳`} />}
+              {it.id === "trips" && drops.length > 0 && tab !== "trips" && <i className="tb-tab-count" aria-label={`가격이 내려간 숙소 ${drops.length}곳`}>{drops.length}</i>}
             </Link>
           ))}
         </nav>
@@ -2423,16 +2360,16 @@ function FlightResult({ m, onAll, onRefine, onRetry, onAiRetry, onPrefill, onFli
   );
 }
 
-// ---------- 내 여행 · 마이 ----------
-// 내 여행: 맨 위에 예약 내역 캡처 입구(곧 열려요), 그 아래 공유받은 여행과 담아 둔 숙소
+// ---------- 지켜보기 · 마이 ----------
+// 지켜보기: 맨 위에 예약 내역 캡처 입구(곧 열려요), 그 아래 공유받은 여행과 담아 둔 숙소
 function MyTripsTab({ saved, onOpen, onSave, onHome, onFlight, onMoreStays }: { saved: Saved[]; onOpen: (s: Saved) => void; onSave: (s: Saved) => void; onHome: () => void; onFlight: (t: Trip) => void; onMoreStays: (t: Trip) => void }) {
   const [shared, setShared] = useState<string | null>(null);
   useEffect(() => setShared(new URLSearchParams(window.location.search).get("trip")), []);
-  // 내 여행 탭: 맨 위에 찜한 숙소 가격 변화(하루 한 번 다시 확인), 그 아래 여행별 찜 목록.
+  // 지켜보기 탭: 맨 위에 찜한 숙소 가격 변화(하루 한 번 다시 확인), 그 아래 여행별 찜 목록.
   // 예약 내역 캡처 등록(곧 열려요)은 2026-11-25 돈 아끼는 예약에 집중하며 내렸다
   return (
     <main className="tb-page">
-      <h1>내 여행</h1>
+      <h1>지켜보기</h1>
       <BookingWatchBox saved={saved} />
       <PriceWatchBox saved={saved} onOpen={onOpen} />
       <SharedTripView code={shared} />

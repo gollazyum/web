@@ -1,0 +1,92 @@
+/* 2026-12-11 시안 C (맨 뒤에서 덮어쓴다)
+   - 강조색은 그린 #0F9D78 하나: 주 버튼 · 선택 표시 · 가격 내림. 앰버·블루·네이비 강조는 쓰지 않는다
+   - 글자는 회색 4단계(#191F28 · #4E5968 · #6B7684 · #F2F4F6 바탕), 선 #E5E8EB
+   - 모서리 12(버튼·카드) · 8(사진) · 6(칩)
+   - 메뉴는 홈 · 지켜보기 · 마이 셋, 홈은 검색·예약만
+   시안: /mnt/project-files/triphint-mockups/concept/triphint-concept-C-pc-detail.png */
+:root {
+  --th-blue: #0f9d78;
+  --th-blue-soft: #e8f6f1;
+  --th-navy: #191f28;
+  --th-amber: #0f9d78;
+  --r-photo: 8px;
+  --r-box: 12px;
+  --r-box-lg: 16px;
+}
+.tb-app {
+  --hp-navy: #191f28;
+  --hp-blue: #0f9d78;
+  --hp-blue-soft: #e8f6f1;
+}
+
+/* 메뉴: 선택된 메뉴는 먹색 글자 + 회색 알약 (PC), 밑줄 대신 */
+@media (min-width: 1024px) {
+  .tb-app .tb-tabbar .tb-tab[aria-current="page"] {
+    color: var(--tb-ink) !important;
+  }
+  .tb-app .tb-tabbar .tb-tab[aria-current="page"]::after {
+    background: var(--tb-ink);
+  }
+}
+/* 지켜보기 새 소식 개수 배지 (예전 점 대신) */
+.tb-app .tb-tab .tb-tab-count {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #0f9d78;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--tb-card);
+}
+@media (min-width: 1024px) {
+  .tb-app .tb-tab .tb-tab-count {
+    position: static;
+    margin-left: 6px;
+    box-shadow: none;
+  }
+}
+
+/* 홈 첫 화면: 사진 카드 없이 제목 · 한 줄 설명 · 검색 막대 */
+.tb-app .tb-hh.hero-c.hero-cc {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-areas: "copy" "search" !important;
+}
+.tb-app .tb-hh.hero-c.hero-cc .tb-hh-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  color: var(--tb-ink);
+}
+.tb-app .tb-hh.hero-c.hero-cc .tb-hh-sub {
+  margin-top: 6px;
+  max-width: none;
+  color: var(--tb-sub);
+}
+.tb-app .tb-hh.hero-c .tb-search:not(.fixed) {
+  border-radius: 12px;
+  box-shadow: none;
+  border-color: #d1d6db;
+}
+/* 검색 버튼: 그린 바탕 + 흰 글자 */
+.tb-app .tb-main.home .tb-hh.hero-c .tb-search > .tb-cta,
+.tb-app .tb-main.home .tb-hh.hero-c .tb-search > .tb-cta:hover {
+  background: #0f9d78 !important;
+  color: #fff !important;
+  font-weight: 600;
+  border-radius: 10px;
+}
+@media (min-width: 1024px) {
+  .tb-app .tb-hh.hero-c.hero-cc .tb-hh-title {
+    font-size: 2rem;
+  }
+}

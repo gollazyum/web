@@ -423,7 +423,7 @@ export function StayRow({ h, query, reason, note, check, cheapest, saved, active
   const t = shownPrice(h, query);
   const ref = useLazyPrice<HTMLElement>(h, query, true); // 화면에 잠깐 머문 카드부터 예약처 가격을 받아 금액을 맞춘다
   const watch = useWatch();
-  // 담아 둔 숙소면 담을 때 금액과 '최신 확인 총액'을 견준다 (내 여행 맨 위 요약과 같은 함수 · 같은 기준)
+  // 담아 둔 숙소면 담을 때 금액과 '최신 확인 총액'을 견준다 (지켜보기 맨 위 요약과 같은 함수 · 같은 기준)
   const watchBusy = useWatchBusy();
   // 확인하는 중에는 오르내림을 먼저 보이지 않는다 (올랐어요 → 내려갔어요로 뒤집히던 문제)
   const pending = saved && (watchBusy || !!t.checking);
