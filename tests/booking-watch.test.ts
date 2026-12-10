@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestForRefundable, bestOther, kstLocalToMs, nextCheckAt, NO_PROXY, noticeText, REBOOK_STEPS, parseWatchInput, shouldAlert, shouldHotelAlert, tooLate, watchUntil } from "@/lib/booking-watch";
+import { bestForRefundable, changedDays, dailyLows, daysLeft, bestOther, kstLocalToMs, nextCheckAt, NO_PROXY, noticeText, REBOOK_STEPS, parseWatchInput, shouldAlert, shouldHotelAlert, tooLate, watchUntil } from "@/lib/booking-watch";
 import type { SellerRow } from "@/lib/hotels";
 
 const H = 3_600_000;
@@ -98,5 +98,25 @@ describe("알림 문구", () => {
     const n = noticeText({ ...base, kind: "final", checks: 12 });
     expect(n.body).toContain("총 12회 확인");
     expect(n.body).toContain("직접 한 번만 확인");
+  });
+});
+
+describe("예약 상세 가격 변화", () => {
+  it("하루 하나, 그날 가장 낮은 총액만 날짜 순으로", () => {
+    const p = dailyLows([
+      { recorded_at: "2026-12-03", total_krw: 300000 },
+      { recorded_at: "2026-12-01", total_krw: 320000 },
+      { recorded_at: "2026-12-03", total_krw: 290000 },
+      { recorded_at: "2026-12-02", total_krw: null },
+      { recorded_at: "bad", total_krw: 1 },
+      { recorded_at: "2026-12-04", total_krw: 290000 },
+    ]);
+    expect(p).toEqual([{ d: "2026-12-01", v: 320000 }, { d: "2026-12-03", v: 290000 }, { d: "2026-12-04", v: 290000 }]);
+    expect(changedDays(p)).toBe(1);
+  });
+  it("무료취소 남은 날은 한국 날짜로 센다", () => {
+    const now = Date.parse("2026-12-10T15:30:00Z"); // 한국 12.11 00:30
+    expect(daysLeft("2026-12-18T14:59:00Z", now)).toBe(7);
+    expect(daysLeft("2026-12-10T16:00:00Z", now)).toBe(0);
   });
 });

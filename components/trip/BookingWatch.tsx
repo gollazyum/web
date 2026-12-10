@@ -7,6 +7,7 @@ import type { SellerRow } from "@/lib/hotels";
 import { won, type StayQuery } from "@/lib/trip";
 import type { PublicWatch } from "@/lib/booking-watch-server";
 import { IconOut } from "./icons";
+import { CancelTimeline, PriceStepChart, useWatchHistory } from "./PriceStepChart";
 import { BookingRegister, removeLocalBooking, useLocalBookings } from "./BookingRegister";
 import { NoticeInbox } from "./NoticeInbox";
 import { SavingsCard } from "./SavingsCard";
@@ -206,10 +207,6 @@ export function AfterBookingCard({ w }: { w: PublicWatch }) {
     <div className="tb-abw" role="group" aria-label="예약 후 가격 지킴이">
       <strong className="tb-abw-title">예약 후 가격 지킴이</strong>
       <dl>
-        <div>
-          <dt>무료 취소 마감</dt>
-          <dd>{w.freeCancelUntil ? kstText(w.freeCancelUntil) : "입력하지 않았어요"}</dd>
-        </div>
         <div>
           <dt>마지막 확인</dt>
           <dd>{w.checkedAt ? kstText(w.checkedAt) : "아직 확인 전이에요"}</dd>
@@ -462,8 +459,7 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
               </button>
               {open === w.id && (
                 <div className="tb-bw-detail">
-                  <AfterBookingCard w={w} />
-                  <dl>
+                  <dl className="tb-bw-sum">
                     <div>
                       <dt>예약한 총액</dt>
                       <dd>
@@ -486,13 +482,23 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
                     </div>
                     <div>
                       <dt>무료취소 최저가</dt>
-                      <dd>{w.hotelLow ? `${won(w.hotelLow.now)}${w.hotelLow.vendor ? ` · ${vendorKo(w.hotelLow.vendor)}` : ""} (처음 ${won(w.hotelLow.base)})` : w.checkedAt ? "확인 필요" : "아직 확인 전"}</dd>
+                      <dd>
+                        {w.hotelLow ? `${won(w.hotelLow.now)}${w.hotelLow.vendor ? ` · ${vendorKo(w.hotelLow.vendor)}` : ""}` : w.checkedAt ? "확인 필요" : "아직 확인 전"}
+                        {w.hotelLow && <small className="tb-bw-room">처음 확인 {won(w.hotelLow.base)}</small>}
+                      </dd>
                     </div>
                     <div>
                       <dt>지켜보기 끝</dt>
                       <dd>{kstText(w.watchUntil)}</dd>
                     </div>
+                    {down && (
+                      <div className="tb-bw-save">
+                        <dt>다시 예약하면</dt>
+                        <dd>{won(diff!)} 아껴요</dd>
+                      </div>
+                    )}
                   </dl>
+                  <WatchCharts w={w} />
                   {down && (
                     <>
                       <p className="tb-bw-warn">
@@ -514,6 +520,7 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
                       <RebookButton vendor={(hotelNote ?? otherNote)!.vendor} name={w.name} q={q} />
                     </>
                   )}
+                  <AfterBookingCard w={w} />
                   {note[w.id] && <p className="tb-bw-msg">{note[w.id]}</p>}
                   <div className="tb-bw-actions">
                     {w.status === "active" && (
@@ -535,6 +542,17 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
       {addBtn}
       {modal}
     </section>
+  );
+}
+
+// 예약 상세: 가격 변화 계단 그래프 + 무료취소 일정 (열었을 때만 기록을 불러온다)
+function WatchCharts({ w }: { w: PublicWatch }) {
+  const points = useWatchHistory(w.id, device(false));
+  return (
+    <div className="tb-bw-charts">
+      <PriceStepChart w={w} points={points} />
+      <CancelTimeline w={w} />
+    </div>
   );
 }
 

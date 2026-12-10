@@ -88,6 +88,8 @@ export function publicRow(r: WatchRow) {
     alerted: r.last_alerted_price !== null && !!x.same,
     alertedAt: r.alerted_at,
     checkedAt: r.last_checked_at,
+    checks: x.checks ?? 0,
+    createdAt: r.created_at ?? null,
     status: r.status,
   };
 }
