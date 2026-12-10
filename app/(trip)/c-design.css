@@ -90,3 +90,108 @@
     font-size: 2rem;
   }
 }
+
+/* ---------- 2차: 지켜보기 화면 (시안 C) ----------
+   한 줄로 쌓는 목록 · 카드는 1px 선 + 모서리 12 · 주 버튼 그린 · 여행지 이름 + D-day 먹색 배지 · 사진 작게 */
+.tb-app .tb-watchpage .tb-watch {
+  border: 1px solid #e5e8eb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+.tb-app .tb-watchpage .tb-watch-head strong {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.tb-app .tb-watchpage .tb-watch-head small {
+  color: var(--tb-sub);
+}
+/* 가격 확인 상태 줄: 회색 바탕 작은 상자 (마지막 확인 시각은 여기에만) */
+.tb-app .tb-watchpage .tb-watch:not(.tb-bw) {
+  border: 0;
+  background: #f2f4f6;
+  padding: 14px 16px;
+}
+.tb-app .tb-watchpage .tb-watch:not(.tb-bw) .tb-watch-head strong {
+  font-size: 0.9375rem;
+}
+/* 주 버튼: 그린 */
+.tb-app .tb-watchpage .tb-bw-add,
+.tb-app .tb-watchpage .tb-trip-actions .tb-btn:not(.ghost),
+.tb-app .tb-watchpage .tb-cta:not(.ghost):not(.line) {
+  background: #0f9d78 !important;
+  border-color: #0f9d78 !important;
+  color: #fff !important;
+  border-radius: 10px !important;
+  font-weight: 600;
+}
+/* 여행 묶음 머리: 도시 이름 + 먹색 D-day 배지 */
+.tb-app .tb-watchpage .tb-trip-head strong {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.tb-app .tb-watchpage .tb-trip-head span {
+  color: var(--tb-mute);
+}
+.tb-app .tb-watchpage .tb-dday {
+  background: #191f28;
+  color: #fff;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.tb-app .tb-watchpage .tb-trip-sub {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tb-mute);
+}
+/* 숙소 줄: 사진 작게(정사각 88) · 가격 오른쪽 */
+.tb-app .tb-watchpage .tb-srow-img {
+  width: 88px;
+  height: 88px;
+  border-radius: 8px;
+}
+.tb-app .tb-watchpage .tb-srow-name {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.tb-app .tb-watchpage .tb-stars {
+  display: none;
+}
+/* PC: 왼쪽 제목 칸 없이 가운데 760 한 줄 */
+@media (min-width: 1024px) {
+  .tb-app .tb-page.tb-watchpage {
+    grid-template-columns: minmax(0, 760px);
+    justify-content: center;
+    padding-top: var(--sp-7);
+  }
+  .tb-app .tb-page.tb-watchpage > * {
+    grid-column: 1;
+    grid-row: auto !important;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .tb-app .tb-page.tb-watchpage > .tb-watch {
+    padding: 20px 24px;
+    border: 1px solid #e5e8eb;
+  }
+  .tb-app .tb-page.tb-watchpage > .tb-watch:not(.tb-bw) {
+    padding: 16px 20px;
+    border: 0;
+  }
+  .tb-app .tb-page.tb-watchpage > h1 {
+    grid-column: 1;
+    margin-bottom: var(--sp-5);
+    font-size: 1.75rem;
+    font-weight: 700;
+  }
+  .tb-app .tb-watchpage .tb-srow-img {
+    width: 104px;
+    height: 104px;
+  }
+}

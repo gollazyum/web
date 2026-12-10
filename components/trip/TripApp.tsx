@@ -2368,7 +2368,7 @@ function MyTripsTab({ saved, onOpen, onSave, onHome, onFlight, onMoreStays }: { 
   // 지켜보기 탭: 맨 위에 찜한 숙소 가격 변화(하루 한 번 다시 확인), 그 아래 여행별 찜 목록.
   // 예약 내역 캡처 등록(곧 열려요)은 2026-11-25 돈 아끼는 예약에 집중하며 내렸다
   return (
-    <main className="tb-page">
+    <main className="tb-page tb-watchpage">
       <h1>지켜보기</h1>
       <BookingWatchBox saved={saved} />
       <PriceWatchBox saved={saved} onOpen={onOpen} />
