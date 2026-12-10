@@ -9,7 +9,7 @@ export type Product = "stay" | "flight" | "esim" | "activity";
 export type TopicIcon = "pin" | "compare" | "chart" | "shield" | "bell" | "doc" | "check" | "mail" | "plane" | "bag" | "wifi" | "ticket" | "alert";
 
 // action: 도우미 대화 말고 사이트에 이미 있는 화면으로 바로 가는 버튼
-//   stay: 홈 숙소 검색 / flight: 홈 항공권 검색 / trips: 내 여행 (예약 등록·확정 메일 붙여 넣기)
+//   stay: 홈 숙소 검색 / flight: 홈 항공권 검색 / trips: 지켜보기 (예약 등록·확정 메일 붙여 넣기)
 export type TopicAction = { kind: "stay" | "flight" | "trips"; label: string };
 
 export type HelperTopic = {
@@ -148,9 +148,9 @@ export const HELPER_TOPICS: HelperTopic[] = [
     prod: "stay",
     icon: "mail",
     title: "다른 곳 예약도 모으기",
-    desc: "확정 메일 내용을 붙여 넣거나 사진으로 올려 내 여행에 더해요",
-    examples: ["다른 사이트에서 예약한 숙소도 내 여행에 넣을 수 있어요?"],
-    action: { kind: "trips", label: "내 여행에서 추가하기" },
+    desc: "확정 메일 내용을 붙여 넣거나 사진으로 올려 지켜보기에 더해요",
+    examples: ["다른 사이트에서 예약한 숙소도 지켜보기에 넣을 수 있어요?"],
+    action: { kind: "trips", label: "지켜보기에서 추가하기" },
   },
   {
     id: "flight-ready",

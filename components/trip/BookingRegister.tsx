@@ -14,7 +14,7 @@ import { cityLabel } from "@/lib/city-key";
 import type { HotelInfo } from "@/lib/hotels";
 import { stayPrices } from "./api";
 
-// 내 여행 '+ 예약 완료한 숙소 등록하기' 창 (2026-11-27).
+// 지켜보기 '+ 예약 완료한 숙소 등록하기' 창 (2026-11-27).
 // [직접 입력] 숙소명(검색에 나온 숙소·찜 목록에서 자동완성, 유료 검색 0회)·날짜·인원·총액·예약처·무료 취소 기한
 // [이메일/영수증 AI 자동 입력] 예약 확인서 이미지나 글 → 칸을 채워 직접 입력 탭으로 넘긴다. 실패·한도 초과도 직접 입력으로 이어 간다
 // 저장할 때 숙소 번호(property_token)를 찾으면 가격 지킴이(서버)에 등록하고, 못 찾거나 지켜볼 수 없는 예약이면 이 기기에만 저장한다
@@ -286,7 +286,7 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
         setDone(true);
         setMsg({
           ok: true,
-          text: `${m.name} 예약을 등록했어요. 무료 취소 마감 하루 전까지 가격을 지켜보고, 내려가면 내 여행 맨 위에 알려 드려요${f.room.trim() && f.breakfast ? "" : ". 객실 이름과 조식 여부를 적으면 같은 방 가격까지 견줘 드려요"}`,
+          text: `${m.name} 예약을 등록했어요. 무료 취소 마감 하루 전까지 가격을 지켜보고, 내려가면 지켜보기 맨 위에 알려 드려요${f.room.trim() && f.breakfast ? "" : ". 객실 이름과 조식 여부를 적으면 같은 방 가격까지 견줘 드려요"}`,
         });
         watchesChanged();
         reportJoin();
@@ -314,7 +314,7 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
     ]);
     setBusy(false);
     setDone(true);
-    setMsg({ ok: true, text: `내 여행에 저장했어요. ${why}` });
+    setMsg({ ok: true, text: `지켜보기에 저장했어요. ${why}` });
   }
 
   return (

@@ -107,7 +107,7 @@ export function HomeGuard({ saved, onOpenSaved, onGo, onTrips, onSearch }: Props
               type="button"
               className="tb-btn"
               onClick={() => {
-                startRegister(); // 내 여행에서 등록 창이 바로 열린다
+                startRegister(); // 지켜보기에서 등록 창이 바로 열린다
                 onTrips();
               }}
             >

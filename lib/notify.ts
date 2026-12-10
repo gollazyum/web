@@ -31,8 +31,8 @@ const emailChannel: Channel = {
   async send(c, n) {
     const base = siteConfig.url.replace(/\/$/, "");
     const unsub = `${base}/api/notify/unsubscribe?t=${enc(c.unsubscribe_token)}`;
-    const text = `${n.body}\n\n내 여행에서 보기: ${base}/trips\n\n이메일 알림 그만 받기: ${unsub}`;
-    const html = `<div style="font-family:sans-serif;line-height:1.6;color:#111">${escapeHtml(n.body).replace(/\n/g, "<br>")}<p><a href="${base}/trips">내 여행에서 보기</a></p><p style="color:#888;font-size:12px"><a href="${unsub}" style="color:#888">이메일 알림 그만 받기</a></p></div>`;
+    const text = `${n.body}\n\n지켜보기에서 보기: ${base}/trips\n\n이메일 알림 그만 받기: ${unsub}`;
+    const html = `<div style="font-family:sans-serif;line-height:1.6;color:#111">${escapeHtml(n.body).replace(/\n/g, "<br>")}<p><a href="${base}/trips">지켜보기에서 보기</a></p><p style="color:#888;font-size:12px"><a href="${unsub}" style="color:#888">이메일 알림 그만 받기</a></p></div>`;
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },

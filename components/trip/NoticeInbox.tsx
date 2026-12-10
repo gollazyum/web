@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { device, post } from "./BookingWatch";
 
-// 가격 지킴이 알림함 + 알림 받을 이메일 (내 여행 탭).
+// 가격 지킴이 알림함 + 알림 받을 이메일 (지켜보기 탭).
 // 알림은 서버가 가격을 확인할 때 남긴다. 이메일은 이용자가 동의하고 직접 적은 본인 주소만 저장하고, 화면에는 가린 모양만 보여 준다
 
 type Notice = { id: string; kind: "same" | "hotel" | "other" | "final"; title: string; body: string; created_at: string; read_at: string | null };

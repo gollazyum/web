@@ -35,10 +35,10 @@ export function MySettings({ tasteSummary, onTaste, onTrips }: { tasteSummary: s
         <div className="tb-set-row">
           <span>
             <strong>찜한 숙소 가격 변화</strong>
-            <small>내 여행 탭을 열면 하루 한 번 최근 찜한 숙소 5곳의 가격을 다시 확인해요.</small>
+            <small>지켜보기 탭을 열면 하루 한 번 최근 찜한 숙소 5곳의 가격을 다시 확인해요.</small>
           </span>
           <button type="button" className="tb-link" onClick={onTrips}>
-            내 여행 보기
+            지켜보기 열기
           </button>
         </div>
         <div className="tb-set-row">

@@ -18,7 +18,7 @@ export function PageHeader() {
           <Link href="/">홈</Link>
           <Link href="/browse">둘러보기</Link>
           <Link href="/chat">도우미</Link>
-          <Link href="/trips">내 여행</Link>
+          <Link href="/trips">지켜보기</Link>
           <Link href="/my">마이</Link>
         </nav>
       </div>

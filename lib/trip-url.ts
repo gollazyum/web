@@ -4,9 +4,9 @@ import { cityKo, type FlightQuery, type StayQuery } from "./trip";
 // 탭 주소와 홈 검색 주소.
 // 홈 검색 결과는 주소에 조건을 담아(/?q=오사카&checkin=…) 그대로 공유하고, 뒤로 가기로 검색 화면에 돌아올 수 있다.
 // 이름은 예전 /hotels, /flights 주소와 같게 둬서 옛 링크도 그대로 열린다
-// 2026-11-25 4탭(돈 아끼는 예약에 집중): 홈 · AI 추천 · 내 여행 · 마이. 예전 /explore, /now 주소는 AI 추천(/chat)으로 보낸다
+// 2026-11-25 4탭(돈 아끼는 예약에 집중): 홈 · AI 추천 · 지켜보기 · 마이. 예전 /explore, /now 주소는 AI 추천(/chat)으로 보낸다
 // hotel: 전용 숙소 상세 페이지 (/hotels/[propertyToken]). 아래 메뉴에는 없고, 상세를 보는 동안 메뉴는 아무것도 눌리지 않은 상태
-// 2026-12-04 예약 비서 개편: 메뉴 홈 · 둘러보기(/browse) · 도우미(/chat, 예전 AI 추천) · 내 여행 · 마이
+// 2026-12-04 예약 비서 개편: 메뉴 홈 · 둘러보기(/browse) · 도우미(/chat, 예전 AI 추천) · 지켜보기 · 마이
 export type Tab = "home" | "browse" | "chat" | "trips" | "my" | "hotel";
 
 export const TAB_PATH: Record<Tab, string> = { home: "/", browse: "/browse", chat: "/chat", trips: "/trips", my: "/my", hotel: "/hotels" };

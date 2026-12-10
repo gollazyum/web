@@ -20,7 +20,7 @@ type Props<T extends TripItem> = {
   onMoreStays: (t: Trip) => void; // 같은 조건으로 숙소 더 보기
 };
 
-// 내 여행 탭: 담아 둔 숙소를 여행(도시 + 날짜)으로 묶어 숙소 목록과 같은 1px 구분선 줄로 보여 준다. 모두 이 기기에만 저장된다
+// 지켜보기 탭: 담아 둔 숙소를 여행(도시 + 날짜)으로 묶어 숙소 목록과 같은 1px 구분선 줄로 보여 준다. 모두 이 기기에만 저장된다
 // ('빠진 건 없나요?' 체크는 2026-11-26 북유럽 정리 때 뺐다)
 export function MyTrips<T extends TripItem>({ saved, onOpen, onSave, onHome, onMoreStays }: Props<T>) {
   const today = localToday();

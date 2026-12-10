@@ -9,7 +9,7 @@ import { baseOf, priceChange } from "./saved-price";
 import { getVerified, usePriceVersion } from "./prices";
 import { recheck } from "./TripRecheck";
 
-// 찜한 숙소 가격 다시 확인 결과를 화면 어디서나 (홈·탭 점·내 여행) 같이 본다
+// 찜한 숙소 가격 다시 확인 결과를 화면 어디서나 (홈·탭 점·지켜보기) 같이 본다
 const subs = new Set<() => void>();
 let cache: { raw: string | null; v: WatchState | null } = { raw: null, v: null };
 function read(): WatchState | null {
@@ -116,7 +116,7 @@ export async function setTrack<T extends SavedLike>(saved: T[], s: T): Promise<b
 export const TRACK_MAX = WATCH_MAX;
 
 // ---- '찜한 뒤 내려갔어요' 판단은 여기 하나로 ----
-// 찜 카드 한 줄(StayRow), 내 여행 맨 위 요약, 홈 알림, 탭 점이 모두 이 값만 쓴다 (2026-11-26: 카드엔 '내려갔어요'인데 요약엔 '아직 없어요'가 뜨던 모순 수정).
+// 찜 카드 한 줄(StayRow), 지켜보기 맨 위 요약, 홈 알림, 탭 점이 모두 이 값만 쓴다 (2026-11-26: 카드엔 '내려갔어요'인데 요약엔 '아직 없어요'가 뜨던 모순 수정).
 // 최신 확인 총액 = 이 탭에서 받은 예약처 1위 총액(세금 포함)과 하루 한 번 다시 확인한 값 중 더 최근 것.
 // 비교: 담을 때 금액 - 최신 확인 총액 > 0 (담을 때도 확인 총액이었을 때만, 1,000원 미만 흔들림 제외 — priceChange)
 type Q = Pick<StayQuery, "checkIn" | "checkOut" | "adults">;
@@ -194,7 +194,7 @@ const ago = (at: number) => {
   return h < 24 ? `${h}시간 전` : `${Math.round(h / 24)}일 전`;
 };
 
-// 내 여행 탭 맨 위: 열 때 하루 한 번 자동으로 다시 확인하고, 내려간 숙소를 모아 보여 준다
+// 지켜보기 탭 맨 위: 열 때 하루 한 번 자동으로 다시 확인하고, 내려간 숙소를 모아 보여 준다
 export function PriceWatchBox<T extends SavedLike>({ saved, onOpen }: { saved: T[]; onOpen: (s: T) => void }) {
   const state = useWatch();
   const tracked = useTracked();

@@ -121,7 +121,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
       if (r.ok) {
         const rows = sellerRows(r.data.sources, nights, hotel.name || r.data.info?.name || query.place, hq);
         const at = checkedAtOf(r);
-        // 목록·지도·홈·내 여행 금액도 이 값으로 맞춘다 (확인 시각이 더 최근일 때만. 더 오래된 값이면 저장소의 최신 값을 그린다)
+        // 목록·지도·홈·지켜보기 금액도 이 값으로 맞춘다 (확인 시각이 더 최근일 때만. 더 오래된 값이면 저장소의 최신 값을 그린다)
         setVerified(hotel.token, query, rows, true, at);
         if (live) setState({ token: hotel.token, rows, status: "ok", at, topics: r.data.topics });
         return;
@@ -447,7 +447,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
             ) : null}
             {rows ? (
               <>
-                {/* 찜 + 가격 지켜보기를 한 버튼으로 (2026-11-27 PR 3/3). 찜하면 홈 '내 가격 지킴이'·내 여행에 바로 보인다 */}
+                {/* 찜 + 가격 지켜보기를 한 버튼으로 (2026-11-27 PR 3/3). 찜하면 홈 '내 가격 지킴이'·지켜보기에 바로 보인다 */}
                 <button type="button" className={`tb-hp-watch${saved ? " on" : ""}`} onClick={onSave} aria-pressed={saved}>
                   <IconHeart size={18} on={saved} /> {saved ? "가격 지켜보는 중" : "찜하고 가격 지켜보기"}
                 </button>
@@ -525,7 +525,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
       {topicSec}
       {nearSec}
       {askSec}
-      {/* 아래 고정: 예약처 총액을 받으면 ♡ + 가장 낮은 총액 + 예약 버튼, 그 전에는 '내 여행에 담기'만 */}
+      {/* 아래 고정: 예약처 총액을 받으면 ♡ + 가장 낮은 총액 + 예약 버튼, 그 전에는 '지켜보기에 담기'만 */}
       <div className="tb-save-bar">
         {rows?.length ? (
           <div className="tb-book-bar">

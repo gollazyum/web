@@ -53,6 +53,9 @@ export const IconMap = ({ size }: P) => (
 export const IconChat = ({ size }: P) => (
   <svg {...base(size)}><path d="M12 4a8 8 0 0 0-7 11.8L4 20l4.4-1.1A8 8 0 1 0 12 4z" /></svg>
 );
+export const IconEye = ({ size }: P) => (
+  <svg {...base(size)}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+);
 export const IconHome = ({ size }: P) => (
   <svg {...base(size)}><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" /></svg>
 );
