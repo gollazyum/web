@@ -244,3 +244,26 @@ export function noticeText(n: NoticeInput): { title: string; body: string } {
     ].join("\n"),
   };
 }
+
+// ---------- 예약 상세 '가격 변화' (2026-12-10, 시안 C) ----------
+// hotel_price_history 의 확인가(verified) 줄 → 하루 하나(그날 가장 낮은 총액). 화면 계단 그래프와 숫자 칸이 같이 쓴다
+export type DayPrice = { d: string; v: number };
+export function dailyLows(rows: { recorded_at: string; total_krw: number | null }[]): DayPrice[] {
+  const m = new Map<string, number>();
+  for (const r of rows) {
+    const d = typeof r.recorded_at === "string" ? r.recorded_at.slice(0, 10) : "";
+    const v = r.total_krw;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || typeof v !== "number" || !Number.isFinite(v) || v <= 0) continue;
+    const prev = m.get(d);
+    m.set(d, prev === undefined ? Math.round(v) : Math.min(prev, Math.round(v)));
+  }
+  return [...m.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([d, v]) => ({ d, v }));
+}
+// 가격이 바뀐 날 수 (전날과 금액이 다른 날)
+export const changedDays = (p: DayPrice[]) => p.reduce((n, x, i) => (i && x.v !== p[i - 1].v ? n + 1 : n), 0);
+// 무료취소 남은 날 (한국 날짜 기준, 지났으면 음수)
+export function daysLeft(iso: string, now: number): number {
+  const a = Date.parse(`${kstDate(Date.parse(iso))}T00:00:00Z`);
+  const b = Date.parse(`${kstDate(now)}T00:00:00Z`);
+  return Math.round((a - b) / DAY);
+}

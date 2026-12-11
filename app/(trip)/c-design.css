@@ -195,3 +195,71 @@
     height: 104px;
   }
 }
+
+/* ---------- 3차: 예약 상세 · 가격 변화 · 무료취소 일정 (시안 C) ---------- */
+.tb-bw-detail { display: grid; gap: 12px; }
+.tb-bw-sum { margin: 0; padding: 14px 16px; border: 1px solid #e5e8eb; border-radius: 12px; background: #fff; display: grid; gap: 8px; }
+.tb-bw-sum > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tb-bw-sum dt { color: #6b7684; font-size: .8125rem; flex: none; }
+.tb-bw-sum dd { margin: 0; color: #191f28; font-size: .875rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.tb-bw-sum .tb-bw-room { display: block; color: #8b95a1; font-weight: 400; font-size: .75rem; }
+.tb-bw-sum .tb-bw-save { margin-top: 4px; padding-top: 10px; border-top: 1px solid #f2f4f6; }
+.tb-bw-sum .tb-bw-save dt { color: #191f28; font-weight: 700; font-size: .875rem; }
+.tb-bw-sum .tb-bw-save dd { color: #0f9d78; font-size: 1.125rem; font-weight: 700; }
+
+.tb-bw-charts { display: grid; gap: 12px; }
+.tb-pc, .tb-ct { padding: 16px; border: 1px solid #e5e8eb; border-radius: 12px; background: #fff; }
+.tb-pc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.tb-pc-title { margin: 0; font-size: .9375rem; font-weight: 700; color: #191f28; }
+.tb-pc-seg { display: inline-flex; padding: 2px; border-radius: 8px; background: #f2f4f6; }
+.tb-pc-seg button { border: 0; background: none; padding: 4px 10px; border-radius: 6px; font: inherit; font-size: .75rem; color: #6b7684; cursor: pointer; }
+.tb-pc-seg button.on { background: #fff; color: #191f28; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.tb-pc-now { margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.tb-pc-now b { font-size: 1.375rem; font-weight: 700; color: #191f28; font-variant-numeric: tabular-nums; }
+.tb-pc-now em { font-style: normal; font-size: .8125rem; font-weight: 600; }
+.tb-pc-now em.down { color: #0f9d78; }
+.tb-pc-now em.up { color: #e5484d; }
+.tb-pc-now small { flex-basis: 100%; color: #8b95a1; font-size: .75rem; }
+.tb-pc-skel { height: 168px; border-radius: 8px; background: #f2f4f6; }
+.tb-pc-chart { margin: 0; }
+.tb-pc-plot { position: relative; }
+.tb-pc-plot svg { display: block; overflow: visible; }
+.tb-pc-line { stroke: #e5484d; stroke-width: 2; stroke-linejoin: round; }
+.tb-pc-line.down { stroke: #0f9d78; }
+.tb-pc-base { stroke: #8b95a1; stroke-width: 1; stroke-dasharray: 4 4; }
+.tb-pc-hi, .tb-pc-lo { stroke: #e5e8eb; stroke-width: 1; stroke-dasharray: 2 3; }
+.tb-pc-tag { position: absolute; right: 0; font-size: .6875rem; line-height: 16px; color: #8b95a1; background: rgba(255,255,255,.9); padding: 0 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-pc-tag.base { left: 0; right: auto; color: #4e5968; }
+.tb-pc-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px #fff; }
+.tb-pc-dot.down { background: #0f9d78; }
+.tb-pc-chart figcaption { display: flex; justify-content: space-between; margin-top: 6px; color: #8b95a1; font-size: .6875rem; font-variant-numeric: tabular-nums; }
+.tb-pc-stats { margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 8px; background: #f2f4f6; padding: 10px 0; }
+.tb-pc-stats > div { text-align: center; }
+.tb-pc-stats > div + div { border-left: 1px solid #e5e8eb; }
+.tb-pc-stats dt { color: #6b7684; font-size: .6875rem; }
+.tb-pc-stats dd { margin: 2px 0 0; color: #191f28; font-size: .9375rem; font-weight: 700; }
+
+.tb-ct-left { font-size: .75rem; font-weight: 600; color: #4e5968; background: #f2f4f6; padding: 2px 8px; border-radius: 6px; }
+.tb-ct-left.due { color: #d9730d; background: #fdf1e6; }
+.tb-ct-line { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
+.tb-bw-detail .tb-ct-line li, .tb-ct-line li { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0 7px 22px; }
+.tb-ct-line li::before { content: ""; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: #e5e8eb; }
+.tb-ct-line li:first-child::before { top: 50%; }
+.tb-ct-line li:last-child::before { bottom: 50%; }
+.tb-ct-line li i { position: absolute; left: 0; top: 50%; margin-top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid #b0b8c1; box-sizing: border-box; }
+.tb-ct-line li.now i { background: #191f28; border-color: #191f28; }
+.tb-ct-line li.due i { background: #d9730d; border-color: #d9730d; }
+.tb-ct-line strong { font-size: .875rem; font-weight: 600; color: #191f28; }
+.tb-ct-line li.due strong { color: #d9730d; }
+.tb-ct-line small { color: #6b7684; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.tb-ct-line li.due small { color: #d9730d; font-weight: 600; }
+.tb-ct .tb-note { margin: 10px 0 0; }
+
+.tb-watchpage .tb-abw { padding: 12px 14px; border-radius: 8px; background: #f2f4f6; border: 0; }
+.tb-watchpage .tb-abw-title { font-size: .8125rem; }
+
+.tb-bw-detail .tb-pc-stats > div { display: block; }
+.tb-bw-detail .tb-pc-stats dd { text-align: center; }
+.tb-bw-detail .tb-bw-sum > div { align-items: baseline; }
+.tb-scard-face { background: #191f28; }
+.tb-pc > .tb-note { margin: 4px 0 0; padding: 0; }

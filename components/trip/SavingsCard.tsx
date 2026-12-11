@@ -33,7 +33,7 @@ function drawCard(amount: number, sub: string): Promise<Blob | null> {
   c.height = 1350;
   const g = c.getContext("2d");
   if (!g) return Promise.resolve(null);
-  g.fillStyle = "#1B2A4A";
+  g.fillStyle = "#191F28";
   g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = "#2F7A55";
   g.fillRect(96, 380, 120, 12);
