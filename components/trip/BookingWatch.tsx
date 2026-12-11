@@ -373,10 +373,11 @@ export function BookingWatchBox({ saved }: { saved: SavedLike[] }) {
       ))}
     </ul>
   );
-  if (list === null && !locals.length)
+  // 등록한 예약이 하나도 없으면: 예시 카드 · 한 문장 · 3단계 · 버튼 하나 (시안 C 64회차)
+  if ((list === null || !list.length) && !locals.length)
     return (
       <>
-        {addBtn}
+        <WatchEmpty onStart={() => setReg(true)} />
         {modal}
       </>
     );
@@ -585,5 +586,54 @@ function RebookButton({ vendor, name, q }: { vendor: string | null; name: string
         내려갈 수 있어요).
       </p>
     </div>
+  );
+}
+
+// ---------- 지켜보기 빈 화면 (등록한 예약 없음) ----------
+// 등록하면 어떻게 보이는지 점선 예시 카드를 먼저 보여 주고, 등록 방법은 다음 창에서 고르게 한다
+function WatchEmpty({ onStart }: { onStart: () => void }) {
+  return (
+    <section className="tb-bw-empty" aria-label="예약한 호텔 등록 안내">
+      <div className="tb-bw-ghost" aria-hidden>
+        <span className="tb-bw-ghost-tag">예시</span>
+        <i className="tb-bw-ghost-img" />
+        <span className="tb-bw-ghost-m">
+          <b>오사카 호텔 · 3박</b>
+          <small>무료취소 8일 남음</small>
+        </span>
+        <span className="tb-bw-ghost-r">
+          <b>412,000원</b>
+          <small>▼ 52,000원</small>
+        </span>
+      </div>
+      <h2>예약한 호텔을 등록해 보세요</h2>
+      <p>무료취소 마감 전까지 가격을 확인하고, 내려가면 얼마 아낄 수 있는지 알려 드려요.</p>
+      <ol className="tb-bw-how">
+        <li>
+          <i>1</i>
+          <span>
+            <b>예약을 등록해요</b>
+            <small>예약 확인 캡처·메일 내용, 또는 직접 입력</small>
+          </span>
+        </li>
+        <li>
+          <i>2</i>
+          <span>
+            <b>마감 전까지 가격을 확인해요</b>
+            <small>세금·봉사료 포함 총액으로 견줘요</small>
+          </span>
+        </li>
+        <li>
+          <i>3</i>
+          <span>
+            <b>내려가면 알려 드려요</b>
+            <small>지켜보기 맨 위에 아낄 수 있는 금액을 보여 드려요</small>
+          </span>
+        </li>
+      </ol>
+      <button type="button" className="tb-cta tb-bw-start" onClick={onStart}>
+        예약 등록하기
+      </button>
+    </section>
   );
 }

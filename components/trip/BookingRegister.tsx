@@ -150,7 +150,7 @@ async function findMatches(q: string): Promise<Match[]> {
 type Props = { open: boolean; onClose: () => void; saved: SavedLike[]; watches: PublicWatch[] | null };
 
 export function BookingRegister({ open, onClose, saved, watches }: Props) {
-  const [tab, setTab] = useState<"manual" | "ai">("manual");
+  const [tab, setTab] = useState<"pick" | "manual" | "ai">("pick");
   const [f, setF] = useState<Form>(blank);
   const [pick, setPick] = useState<Match | null>(null);
   const [sugs, setSugs] = useState<Match[]>([]);
@@ -169,7 +169,7 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    setTab("manual");
+    setTab("pick");
     setF(blank());
     setPick(null);
     setSugs([]);
@@ -318,18 +318,34 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
   }
 
   return (
-    <Sheet open={open} onClose={onClose} label="예약 완료한 숙소 등록하기" title="예약 완료한 숙소 등록하기" tall>
+    <Sheet open={open} onClose={onClose} label="예약 등록" title="예약 등록" tall>
       <div className="tb-breg">
-        <div className="tb-breg-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === "manual"} onClick={() => setTab("manual")}>
-            직접 입력
-          </button>
-          <button type="button" role="tab" aria-selected={tab === "ai"} onClick={() => setTab("ai")}>
-            이메일/영수증 AI 자동 입력
-          </button>
-        </div>
+        {tab === "pick" ? (
+          // 처음엔 등록 방법만 고른다 (시안 C 64회차). 자동 채우기를 추천으로 위에
+          <div className="tb-breg-pick">
+            <button type="button" className="tb-breg-way rec" onClick={() => setTab("ai")}>
+              <em>추천</em>
+              <b>캡처·메일 내용으로 채우기</b>
+              <small>예약 확인 화면 캡처나 확인 메일 내용을 올리면 칸을 채워 드려요</small>
+            </button>
+            <button type="button" className="tb-breg-way" onClick={() => setTab("manual")}>
+              <b>직접 입력</b>
+              <small>호텔 이름, 날짜, 낸 총액만 있으면 돼요</small>
+            </button>
+            <p className="tb-note">카드 번호·여권 번호는 받지 않아요. 입력한 내용은 가격 확인에만 써요.</p>
+          </div>
+        ) : (
+          <div className="tb-breg-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === "ai"} onClick={() => setTab("ai")}>
+              캡처·메일로 채우기
+            </button>
+            <button type="button" role="tab" aria-selected={tab === "manual"} onClick={() => setTab("manual")}>
+              직접 입력
+            </button>
+          </div>
+        )}
 
-        {tab === "ai" ? (
+        {tab === "pick" ? null : tab === "ai" ? (
           <AiTab
             onParsed={(b, note) => {
               fill(b);
@@ -630,6 +646,15 @@ function AiTab({ onParsed, onFallback }: { onParsed: (b: ParsedBooking, note: st
         </span>
       </label>
       {err && <p className="tb-bw-msg bad">{err}</p>}
+      {busy && (
+        <div className="tb-breg-reading" role="status">
+          <span className="tb-breg-spin" aria-hidden />
+          <span>
+            <b>예약 내용을 읽고 있어요</b>
+            <small>호텔 이름, 날짜, 총액, 무료취소 마감을 찾는 중이에요</small>
+          </span>
+        </div>
+      )}
       <button type="button" className="tb-cta small" onClick={() => void run()} disabled={busy || !agree}>
         {busy ? "읽는 중..." : "AI로 칸 채우기"}
       </button>
