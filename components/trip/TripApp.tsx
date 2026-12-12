@@ -2380,10 +2380,10 @@ function MyTripsTab({ saved, onOpen, onSave, onHome, onFlight, onMoreStays }: { 
 
 // PC 마이 왼쪽 메뉴: 누르면 오른쪽 그 묶음으로 옮겨 간다 (휴대폰에서는 숨김)
 const MY_MENU = [
-  { id: "my-taste", label: "취향과 알림" },
-  { id: "my-size", label: "화면 설정" },
-  { id: "my-ai", label: "AI 상담 이용" },
-  { id: "my-help", label: "고객지원" },
+  { id: "my-sum", label: "지켜보는 예약" },
+  { id: "my-alert", label: "알림" },
+  { id: "my-set", label: "설정" },
+  { id: "my-help", label: "고객센터" },
   { id: "my-clear", label: "이 기기에 저장된 기록" },
 ];
 function MyNav() {

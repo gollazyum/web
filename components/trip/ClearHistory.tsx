@@ -12,11 +12,11 @@ export function ClearHistory() {
       <p>담아 둔 숙소, 여행 취향, 여행 체크, 최근 검색 결과는 이 브라우저에만 저장돼요.</p>
       {ask ? (
         <div className="tb-clear-ask" role="group" aria-label="기록 지우기 확인">
-          <p>모두 지우면 되돌릴 수 없어요. 지울까요?</p>
+          <p>모두 지우면 되돌릴 수 없어요. 예약 사이트의 예약은 그대로예요. 지울까요?</p>
           <div className="tb-trip-actions-row">
             <button
               type="button"
-              className="tb-btn"
+              className="tb-btn tb-clear-go"
               onClick={() => {
                 clearAllHistory();
                 window.location.replace("/my");
