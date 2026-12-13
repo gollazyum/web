@@ -9,7 +9,8 @@ export function VibeTag({ gps, detail }: { gps: [number, number] | null | undefi
   if (!detail) {
     return (
       <span className="tb-vibe-line" style={{ ["--vc" as string]: v.color }}>
-        {v.emoji} {v.label} · {z.name}
+        <i className="tb-vibe-emo" aria-hidden>{v.emoji} </i>
+        {v.label} · {z.name}
       </span>
     );
   }
