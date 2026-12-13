@@ -348,3 +348,44 @@
 .tb-app .tb-clear { border: 0; background: #f2f4f6; border-radius: 12px; padding: 16px; }
 .tb-app .tb-clear .tb-h2 { font-size: .9375rem; }
 .tb-app .tb-clear .tb-btn.tb-clear-go { background: #e5484d; border-color: #e5484d; color: #fff; }
+
+/* ---------- 6차: 숙소 상세 (시안 C 66회차) ----------
+   사이트 이름은 글자로만, 무료취소는 초록 글자, 최저는 이름 옆 작은 칩 + 초록 금액,
+   주 버튼은 그린, 평점은 먹색 작은 배지, 체크인·아웃 칸은 연회색 */
+.tb-app .tb-seller-badge { display: none; }
+.tb-app .tb-row { padding: 14px 0; gap: 10px; }
+.tb-app .tb-hp-box .tb-rows, .tb-app .tb-seller .tb-rows { border: 0; background: none; }
+.tb-app .tb-row + .tb-row { border-top: 1px solid #f2f4f6; }
+.tb-app .tb-row-name { gap: 3px; }
+.tb-app .tb-row-name strong { color: #191f28; font-size: .9375rem; font-weight: 600; }
+.tb-app .tb-fc-chip, .tb-app .tb-fc-chip.ok { padding: 0 !important; border: 0 !important; background: none !important; font-size: .78rem !important; font-weight: 500; align-self: flex-start; }
+.tb-app .tb-fc-chip { color: #8b95a1 !important; }
+.tb-app .tb-fc-chip.ok { color: #0f9d78 !important; }
+.tb-app .tb-row-price strong, .tb-app .tb-hp-box .tb-row-price strong { color: #191f28; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tb-app .tb-row-price.best strong, .tb-app .tb-hp-box .tb-row-price.best strong { color: #0f9d78; }
+.tb-app .tb-low { order: 2; margin-top: 2px; padding: 1px 6px; border-radius: 6px; background: #e8f6f1; color: #0f9d78; font-size: .6875rem; font-weight: 600; }
+.tb-app .tb-book { min-width: 0; height: 36px; padding: 0 10px; border-radius: 8px; background: #fff; border: 1px solid #e5e8eb; font-size: .8125rem; font-weight: 600; color: #4e5968 !important; }
+.tb-app .tb-save-line { border-radius: 8px; background: #e8f6f1; color: #0f9d78; }
+.tb-app .tb-hp-main { background: #0f9d78 !important; border-color: #0f9d78 !important; color: #fff !important; border-radius: 12px !important; min-height: 52px; font-weight: 600; }
+.tb-app .tb-hp-watch, .tb-app .tb-hp-box .tb-bw-pill { border-radius: 12px !important; border: 1px solid #e5e8eb !important; background: #fff !important; color: #191f28 !important; font-weight: 600; }
+.tb-app .tb-hp-watch.on { border-color: #0f9d78 !important; color: #0f9d78 !important; background: #e8f6f1 !important; }
+.tb-app .tb-hp-box .tb-bw-pill { width: 100%; }
+.tb-app .tb-hp-box { border: 1px solid #e5e8eb; border-radius: 12px; box-shadow: none; }
+.tb-app .tb-hp-when { color: #6b7684; font-size: .8125rem; }
+.tb-app .tb-seller-title h3 { font-size: 1.0625rem; font-weight: 700; letter-spacing: -.02em; }
+.tb-app .tb-paysplit { border-radius: 8px; background: #f2f4f6; }
+.tb-app .tb-hf-score > b { width: auto; height: auto; padding: 3px 8px; border-radius: 6px; background: #191f28; color: #fff; font-size: .9375rem; font-weight: 700; }
+.tb-app .tb-hf-score strong { font-size: 1rem; font-weight: 600; }
+.tb-app .tb-hf-times > div { background: #f2f4f6; border: 0; border-radius: 8px; }
+.tb-app .tb-hp-share { border-radius: 8px; border-color: #e5e8eb; }
+.tb-app .tb-topics i b { background: #191f28; }
+.tb-app .tb-topics i { background: #f2f4f6; }
+.tb-app .tb-chip { border-radius: 8px; background: #fff; border: 1px solid #e5e8eb; color: #4e5968; }
+/* 휴대폰: 예약처 최저 버튼을 아래 탭 위에 붙여 둔다 (예약처 칸을 지나가면 같이 사라진다) */
+@media (max-width: 1023px) {
+  .tb-app .tb-hp-go { position: sticky; bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 8px); z-index: 4; padding: 8px 0; background: #fff; }
+}
+.tb-app .tb-hp-box .tb-book, .tb-app .tb-seller .tb-book { border-radius: 8px !important; }
+.tb-app .tb-seller-none .tb-cta { background: #0f9d78 !important; border-color: #0f9d78 !important; color: #fff !important; border-radius: 12px !important; }
+.tb-app .tb-seller-none { border-radius: 12px; background: #f2f4f6; }
+@media (max-width: 1023px) { .tb-app .tb-hp-go { box-shadow: 0 -8px 12px -8px rgba(25, 31, 40, .12); } }
