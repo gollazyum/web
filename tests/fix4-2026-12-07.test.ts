@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { recordAgeText } from "@/lib/checked-at";
 import { homeLows, type HistoryRow } from "@/lib/usual-price";
@@ -24,14 +24,20 @@ describe("[수정 4/4-2] 홈 낮은 숙소 기록 날짜", () => {
     expect(recordAgeText(null)).toBe("");
   });
 
-  it("3일이 넘은 기록은 할인율이 커도 최근 기록 뒤로", () => {
+  it("3일이 넘은 기록은 할인율이 커도 최근 기록 뒤로 (날짜를 주지 않을 때)", () => {
     const row = (d: string, total: number, tok: string): HistoryRow & { property_token: string } => ({ recorded_at: d, nights: 2, total_krw: total, is_weekend: false, property_token: tok });
-    const hist = ["a", "b"].flatMap((t) => ["01", "02", "03", "04", "05"].map((d) => row(`2026-11-${d}`, 400000, t)));
+    // 평소 가격은 기록일 바로 전 7일 창 (수정 2/4)
+    const hist = [...["24", "25", "26", "27", "28"].map((d) => row(`2026-11-${d}`, 400000, "a")), ...["01", "02", "03", "04", "05"].map((d) => row(`2026-12-${d}`, 400000, "b"))];
     const recent = [
       { ...row("2026-12-01", 200000, "a"), hotel_name: "오래된", place: "osaka", stay_date: "2026-12-20" }, // 50% 낮음, 6일 전
       { ...row("2026-12-06", 340000, "b"), hotel_name: "최근", place: "osaka", stay_date: "2026-12-20" }, // 15% 낮음, 1일 전
     ];
-    expect(homeLows(recent, hist, 6, "2026-12-07").map((x) => x.name)).toEqual(["최근", "오래된"]);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-07T03:00:00Z"));
+    expect(homeLows(recent, hist).map((x) => x.name)).toEqual(["최근", "오래된"]);
+    vi.useRealTimers();
+    // 서버 라우트처럼 오늘 날짜를 주면 48시간보다 오래된 가격은 아예 배지에 쓰지 않는다 (수정 2/4)
+    expect(homeLows(recent, hist, 6, "2026-12-07").map((x) => x.name)).toEqual(["최근"]);
   });
 });
 

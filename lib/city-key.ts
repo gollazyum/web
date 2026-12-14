@@ -187,3 +187,28 @@ export function knownCityKey(v: string | null | undefined): string {
   if (pop) return pop;
   return CITY_ALIASES.find((c) => c.key === t || c.names.some((n) => hasName(t, n)))?.key ?? "";
 }
+
+// ---------- 2026-12-07 수정 2-7: place 저장=영문 소문자 키 / 조회=한·영 별칭 ----------
+// 호텔·숙소 이름으로 보이는 글자 (도시로 저장하지 않는다)
+const LODGING = /호텔|hotel|리조트|resort|료칸|ryokan|旅館|호스텔|hostel|게스트\s*하우스|guest\s*house|\binn\b|레지던스|residence|아파트|apartment|콘도|condo|펜션|모텔|motel|빌라|villa|suites?\b|스위트/i;
+export const looksLikeLodging = (v: string) => LODGING.test(v.normalize("NFC"));
+
+// 새로 저장하는 모든 가격 기록·저장분의 place: 아는 도시면 영어 소문자 키('tokyo'), 모르면 null (안전 처리: 지어내지 않는다).
+// '도쿄 신주쿠 호텔 그레이서리'처럼 도시 이름이 섞인 숙소 이름도 도시 키만 남는다. 도시를 모르는 숙소 이름은 null
+export function placeKeyForSave(v: string | null | undefined): string | null {
+  return knownCityKey(v) || null;
+}
+
+// 읽을 때(평균·최저가): 영문 키 + 예전 한글 별칭을 IN 조건으로 같이 묶는다 ('tokyo' → ['tokyo','도쿄','동경','도쿄도',…])
+export function placeKeysForRead(v: string | null | undefined): string[] {
+  const k = knownCityKey(v);
+  return k ? placeVariants(k) : [];
+}
+
+// hotels_master.city_key: 아는 도시는 그 키, 모르는 지명은 슬러그(예전과 같음), 숙소 이름으로 보이면 'unknown' (호텔 이름이 도시 키가 되지 않게)
+export function masterCityKey(v: string | null | undefined): string {
+  const k = knownCityKey(v);
+  if (k) return k;
+  if (!v || looksLikeLodging(v)) return "unknown";
+  return cityKey(v) || "unknown";
+}

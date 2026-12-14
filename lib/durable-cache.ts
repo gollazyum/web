@@ -13,6 +13,8 @@ const db = () => import("./supabase-server");
 // 표가 아직 없거나 실패하면 조용히 건너뛴다 (검색은 그대로 된다)
 export type DurableTable = "stay_search_cache" | "flight_search_cache";
 export const STAY_REUSE_SEC = 3 * 60 * 60;
+// 숙소 한 곳 예약처 가격(단건 확인)은 6시간 재사용 (2026-12-07 수정 2-6). 손님이 누른 '다시 확인'은 이 값과 상관없이 새로 조회한다
+export const VERIFIED_REUSE_SEC = 6 * 60 * 60;
 export const FLIGHT_REUSE_SEC = 6 * 60 * 60;
 // 항공 저장 시간: 기본 6시간. 환경변수 FLIGHT_CACHE_HOURS 로 6~12시간 사이에서 바꿀 수 있다
 export function flightCacheSec(env = process.env.FLIGHT_CACHE_HOURS): number {

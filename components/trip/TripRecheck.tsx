@@ -7,7 +7,7 @@ import { stayHref } from "@/lib/trip-url";
 import { decodeTrip, sharePath, type SharedTrip as Shared } from "@/lib/trip-share";
 import { guestText, nightsOf, won, type StayQuery } from "@/lib/trip";
 import type { TripItem } from "@/lib/trips";
-import { stayPrices } from "./api";
+import { refreshSummary, stayPrices } from "./api";
 import { checkedAtOf, setVerified, shownPrice } from "./prices";
 import { changeText, MIN_DIFF, savedBaseFor } from "./saved-price";
 import { IconOut } from "./icons";
@@ -51,13 +51,16 @@ export function TripActions<T extends TripItem>({ items, place, checkIn, checkOu
 
   async function again() {
     setState("loading");
+    let failed = 0;
     const lines = await Promise.all(
       items.map(async (s): Promise<Line> => {
         const base = savedBaseFor(s.hotel.token, s.query);
         const rows = await recheck(s.hotel.token, s.hotel.name, s.query);
+        if (rows === null) failed++;
         return { token: s.hotel.token, ...recheckLine(s.hotel.name, base, rows, Date.now()) };
       }),
     );
+    refreshSummary(items.length, items.length - failed, failed); // 몇 곳 요청해 몇 곳 성공/실패 (2026-12-07 수정 2-6)
     setState({ lines });
   }
 

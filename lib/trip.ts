@@ -133,10 +133,18 @@ const SWAPS: [RegExp, string][] = [
   [/실시간/g, "지금"],
   [/골라\s*드릴게요/g, "찾아 드릴게요"],
   [/골라/g, "찾아"],
+  [/고른/g, "찾은"],
+  [/고르/g, "찾"],
 ];
 
+// AI 입력에 쓰는 내부 꼬리표([3곳], [1], [1번], [숙소 2], [목록] 등)가 답에 섞여 나오면 지운다 (손님 화면에 절대 보이지 않게)
+const INNER_TAG = /\[\s*(?:\d+\s*(?:곳|번|편|위)?|숙소\s*\d*|항공편?\s*\d*|목록|사실|취향|인원|예산|3곳|숙소 정보|질문|오늘)\s*\](?:(?:은|는|이|가|도|을|를|의|에서|에)(?=[\s,.!?·]|$))?/g;
+export function stripInnerTags(text: string): string {
+  return String(text ?? "").replace(INNER_TAG, " ").replace(/\s+([,.!?·])/g, "$1");
+}
+
 export function cleanCopy(text: string, max = 300): string {
-  let out = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  let out = stripInnerTags(String(text ?? "")).replace(/\s+/g, " ").trim().slice(0, max);
   for (const [re, to] of SWAPS) out = out.replace(re, to);
   return findBannedWords(out, true).length ? "" : out;
 }
@@ -151,9 +159,12 @@ export function stayReason(text: unknown): string {
 }
 
 // AI 3곳 아래 한 줄 안내. 앱에 지도가 없으니 "지도"가 나오면 비운다
-export function pickNote(text: unknown): string {
+// stationKnown: 보여 줄 곳 모두 역 거리 데이터가 있으면 "역 거리는 예약 사이트에서 확인" 같은 자기부정 안내를 뺀다 (2026-12-07 수정 2-1)
+export const STATION_NOTE = /역|거리|도보|걸어/;
+export function pickNote(text: unknown, stationKnown = false): string {
   const out = cleanCopy(typeof text === "string" ? text : "", 120);
-  return /지도/.test(out) ? "" : out;
+  if (/지도/.test(out)) return "";
+  return stationKnown && STATION_NOTE.test(out) ? "" : out;
 }
 
 // ---------- 숙소 3곳 먼저 (AI가 없을 때 쓰는 규칙) ----------

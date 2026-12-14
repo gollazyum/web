@@ -136,8 +136,10 @@ export function FlightCard({ o, q, reason, rank, tag, eager, first }: { o: Fligh
     if (eager && q.ret && o.token) loadReturns(q, o.token);
   }, [eager, q.ret, o.token]); // eslint-disable-line react-hooks/exhaustive-deps
   const loading = ret?.status === "loading";
-  // 오는 편을 보여 줄 수 없을 때: 토큰 없음·실패·5초 넘음·결과 없음·아직 안 부름
-  const noBack = !loading && !back;
+  // '오는 편은 상세에서 확인'은 오는 편 세부 정보가 실제로 없을 때만 (토큰 없음 · 조회했는데 0편).
+  // 아직 안 부른 카드는 '오는 편 불러오기', 실패·5초 넘음은 '다시 불러오기'로 구분한다 (2026-12-07 수정 2-2)
+  const noBack = !back && (!o.token || (ret?.status === "done" && !ret.list.length));
+  const backMsg = noBack ? "오는 편은 상세에서 확인해요" : loading || ret?.status === "slow" ? "오는 편 불러오는 중" : ret?.status === "fail" ? "오는 편을 불러오지 못했어요" : "오는 편은 아래 '오는 편 불러오기'로 볼 수 있어요";
   const canLoad = q.ret && !!o.token && (!ret || ret.status === "fail" || ret.status === "slow");
   return (
     <div className={`tb-fcard${reason ? " ai" : ""}`}>
@@ -161,7 +163,7 @@ export function FlightCard({ o, q, reason, rank, tag, eager, first }: { o: Fligh
                 <b>오는 편</b>
                 {legDate(`${q.ret} `)}
               </span>
-              <span className="tb-leg-msg">{noBack ? "오는 편은 상세에서 확인해요" : "오는 편 불러오는 중"}</span>
+              <span className="tb-leg-msg">{backMsg}</span>
             </span>
           ))}
         <span className="tb-fcard-foot">
@@ -409,11 +411,17 @@ function FlightPickRow({ o, q, rank, all, first }: { o: FlightOption; q: FlightQ
   const vs = useVsFirst(first, o, q);
   const dt = departTag(o.departTime);
   const backDt = back ? departTag(back.departTime) : "";
+  // AI 3편은 오는 편을 바로 불러 둔다 (목록 카드의 eager와 같은 조회 · 같은 토큰이면 한 번만)
+  useEffect(() => {
+    if (q.ret && o.token) loadReturns(q, o.token);
+  }, [q.ret, o.token]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 가는 편과 오는 편 항공사가 다르면 '에어서울 · 제주항공'처럼 둘 다
+  const airs = [...new Set([...o.airlines, ...(back?.airlines ?? [])])];
   return (
     <li className="tb-fpick">
       <span className="tb-fpick-n" aria-hidden>{rank}</span>
       <span className="tb-fpick-air">
-        <b>{o.airlines.join(", ")}</b>
+        <b>{airs.join(" · ")}</b>
         {(tags.length > 0 || dt) && (
           <span className="tb-fpick-tags">
             {tags.map((t) => (
@@ -439,14 +447,17 @@ function FlightPickRow({ o, q, rank, all, first }: { o: FlightOption; q: FlightQ
           <small>
             {back ? (
               <>
-                오는 편 {hhmm(back.departTime)} → {hhmm(back.arriveTime)}
+                오는 편 {back.airlines.join(" · ")} {hhmm(back.departTime)} → {hhmm(back.arriveTime)}
                 <Plus1 n={dayShift(back.departTime, back.arriveTime)} /> · {stopText(back)} · {durText(back.minutes)}
                 {backDt && <em className="tb-ftime-tag">{backDt}</em>}
               </>
-            ) : ret?.status === "loading" ? (
-              "오는 편 불러오는 중"
-            ) : (
+            ) : !o.token || (ret?.status === "done" && !ret.list.length) ? (
+              // 응답에 오는 편 세부 정보가 실제로 없을 때만
               "오는 편은 상세에서 확인"
+            ) : ret?.status === "fail" ? (
+              "오는 편을 불러오지 못했어요 · 상세에서 다시 확인"
+            ) : (
+              "오는 편 불러오는 중"
             )}
           </small>
         )}

@@ -121,10 +121,19 @@ async function logCronRun(started: number, out: Out, watchSaved: number, batch: 
     failed: out.failed + (batch?.failed ?? 0),
     skipped: reasons.join(",").slice(0, 300),
   };
-  await sb("cron_run_log", {
-    method: "POST",
-    body: { job: "check-prices", ...summary, ms: Date.now() - started, detail: { watch: out, watch_saved: watchSaved, batch } },
-    prefer: "return=minimal",
-  }).catch(() => {});
-  return summary;
+  // 2026-12-07 수정 2-8: 바로 알아볼 수 있는 상태 한 칸 (supabase/fix2-2026-12-07.sql 의 status · target_cities · error_msg)
+  const status = cronStatus(summary.requested, summary.saved_rows, error);
+  if (status === "warning_zero_rows" || status === "error") console.warn("[cron] " + status, JSON.stringify({ ...summary, error }));
+  const row = { job: "check-prices", ...summary, ms: Date.now() - started, detail: { watch: out, watch_saved: watchSaved, batch } };
+  const extra = { status, target_cities: out.groups + (batch?.targets ?? 0), error_msg: error ? error.slice(0, 300) : batch?.failed ? (batch.reasons.filter((r) => /fail/.test(r)).join(",").slice(0, 300) || null) : null };
+  // 새 칸이 아직 없으면(SQL 실행 전) 예전 칸만으로 다시 남긴다
+  await sb("cron_run_log", { method: "POST", body: { ...row, ...extra }, prefer: "return=minimal" }).catch(() => sb("cron_run_log", { method: "POST", body: row, prefer: "return=minimal" }).catch(() => {}));
+  return { ...summary, status };
+}
+
+// 실행 상태: error(멈춤) · warning_zero_rows(유료 요청은 했는데 저장 0행) · idle(할 일이 없어 요청 0) · ok
+function cronStatus(requested: number, saved: number, error: string | null): "ok" | "idle" | "warning_zero_rows" | "error" {
+  if (error) return "error";
+  if (requested > 0 && saved === 0) return "warning_zero_rows";
+  return requested > 0 ? "ok" : "idle";
 }

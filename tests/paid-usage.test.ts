@@ -18,6 +18,7 @@ describe("유료 호출 횟수", () => {
     let searches = 0;
     vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
       if (url.includes("/rpc/increment_site_stat")) return new Response(""); // 관리자 통계 (따로 센다)
+      if (url.includes("/rest/v1/paid_call_log")) return new Response("[]"); // 유료 호출 기록 (lib/paid-log.ts)
       if (url.includes("/rpc/increment_daily_api_usage")) {
         rpcCalls.push(JSON.parse(init?.body ?? "{}"));
         return new Response(String(rpcCalls.length));

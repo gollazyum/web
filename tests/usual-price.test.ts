@@ -44,8 +44,8 @@ describe("평소 가격과 비교", () => {
 });
 
 describe("홈 평소보다 낮은 숙소", () => {
-  const hist = ["01", "02", "03", "04", "05"].map((d) => ({ ...row(`2026-11-${d}`, 400000), property_token: "t" }));
-  const recent = (total: number) => ({ ...row("2026-11-25", total), property_token: "t", hotel_name: "호텔", place: "오사카", stay_date: "2026-12-20" });
+  const hist = ["20", "21", "22", "23", "24"].map((d) => ({ ...row(`2026-11-${d}`, 400000), property_token: "t" }));
+  const recent = (total: number, day = "2026-11-25") => ({ ...row(day, total), property_token: "t", hotel_name: "호텔", place: "오사카", stay_date: "2026-12-20" });
 
   it("평균보다 10% 이상 낮을 때만 고른다", () => {
     expect(homeLows([recent(380000)], hist)).toEqual([]);
@@ -55,5 +55,17 @@ describe("홈 평소보다 낮은 숙소", () => {
 
   it("기록이 5일치가 안 되면 아무것도 보여 주지 않는다 (가짜 할인율 없음)", () => {
     expect(homeLows([recent(100000)], hist.slice(0, 4))).toEqual([]);
+  });
+
+  it("평소 가격은 기록일 바로 전 7일 창만 (더 오래된 기록·기록 당일은 빼서 % 가 저절로 바뀌지 않는다)", () => {
+    const old = ["01", "02", "03"].map((d) => ({ ...row(`2026-11-${d}`, 800000), property_token: "t" }));
+    const same = { ...row("2026-11-25", 100000), property_token: "t" };
+    const [x] = homeLows([recent(320000)], [...old, ...hist, same]);
+    expect(x).toMatchObject({ avg: 400000, pct: 20, days: 5 });
+  });
+
+  it("48시간(오늘·어제)보다 오래된 가격은 배지에 쓰지 않는다", () => {
+    expect(homeLows([recent(320000)], hist, 6, "2026-11-28")).toEqual([]);
+    expect(homeLows([recent(320000)], hist, 6, "2026-11-26")).toHaveLength(1);
   });
 });

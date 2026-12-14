@@ -53,7 +53,7 @@ export const HELPER_TOPICS: HelperTopic[] = [
     prod: "stay",
     icon: "compare",
     title: "후보 호텔 2~3곳 한눈에 비교",
-    desc: "세금 포함 총액·무료 취소·후기를 나란히 보여 드려요",
+    desc: "예상 총액·무료 취소·후기를 나란히 보여 드려요",
     examples: ["12월 도쿄 신주쿠 2박, 성인 2명, 역 가까운 곳으로 찾아 줘", "후쿠오카 2박, 무료 취소 되는 곳 중 총액 낮은 순"],
     action: { kind: "stay", label: "조건 넣고 바로 찾기" },
   },

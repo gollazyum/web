@@ -28,7 +28,12 @@ export async function fillPlaces(input: PriceRow[]): Promise<PriceRow[]> {
 }
 
 // 저장에 성공하면 보낸 줄 수, 실패·꺼짐이면 0 (크론 기록에 실제 저장 행 수로 남긴다)
-export async function recordPrices(rows: PriceRow[]): Promise<number> {
+// 2026-12-07 수정 2-9: 어느 길로 오든 총액(total_krw)이 NULL·0 이하인 목록 예상가(list) 줄은 새로 넣지 않는다 (기존 행은 그대로, 읽을 때 total_krw > 0 으로 뺀다)
+export const okListRow = (r: PriceRow) => r.price_kind !== "list" || (typeof r.total_krw === "number" && Number.isFinite(r.total_krw) && r.total_krw > 0);
+
+export async function recordPrices(input: PriceRow[]): Promise<number> {
+  const rows = input.filter(okListRow);
+  if (rows.length < input.length) console.info("[price-history] skip empty list rows", input.length - rows.length);
   if (!supabaseOn() || !rows.length) return 0;
   try {
     await rpc("record_hotel_prices", { rows: await fillPlaces(rows) });

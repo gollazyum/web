@@ -186,7 +186,7 @@ ${RULES}
 - [인원]에 아동이 없으면 어린이·키즈·가족 시설은 reason과 tags 모두에 쓰지 마.
 - 항공편 비행시간은 "2시간 20분"처럼 시간·분으로 써 ("140분" 말고). "가장 짧은", "가장 싼" 같은 말은 [목록] 전체에서 정말 그 편일 때만 쓰고, 아니면 "직항 2시간 20분"처럼 사실만 써.
 - 예산이 있으면 예산 안의 곳을 먼저. 예산 안에 없으면 가장 가까운 곳을 쓰고 note에 짧게 알려.
-- 취향 조건이 목록 정보로 확인되지 않으면 note에 "역 거리는 예약 사이트에서 확인해 주세요"처럼 한 문장으로 알려. 이 앱에는 지도가 없으니 "지도"라는 말은 쓰지 마. 따로 할 말이 없으면 note는 "".`;
+- 취향 조건이 목록 정보로 확인되지 않을 때만 note에 한 문장으로 알려. 목록에 역 정보가 있는 곳은 역 거리를 확인된 것으로 보고 역 거리 확인 안내를 쓰지 마. 대괄호 꼬리표([1], [3곳] 등)나 몇 곳인지는 쓰지 마. 이 앱에는 지도가 없으니 "지도"라는 말은 쓰지 마. 따로 할 말이 없으면 note는 "".`;
 
 const PICK_SCHEMA = {
   type: "object",
@@ -280,18 +280,19 @@ function pickInput(body: Record<string, unknown>): string | null {
 
 // mode "rank" (2026-12-02 C-8): 순서는 서버 코드(lib/stay-rank.ts)가 정하고, AI는 정해진 3곳의 한 줄 이유만 쓴다.
 // 바뀌지 않는 지시문이 앞(프롬프트 캐시), 3곳 정보가 뒤. 예전 "pick"(목록 40곳을 AI에 통째로)보다 입력이 크게 준다
-const REASON_SYSTEM = `너는 여행 앱 "${brand.appName}"의 "${brand.aiName}"야. 이미 순서가 정해진 숙소 [3곳]마다 한 줄 이유와 시설 태그를 붙여. 순서는 바꾸지 마.
+const REASON_SYSTEM = `너는 여행 앱 "${brand.appName}"의 "${brand.aiName}"야. 이미 순서가 정해진 [숙소]마다 한 줄 이유와 시설 태그를 붙여. 순서는 바꾸지 마.
 
 ${RULES}
 
 할 일 (받은 순서대로, 숙소마다 하나씩)
-- reason: 25자 안팎 한 문장. [3곳]에 적힌 사실(평점·성급·편의시설·취향 조건)만 근거로 써. 위치·방 크기·조용함처럼 적혀 있지 않은 건 지어내지 마.
+- reason: 25자 안팎 한 문장. [숙소]에 적힌 사실(평점·성급·편의시설·취향 조건)만 근거로 써. 위치·방 크기·조용함처럼 적혀 있지 않은 건 지어내지 마.
 - 평점·리뷰 수·성급 숫자는 카드 윗줄에 이미 보여. 숫자를 되풀이하지 말고 "후기 만족도가 높아요"처럼 말로 풀어 써.
 - reason에는 금액(원)·예산 판단·역 거리·이동 시간을 쓰지 마. 화면이 같은 값을 따로 보여 줘.
 - 와이파이처럼 거의 모든 숙소에 있는 시설은 이유로 쓰지 마.
 - tags: 그 숙소 편의시설에 적힌 것만 짧은 이름으로 최대 3개 (예: ["대욕장", "조식"]). 없으면 [].
 - [인원]에 아동이 없으면 어린이·키즈·가족 시설은 reason과 tags 모두에 쓰지 마.
-- note: 취향 조건이 [3곳] 정보로 확인되지 않으면 "역 거리는 예약 사이트에서 확인해 주세요"처럼 한 문장. 따로 할 말이 없으면 "".
+- note: 취향 조건이 [숙소] 정보로 확인되지 않을 때만 한 문장. 역 정보가 "모름"이 아닌 숙소는 역 거리가 확인된 것이니 역 거리 확인 안내를 쓰지 마. 따로 할 말이 없으면 "".
+- 대괄호 꼬리표([숙소], [1], [3곳] 같은 것)나 목록 번호는 답에 쓰지 마. 몇 곳인지도 note에 쓰지 마 (화면이 센다).
 - 이 앱 화면에는 지도가 있지만 "지도"라는 말은 쓰지 마.`;
 
 const REASON_SCHEMA = {
@@ -460,7 +461,8 @@ async function rankReply(body: Record<string, unknown>, monitor: boolean): Promi
   if (!r.order.length || monitor || !process.env.ANTHROPIC_API_KEY) return plain();
   const top = r.order.map((i) => items[i]);
   const party = adults ? `\n[인원] 성인 ${adults}명${kids ? ` · 아동 ${kids}명` : " · 아동 없음"}` : "";
-  const user = `[취향] ${taste || "따로 없음"}${party}\n\n[3곳]\n${rankFacts(top)}`;
+  const user = `[취향] ${taste || "따로 없음"}${party}\n\n[숙소]\n${rankFacts(top)}`;
+  const stationKnown = top.every((it) => !!it.station || it.stationMin !== null);
   let why = "";
   countStat("ai_trip");
   const raw = await jsonReply<{ items: { reason: string; tags: unknown }[]; note: string }>(REASON_SYSTEM, user, REASON_SCHEMA, 1200, (w) => (why = w));
@@ -471,7 +473,7 @@ async function rankReply(body: Record<string, unknown>, monitor: boolean): Promi
   return Response.json({
     ...base,
     ai: true,
-    note: pickNote(raw.note),
+    note: pickNote(raw.note, stationKnown),
     picks: r.order.map((i, k) => {
       const it = raw.items[k];
       return { n: i + 1, reason: it ? partyReason(stayReason(it.reason), kids) : "", tags: it ? checkTags(it.tags, items[i].amenities, kids) : [] };

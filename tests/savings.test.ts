@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { freeCancelGap, maxGapOf, savingsOf } from "@/lib/savings";
 
 describe("아낀 금액", () => {
-  it("세금 포함 총액끼리 두 번째로 싼 곳 − 가장 낮은 곳 (가장 비싼 곳과의 차이는 maxGap)", () => {
+  it("예약처 확인 총액끼리 두 번째로 싼 곳 − 가장 낮은 곳 (가장 비싼 곳과의 차이는 maxGap)", () => {
     expect(savingsOf([{ cost: 312000 }, { cost: 318000 }, { cost: 353000 }])).toEqual({ amount: 6000, count: 3, maxGap: 41000 });
     expect(savingsOf([{ cost: 353000 }, { cost: 312000 }, { cost: 318000 }])?.amount).toBe(6000);
   });

@@ -1,4 +1,4 @@
-// 결과 위 '가격대' 칩 (1박 기준, 세금 포함 총액을 박 수로 나눈 값). 받은 목록 안에서만 거른다
+// 결과 위 '가격대' 칩 (1박 기준, 예상 총액을 박 수로 나눈 값). 받은 목록 안에서만 거른다
 export type PriceBand = { id: string; label: string; min: number; max: number };
 export const PRICE_BANDS: PriceBand[] = [
   { id: "b1", label: "1박 10만 원 이하", min: 0, max: 100000 },

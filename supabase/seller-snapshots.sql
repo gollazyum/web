@@ -1,4 +1,4 @@
--- 홈 첫 화면 '실제 검색 예시' 카드용: 숙소 한 곳의 예약처별 세금 포함 총액 스냅샷.
+-- 홈 첫 화면 '실제 검색 예시' 카드용: 숙소 한 곳의 예약처별 확인 총액 스냅샷.
 -- 상세 페이지·목록에서 예약처 가격을 새로 받았을 때(허용 예약처 3곳 이상, 성인만, 아이 없는 검색) 서버가 한 줄 남긴다.
 -- 서버(lib/seller-snapshot.ts)가 SUPABASE_SERVICE_ROLE_KEY로만 읽고 쓴다. 공개 정책 없음.
 CREATE TABLE IF NOT EXISTS public.seller_snapshots (
