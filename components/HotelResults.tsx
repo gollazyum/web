@@ -1,5 +1,6 @@
 "use client";
 
+import { site } from "@/lib/site";
 import { brandCopy } from "@/lib/brand-mode";
 import { mapUrl } from "@/lib/maps";
 import { useEffect, useMemo, useState } from "react";
@@ -536,7 +537,7 @@ function HotelBoard({ data: first, query }: { data: HotelResults; query: HotelQu
 
         <p className="flight-note">
           검색 시점 가격이에요. 총액은 세금·봉사료를 포함한 금액이며, 최종 금액은 예약 사이트 결제 화면에서 꼭 확인해 주세요.
-          {agodaAffiliateOn() && " 아고다 링크는 제휴 링크라 예약 시 TripHint가 수수료를 받을 수 있어요."}
+          {agodaAffiliateOn() && ` ${site.affiliateNote}`}
         </p>
       </section>
 

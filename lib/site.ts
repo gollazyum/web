@@ -11,6 +11,8 @@ export const site = {
   // 홈·약관·개인정보·404 바닥글 문구. 여기서만 바꾼다
   footerIntro: "숙소와 항공권의 예약처별 예상 총액을 한 화면에 모아 보여 드려요(최종 금액은 결제 화면에서 확인).",
   footerAffiliate: "이 사이트의 링크로 예약하시면 제휴사로부터 수수료를 받을 수 있지만, 내시는 금액은 같아요.",
+  // 예약처로 나가는 버튼 바로 아래 한 줄 (모든 화면 같은 문장). 금액·순서에 영향이 없다는 것까지 한 번에
+  affiliateNote: "광고·제휴 안내: 이 링크로 예약하면 제휴 수수료를 받을 수 있어요. 내시는 금액은 같고, 가격 순서에도 영향을 주지 않아요.",
   footerNotice: "예약·결제·취소·환불은 이동한 예약 사이트의 정책에 따라 진행돼요. 표시 가격은 확인한 시각 기준이며 바뀔 수 있어요.",
   instagramUrl: "https://www.instagram.com/gollazyum/", // 인스타그램 주소는 여기서만 바꾼다
   contactEmail: siteConfig.businessInfo.supportEmail,

@@ -477,3 +477,5 @@
 .tb-app .tb-sortlist button[aria-pressed="true"] span { color: #0f9d78; }
 .tb-app .tb-fpop { border: 1px solid #e5e8eb !important; border-radius: 12px !important; box-shadow: 0 8px 24px rgba(25, 31, 40, .12) !important; }
 .tb-app .tb-freset { color: #4e5968; }
+/* ---------- 10차: 광고·제휴 안내 한 줄 (모든 화면 같은 문장, 예약 버튼 바로 아래) ---------- */
+.tb-app .tb-note.tb-aff-note { margin: 8px 0 4px; padding: 0; background: none; border: 0; color: #8b95a1; font-size: .75rem; line-height: 1.5; }
