@@ -29,6 +29,19 @@ export const site = {
   },
 };
 
+// 푸터용 사업자 정보 줄: 아직 [자리표시자]이거나 빈 값인 칸은 숨긴다 (값을 지어내지 않고, 대괄호도 보이지 않게)
+export const isBizFilled = (v: string | undefined | null) => !!v && !/\[[^\]]*\]/.test(v.trim());
+export function bizItems(): { label: string; value: string }[] {
+  const b = site.business;
+  return [
+    { label: "상호", value: b.name },
+    { label: "대표자", value: b.ceo },
+    { label: "사업자등록번호", value: b.registrationNo },
+    { label: "통신판매업", value: b.mailOrderNo },
+    { label: "주소", value: b.address },
+  ].filter((x) => isBizFilled(x.value));
+}
+
 // 하위 페이지가 openGraph를 바꾸면 통째로 덮어써지므로 공통 항목을 같이 넣는다
 // 이미지를 바꾸면 v 숫자를 올린다. 카카오톡 등이 옛 미리보기를 캐시해 두기 때문
 export const ogImage = "/images/og-image.png?v=3";

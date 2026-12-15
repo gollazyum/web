@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { brandCopy } from "@/lib/brand-mode";
 import { Logo } from "@/components/Logo";
-import { site } from "@/lib/site";
+import { bizItems, site } from "@/lib/site";
 
 // 쇼핑 탭(/shop) 바닥글만 쓰는 면책. 여행 페이지는 아래 기본 문구를 그대로 둔다.
 const SHOP_DISCLOSURE =
@@ -38,11 +38,11 @@ export function SiteFooter({ variant = "travel" }: { variant?: "travel" | "shop"
           </span>
         </p>
         <p className="footer-biz">
-          <span>상호 {site.business.name}</span>
-          <span>대표자 {site.business.ceo}</span>
-          <span>사업자등록번호 {site.business.registrationNo}</span>
-          <span>통신판매업 {site.business.mailOrderNo}</span>
-          <span>주소 {site.business.address}</span>
+          {bizItems().map((x) => (
+            <span key={x.label}>
+              {x.label} {x.value}
+            </span>
+          ))}
         </p>
         <p className="copy">© {new Date().getFullYear()} {site.name}. All rights reserved.</p>
       </div>
