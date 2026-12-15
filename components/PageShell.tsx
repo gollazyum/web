@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { brandCssVars } from "@/lib/brand";
-import { site } from "@/lib/site";
+import { bizItems, site } from "@/lib/site";
+import { Fragment } from "react";
 import { Wordmark } from "@/components/Logo";
 
 // 약관·개인정보처리방침·404가 같이 쓰는 머리글·바닥글 (여행 앱과 같은 미색 바탕 + 먹색 글자 + 글자 로고).
@@ -34,10 +35,12 @@ export function PageFooter() {
           {site.footerIntro} {site.footerAffiliate}
         </p>
         <p>
-          상호 {site.business.name} · 대표자 {site.business.ceo} · 사업자등록번호 {site.business.registrationNo} · 통신판매업 {site.business.mailOrderNo}
-          <br />
-          주소 {site.business.address}
-          <br />
+          {bizItems().map((x) => (
+            <Fragment key={x.label}>
+              {x.label} {x.value}
+              <br />
+            </Fragment>
+          ))}
           문의 <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
         </p>
         <nav className="pg-foot-links" aria-label="약관과 정책">

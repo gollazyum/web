@@ -10,8 +10,8 @@ import { HELPER_TOPICS } from "@/lib/helper-topics";
 const KST = (iso: string) => Date.parse(`${iso}T03:00:00Z`); // KST 12:00
 
 describe("[수정 4/4-1] 가격 표시 3단계", () => {
-  it("확인한 금액 = 방금 확인, 예전 확인값 = 지난 확인, 확인 전 = 확인 전", () => {
-    expect(PRICE_STATE_LABEL[priceStateOf(false)]).toBe("방금 확인");
+  it("확인한 금액 = 예약처 확인, 예전 확인값 = 지난 확인, 확인 전 = 확인 전", () => {
+    expect(PRICE_STATE_LABEL[priceStateOf(false)]).toBe("예약처 확인");
     expect(PRICE_STATE_LABEL[priceStateOf(true, true)]).toBe("지난 확인");
     expect(PRICE_STATE_LABEL[priceStateOf(true, false)]).toBe("확인 전");
   });

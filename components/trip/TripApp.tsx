@@ -14,7 +14,7 @@ import { today as localToday } from "@/lib/dates";
 import { COMPARED_VENDOR_NAMES, HOTEL_SELLERS_PENDING, sellerSearchUrl } from "@/lib/hotel-sellers";
 import type { HotelOption } from "@/lib/hotels";
 import { EMPTY_PROFILE, profileLines, readSaved, TASTE_KEY, withProfile, type TasteProfile, type TasteSaved, type TasteStatus } from "@/lib/taste";
-import { site } from "@/lib/site";
+import { bizItems, site } from "@/lib/site";
 import { Wordmark } from "@/components/Logo";
 import { HOME_PLACES, localPhotoUrl, photoUrl } from "@/lib/home-places";
 import { hotelFromPreview, hotelFromSeed, hotelHref, hotelQueryOf, hotelTokenOf, readPreview, savePreview, type HotelSeed } from "@/lib/hotel-link";
@@ -1744,7 +1744,7 @@ function UnknownPlace({ onPlace }: { onPlace: (name: string) => void }) {
   );
 }
 
-// 홈·마이 아래 같은 푸터 (자리 표시 [상호] 등은 lib/site.ts 값 그대로)
+// 홈·마이 아래 같은 푸터 (사업자 정보는 채워진 칸만, lib/site.ts bizItems)
 // short: 마이 화면용. 약관 링크와 결제 안내는 바로 위 '고객지원' 카드에 이미 있어 한 번만 보인다
 function TripFooter({ short }: { short?: boolean }) {
   return (
@@ -1753,12 +1753,12 @@ function TripFooter({ short }: { short?: boolean }) {
         {site.footerIntro} {site.footerAffiliate}
       </p>
       <p>
-        상호 {site.business.name} · 대표자 {site.business.ceo}
-        <br />
-        사업자등록번호 {site.business.registrationNo} · 통신판매업 {site.business.mailOrderNo}
-        <br />
-        주소 {site.business.address}
-        <br />
+        {bizItems().map((x) => (
+          <Fragment key={x.label}>
+            {x.label} {x.value}
+            <br />
+          </Fragment>
+        ))}
         문의 <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
       </p>
       {!short && (
