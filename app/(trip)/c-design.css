@@ -479,3 +479,38 @@
 .tb-app .tb-freset { color: #4e5968; }
 /* ---------- 10차: 광고·제휴 안내 한 줄 (모든 화면 같은 문장, 예약 버튼 바로 아래) ---------- */
 .tb-app .tb-note.tb-aff-note { margin: 8px 0 4px; padding: 0; background: none; border: 0; color: #8b95a1; font-size: .75rem; line-height: 1.5; }
+/* ---------- 11차: 항공권 검색 결과 (시안 C) ----------
+   정렬 칩은 흰 바탕 모서리 8(고른 칩은 먹색 선), 카드는 얇은 회색 선 · 모서리 12,
+   '상세 보기'는 작은 초록 글자, 예약처로 가는 버튼은 회색 선 버튼, 최저 띠는 연초록 */
+.tb-app .tb-chiprow .tb-chip { border-radius: 8px !important; border: 1px solid #e5e8eb !important; background: #fff !important; color: #4e5968 !important; box-shadow: none !important; }
+.tb-app .tb-chiprow .tb-chip[aria-pressed="true"] { border-color: #191f28 !important; color: #191f28 !important; font-weight: 600; }
+.tb-app .tb-chiprow .tb-chip small { color: #8b95a1 !important; }
+@media (max-width: 1023px) {
+  .tb-app .tb-fcard { border: 1px solid #e5e8eb !important; border-radius: 12px !important; box-shadow: none !important; background: #fff !important; overflow: hidden; }
+  .tb-app .tb-ftrend { border: 1px solid #e5e8eb !important; border-radius: 12px !important; box-shadow: none !important; background: #fff !important; }
+}
+.tb-app .tb-fcard-band { background: #e8f6f1 !important; color: #0f9d78 !important; font-weight: 600; border: 0 !important; }
+.tb-app .tb-fcard-band.ai-band { background: #f2f4f6 !important; color: #4e5968 !important; }
+.tb-app .tb-fcard .tb-fmore { color: #0f9d78 !important; text-decoration: none !important; font-weight: 600; font-size: .8125rem; }
+.tb-app .tb-fprice strong, .tb-app .tb-fprice b { color: #191f28; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.tb-app .tb-fprice small { color: #8b95a1; }
+.tb-app .tb-fbook-row { border-top: 1px solid #f2f4f6 !important; background: #fff !important; }
+.tb-app .tb-fbook { color: #191f28 !important; font-weight: 600; text-decoration: none !important; }
+.tb-app .tb-ret-again { border-radius: 8px !important; border: 1px solid #e5e8eb !important; background: #fff !important; color: #4e5968 !important; }
+.tb-app .tb-leg-head b { color: #191f28; }
+.tb-app .tb-leg-air { color: #4e5968; font-weight: 600; }
+.tb-app .tb-ftimes strong { color: #191f28; font-variant-numeric: tabular-nums; }
+.tb-app .tb-apt { color: #8b95a1; }
+/* 가격 흐름 · AI 추천 3편 */
+.tb-app .tb-ftrend-head h2, .tb-app .tb-ftrend-head h3, .tb-app .tb-ftrend-head strong { color: #191f28; font-weight: 700; }
+.tb-app .tb-ftrend-sub { color: #6b7684; }
+.tb-app .tb-fpicks { border: 1px solid #e5e8eb !important; border-radius: 12px !important; box-shadow: none !important; }
+.tb-app .tb-fpick-n { background: #0f9d78 !important; color: #fff !important; }
+.tb-app .tb-fpick-tags em, .tb-app .tb-fpick-tags span { border-radius: 6px; background: #e8f6f1 !important; color: #0f9d78 !important; border: 0 !important; }
+.tb-app .tb-fpick-go { border-radius: 8px !important; border: 1px solid #e5e8eb !important; background: #fff !important; color: #191f28 !important; }
+.tb-app .tb-fpick-price b, .tb-app .tb-fpick-price strong { color: #191f28; }
+.tb-app .tb-fpicks-all { color: #4e5968; }
+.tb-app .tb-results .tb-fbar-wrap .tb-chiprow .tb-chip, .tb-app .tb-results .tb-fbar-wrap .tb-chiprow .tb-chip.two { background: #fff !important; border: 1px solid #e5e8eb !important; color: #4e5968 !important; }
+.tb-app .tb-results .tb-fbar-wrap .tb-chiprow .tb-chip[aria-pressed="true"], .tb-app .tb-results .tb-fbar-wrap .tb-chiprow .tb-chip.two[aria-pressed="true"] { background: #fff !important; border-color: #191f28 !important; color: #191f28 !important; }
+.tb-app .tb-results .tb-chiprow .tb-chip[aria-pressed="true"] span { color: #191f28 !important; }
+.tb-app .tb-results .tb-rlist.pad { border-top-color: #e5e8eb !important; }
