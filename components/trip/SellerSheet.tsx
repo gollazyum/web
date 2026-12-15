@@ -1,5 +1,6 @@
 "use client";
 
+import { site } from "@/lib/site";
 import { endDot } from "@/lib/stay-reason";
 import { VibeTag } from "./VibeTag";
 import { SellerBadge } from "./SellerBadge";
@@ -313,7 +314,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
   const usual = rows?.length && state?.status === "ok" ? <UsualPrice token={hotel.token} stars={hotel.stars} adults={query.adults} checkIn={query.checkIn} nights={nights} current={rows[0].cost} peers={peers} kids={(query.childAges?.length ?? 0) > 0 || (query.rooms ?? 1) > 1} /> : null;
   const watch = rows?.length && state?.status === "ok" ? <BookedWatch hotel={hotel} query={query} rows={rows} /> : null;
   const failNote = failed && rows?.length ? <p className="tb-note">{searchErrorMessage(state.status === "ok" ? null : state.status)}</p> : null;
-  const priceNote = affiliateNoticeOn() ? <p className="tb-note">일부 예약처에서 제휴 수수료를 받을 수 있지만, 내는 금액은 같아요.</p> : null;
+  const priceNote = affiliateNoticeOn() ? <p className="tb-note tb-aff-note">{site.affiliateNote}</p> : null;
   const topicSec = topics.length > 0 && (
     <section className="tb-detail-sec">
       <h3>후기에서 많이 나온 이야기</h3>
@@ -445,6 +446,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
                 </a>
               </div>
             ) : null}
+            {best ? priceNote : null}
             {rows ? (
               <>
                 {/* 찜 + 가격 지켜보기를 한 버튼으로 (2026-11-27 PR 3/3). 찜하면 홈 '내 가격 지킴이'·지켜보기에 바로 보인다 */}
@@ -455,7 +457,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
               </>
             ) : null}
             {watch}
-            {priceNote}
+            {best ? null : priceNote}
           </div>
         </aside>
       </div>

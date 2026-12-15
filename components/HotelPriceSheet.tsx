@@ -1,5 +1,6 @@
 "use client";
 
+import { site } from "@/lib/site";
 import { mapUrl } from "@/lib/maps";
 import { useEffect, useRef, useState } from "react";
 import { MochiStars, ratingTier } from "./MochiMarks";
@@ -187,7 +188,7 @@ export function HotelPriceSheet({ hotel, query, nights, prices, summary, onRetry
             {prices?.kind === "loading" && <span className="dots"> 더 불러오는 중</span>}
           </h3>
           <p className="ps-terms">객실·취소·조식 조건은 사이트마다 달라요</p>
-          {affiliate && agodaRow && <p className="ps-aff">아고다 링크는 제휴 링크라 예약 시 TripHint가 수수료를 받을 수 있어요.</p>}
+          {affiliate && agodaRow && <p className="ps-aff">{site.affiliateNote}</p>}
           {rows.length > 0 && (
             <ul className="ps-sources">
               {rows.filter((s) => allSites || first.has(s.name)).map((s) => {

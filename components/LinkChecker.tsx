@@ -344,7 +344,7 @@ function RouteList({ url }: { url: URL }) {
       <p className="result-note">
         아고다는 들어온 경로에 따라 같은 방도 가격이 달라질 수 있어요. 링크를 새 탭으로 열어 결제 직전 총액을 확인해 보세요.
         가격과 예약은 아고다에서 확인·진행돼요.
-        {AFFILIATE_CID && " TripHint 제휴 링크로 예약하면 TripHint가 수수료를 받을 수 있어요."}
+        {AFFILIATE_CID && ` ${site.affiliateNote}`}
         {site.instagramUrl && (
           <>
             {" "}
