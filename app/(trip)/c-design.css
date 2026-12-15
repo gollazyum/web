@@ -453,3 +453,27 @@
 }
 .tb-app .tb-results .tb-top3 .tb-top3-head { align-items: center; }
 .tb-app .tb-results .tb-top3 .tb-top3-head h2 { font-size: 1.125rem !important; font-weight: 700; }
+/* ---------- 8차: 정렬·필터 창 (시안 C 67회차 ②) ----------
+   주 버튼 '적용하기'는 그린, '해제하기'는 흰 바탕 회색 선, 고른 칸은 초록 선 + 연초록 바탕,
+   칸 모서리 8, 정렬 고른 줄은 초록 글자·초록 체크, 제목은 먹색 */
+.tb-app .tb-ffoot { border-top-color: #e5e8eb !important; }
+.tb-app .tb-ffoot .tb-cta { background: #0f9d78 !important; border-color: #0f9d78 !important; color: #fff !important; border-radius: 12px !important; font-weight: 600; }
+.tb-app .tb-ffoot .tb-btn { background: #fff !important; border: 1px solid #e5e8eb !important; color: #4e5968 !important; border-radius: 12px !important; font-weight: 600; }
+.tb-app .tb-fsheet-title { color: #191f28; font-weight: 700; letter-spacing: -.02em; }
+.tb-app .tb-fsheet-title small, .tb-app .tb-fpanel h3 small { color: #8b95a1; font-weight: 400; }
+.tb-app .tb-fpanel h3 { color: #191f28; font-size: 1rem; font-weight: 700; }
+.tb-app .tb-fpanel section + section, .tb-app .tb-fpanel .tb-frow { border-top-color: #f2f4f6 !important; }
+.tb-app .tb-fbox, .tb-app .tb-fpanel .tb-chip { border-radius: 8px !important; border: 1px solid #e5e8eb !important; background: #fff !important; color: #4e5968 !important; box-shadow: none !important; }
+.tb-app .tb-fbox[aria-pressed="true"], .tb-app .tb-fpanel .tb-chip[aria-pressed="true"] { border-color: #0f9d78 !important; background: #e8f6f1 !important; color: #0f9d78 !important; font-weight: 600; }
+.tb-app .tb-fbox:disabled { color: #c5ccd3 !important; background: #f9fafb !important; }
+.tb-app .tb-basis { border-radius: 8px; background: #f2f4f6; }
+.tb-app .tb-basis button { border-radius: 6px; color: #6b7684; }
+.tb-app .tb-basis button[aria-pressed="true"] { color: #191f28; font-weight: 600; }
+.tb-app .tb-fopt[aria-pressed="true"] { color: #191f28; font-weight: 600; }
+.tb-app .tb-fopt[aria-pressed="true"] i { background-color: #0f9d78 !important; border-color: #0f9d78 !important; }
+.tb-app .tb-sort-note { color: #6b7684; font-size: .8125rem; }
+.tb-app .tb-sortlist button { border-bottom-color: #f2f4f6 !important; color: #4e5968; }
+.tb-app .tb-sortlist button[aria-pressed="true"] { color: #0f9d78 !important; font-weight: 600; }
+.tb-app .tb-sortlist button[aria-pressed="true"] span { color: #0f9d78; }
+.tb-app .tb-fpop { border: 1px solid #e5e8eb !important; border-radius: 12px !important; box-shadow: 0 8px 24px rgba(25, 31, 40, .12) !important; }
+.tb-app .tb-freset { color: #4e5968; }
