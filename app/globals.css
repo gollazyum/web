@@ -5232,11 +5232,6 @@ body:has(.compare-bar) .hcards {
     font-size: var(--fs-aux);
   }
 }
-@media (max-width: 400px) {
-  .pg-nav a[href="/trips"] {
-    display: none;
-  }
-}
 /* 약관·개인정보: 글이 많은 화면이라 본문 폭 780 */
 .pg .legal {
   flex: 1;
@@ -5360,7 +5355,7 @@ body:has(.compare-bar) .hcards {
   font-size: var(--fs-body);
   color: var(--tb-sub);
 }
-/* 주 버튼: 먹색 알약 48px */
+/* 주 버튼: 여행 앱과 같은 초록 48px, 모서리 12 (시안 C) */
 .nf a.nf-home,
 .nf a.nf-home:hover {
   display: inline-flex;
@@ -5368,8 +5363,8 @@ body:has(.compare-bar) .hcards {
   justify-content: center;
   height: 48px;
   padding: 0 var(--sp-6);
-  border-radius: var(--r-pill);
-  background: var(--tb-ink);
+  border-radius: 12px;
+  background: #0f9d78;
   color: #fff;
   font-weight: 600;
   font-size: var(--fs-body);
@@ -5395,8 +5390,8 @@ body:has(.compare-bar) .hcards {
 .nf-places button {
   min-height: 44px;
   padding: 0 var(--sp-5);
-  border-radius: var(--r-pill);
-  border: 1px solid var(--tb-line);
+  border-radius: 8px;
+  border: 1px solid #e5e8eb;
   background: var(--tb-card);
   color: var(--tb-ink);
   font: inherit;
@@ -5406,7 +5401,8 @@ body:has(.compare-bar) .hcards {
   transition: border-color var(--dur-fast) ease;
 }
 .nf-places button:hover {
-  border-color: var(--tb-ink);
+  border-color: #b0b8c1;
+  background: #f9fafb;
 }
 
 /* 머리글: 메뉴 글자가 두 줄로 꺾이지 않게, 아주 좁은 화면(≤320px)에서는 '가칭' 표시를 숨긴다 */
