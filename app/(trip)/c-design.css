@@ -273,7 +273,7 @@
 .tb-bw-ghost-m { flex: 1; min-width: 0; }
 .tb-bw-ghost-r { text-align: right; }
 .tb-bw-ghost b { color: #4e5968; font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.tb-bw-ghost-m small { color: #d9730d; font-size: .75rem; }
+.tb-bw-ghost-m small { color: #6b7684; font-size: .75rem; }
 .tb-bw-ghost-r small { color: #0f9d78; font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tb-bw-empty h2 { margin: 0; color: #191f28; font-size: 1.3125rem; font-weight: 700; letter-spacing: -.03em; }
 .tb-bw-empty > p { margin: 8px 0 0; color: #4e5968; font-size: .90625rem; line-height: 1.6; word-break: keep-all; }
@@ -542,3 +542,11 @@
 .tb-app .tb-sec .tb-sec-sub { margin: -4px 0 12px; color: #8b95a1; font-size: .8125rem; }
 .tb-app .tb-place-price.none { min-height: 1.2em; display: block; }
 .tb-app .tb-places small { color: #8b95a1 !important; }
+/* ---------- 15차: 마이 자주 묻는 질문을 다른 목록과 같은 모양으로 ---------- */
+.tb-app .tb-myc .tb-faq { margin-top: 32px !important; }
+.tb-app .tb-myc .tb-faq .tb-h3 { margin: 0 0 2px !important; color: #6b7684 !important; font-size: .8125rem !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+.tb-app .tb-myc .tb-faq details { border-top: 0 !important; border-bottom: 1px solid #f2f4f6 !important; padding: 0 !important; }
+.tb-app .tb-myc .tb-faq summary { min-height: 56px; padding: 13px 0 !important; color: #191f28 !important; font-size: .9375rem !important; font-weight: 600 !important; word-break: keep-all; }
+.tb-app .tb-myc .tb-faq summary::after { width: 7px !important; height: 7px !important; border-right-width: 1.5px !important; border-bottom-width: 1.5px !important; border-color: #b0b8c1 !important; margin-right: 5px !important; }
+.tb-app .tb-myc .tb-faq summary:focus-visible { outline: 2px solid #191f28; outline-offset: 2px; }
+.tb-app .tb-myc .tb-faq details p { margin: -2px 0 16px !important; color: #4e5968 !important; font-size: .875rem !important; line-height: 1.65 !important; word-break: keep-all; }

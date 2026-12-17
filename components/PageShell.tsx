@@ -16,9 +16,8 @@ export function PageHeader() {
           <Wordmark height={22} />
         </Link>
         <nav className="pg-nav" aria-label="메뉴">
+          {/* 여행 앱 아래 탭과 같은 3개 (2026-12-17) */}
           <Link href="/">홈</Link>
-          <Link href="/browse">둘러보기</Link>
-          <Link href="/chat">도우미</Link>
           <Link href="/trips">지켜보기</Link>
           <Link href="/my">마이</Link>
         </nav>
