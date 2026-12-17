@@ -1324,6 +1324,8 @@ export function TripApp() {
               <HomeLows onOpen={(token, q) => router.push(hotelHref(token, q))} />
               <section className="tb-sec">
                 <h2>지금 많이 찾는 관심 여행지</h2>
+                {/* 가격 기록이 없는 도시가 있으면 안내는 제목 아래 한 번만 (카드마다 같은 문장을 되풀이하지 않는다) */}
+                {placesByPrice.some((p) => !cityPrice(p.name)) && <p className="tb-sec-sub">도시를 누르면 그 도시 숙소의 총액을 바로 찾아 드려요</p>}
                 <div className="tb-places r43">
                   {placesByPrice.map((p) => (
                     <button key={p.name} type="button" onClick={() => placeStay(p.name)}>
@@ -1350,7 +1352,7 @@ export function TripApp() {
                         {/* 홈 검색 칸과 같은 조건의 가격 기록이 있는 도시만 금액을 쓴다. 없으면 같은 높이에 회색 안내 (다른 날짜 가격을 쓰지 않는다) */}
                         {(() => {
                           const c = cityPrice(p.name);
-                          if (!c) return <em className="tb-place-price none">가격은 검색하면 바로 보여 드려요</em>;
+                          if (!c) return <em className="tb-place-price none" aria-hidden />;
                           return (
                             <em className="tb-place-price">
                               {homeCond ? nightsOf({ checkIn: homeCond.checkIn, checkOut: homeCond.checkOut }) : 2}박 총액 {won(c.from)}부터

@@ -538,3 +538,7 @@
 .tb-app .tb-fd-leg h3 { color: #191f28; font-weight: 700; }
 .tb-app .tb-fd-leg h3 span { color: #6b7684; font-weight: 400; }
 .tb-app .tb-fd-note { color: #6b7684; }
+/* ---------- 14차: 홈 여행지 카드 안내 한 번만 ---------- */
+.tb-app .tb-sec .tb-sec-sub { margin: -4px 0 12px; color: #8b95a1; font-size: .8125rem; }
+.tb-app .tb-place-price.none { min-height: 1.2em; display: block; }
+.tb-app .tb-places small { color: #8b95a1 !important; }
