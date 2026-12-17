@@ -2384,7 +2384,7 @@ const MY_MENU = [
   { id: "my-sum", label: "지켜보는 예약" },
   { id: "my-alert", label: "알림" },
   { id: "my-set", label: "설정" },
-  { id: "my-help", label: "고객센터" },
+  { id: "my-help", label: "도움말" },
   { id: "my-clear", label: "이 기기에 저장된 기록" },
 ];
 function MyNav() {
