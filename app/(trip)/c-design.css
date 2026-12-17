@@ -529,3 +529,12 @@
 .tb-app .tb-home .tb-trust strong { color: #191f28; font-weight: 600; }
 .tb-app .tb-home .tb-trust span { color: #6b7684; }
 .tb-app .tb-trust-sellers { color: #8b95a1; }
+/* ---------- 13차: 항공권 상세 창 (시안 C) ----------
+   예약처로 가는 버튼은 숙소 상세와 같이 그린, 오는 편 후보 사이 점선 대신 얇은 회색 선 */
+.tb-app .tb-book-bar-go { background: #0f9d78 !important; border-color: #0f9d78 !important; color: #fff !important; border-radius: 12px !important; font-weight: 600; }
+.tb-app .tb-fd-back + .tb-fd-back { border-top: 1px solid #f2f4f6 !important; border-top-style: solid !important; }
+.tb-app .tb-fd-back { border-bottom: 0 !important; }
+.tb-app .tb-fd-back-top > span { color: #191f28; font-weight: 600; }
+.tb-app .tb-fd-leg h3 { color: #191f28; font-weight: 700; }
+.tb-app .tb-fd-leg h3 span { color: #6b7684; font-weight: 400; }
+.tb-app .tb-fd-note { color: #6b7684; }
