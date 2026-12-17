@@ -11,7 +11,7 @@ import { airportChips, FLIGHT_FAIL_TITLE, FLIGHT_NONE_TITLE, nearDateChips, rout
 import { unknownPlace } from "@/lib/place-check";
 import { brand, BRAND_NAME } from "@/lib/brand";
 import { today as localToday } from "@/lib/dates";
-import { COMPARED_VENDOR_NAMES, HOTEL_SELLERS_PENDING, sellerSearchUrl } from "@/lib/hotel-sellers";
+import { HOTEL_SELLERS_PENDING, sellerSearchUrl } from "@/lib/hotel-sellers";
 import type { HotelOption } from "@/lib/hotels";
 import { EMPTY_PROFILE, profileLines, readSaved, TASTE_KEY, withProfile, type TasteProfile, type TasteSaved, type TasteStatus } from "@/lib/taste";
 import { bizItems, site } from "@/lib/site";
@@ -1372,8 +1372,7 @@ export function TripApp() {
                   </li>
                 ))}
               </ul>
-              {/* 실제로 가격을 받아 견주는 예약처 (lib/hotel-sellers.ts 허용 목록과 같다) */}
-              <p className="tb-trust-sellers">비교하는 예약처: {COMPARED_VENDOR_NAMES.join(" · ")}</p>
+              {/* 비교하는 예약처 목록은 검색 칸 바로 아래 한 줄(HomeSheet)에만 둔다 (같은 목록이 두 번 보이지 않게) */}
               {HOTEL_SELLERS_PENDING.length > 0 && <p className="tb-trust-sellers sub">국내 예약처는 준비 중이에요</p>}
               <TripFooter />
             </main>

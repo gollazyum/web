@@ -514,3 +514,18 @@
 .tb-app .tb-results .tb-fbar-wrap .tb-chiprow .tb-chip[aria-pressed="true"], .tb-app .tb-results .tb-fbar-wrap .tb-chiprow .tb-chip.two[aria-pressed="true"] { background: #fff !important; border-color: #191f28 !important; color: #191f28 !important; }
 .tb-app .tb-results .tb-chiprow .tb-chip[aria-pressed="true"] span { color: #191f28 !important; }
 .tb-app .tb-results .tb-rlist.pad { border-top-color: #e5e8eb !important; }
+/* ---------- 12차: 홈 정리 (시안 C) ----------
+   숙소/항공권 탭은 먹색 채움 대신 흰 바탕 + 먹색 선, 아래 안내 상자 위 굵은 먹색 선은 회색 선,
+   검색 칸 아래 체크 줄은 회색 글자 + 초록 체크 */
+.tb-app .tb-kind-tab { border-radius: 10px !important; border: 1px solid #e5e8eb !important; background: #fff !important; color: #4e5968 !important; box-shadow: none !important; }
+.tb-app .tb-kind-tab[aria-selected="true"] { border-color: #191f28 !important; color: #191f28 !important; font-weight: 600; background: #fff !important; }
+.tb-app .tb-kind-tab .tb-kind-ic { background: #f2f4f6 !important; color: #191f28 !important; }
+.tb-app .tb-kind-tab[aria-selected="true"] .tb-kind-ic { background: #e8f6f1 !important; color: #0f9d78 !important; }
+.tb-app .tb-hs-sites { color: #8b95a1; }
+.tb-app .tb-hs-sites b { color: #4e5968; font-weight: 600; }
+.tb-app .tb-hs-trust li { color: #6b7684; }
+.tb-app .tb-hs-trust li span { color: #0f9d78; }
+.tb-app .tb-home .tb-trust { border-top: 1px solid #e5e8eb !important; border-radius: 0 !important; }
+.tb-app .tb-home .tb-trust strong { color: #191f28; font-weight: 600; }
+.tb-app .tb-home .tb-trust span { color: #6b7684; }
+.tb-app .tb-trust-sellers { color: #8b95a1; }
