@@ -9,7 +9,7 @@ import { readAiCount, readBigText, setBigText } from "@/lib/ui-prefs";
 import { droppedOf, startRegister, useWatches } from "./BookingWatch";
 import { useLocalBookings } from "./BookingRegister";
 
-// 마이 탭 (시안 C 65회차): 지켜보는 예약 요약 · 예약 등록 · 알림 · 설정(취향·큰 글씨·AI 상담) · 고객센터
+// 마이 탭 (시안 C 65회차): 지켜보는 예약 요약 · 예약 등록 · 알림 · 설정(취향·큰 글씨·AI 상담) · 도움말
 export function MySettings({ tasteSummary, onTaste, onTrips }: { tasteSummary: string; onTaste: () => void; onTrips: () => void }) {
   const [big, setBig] = useState(false);
   const [aiCount, setAiCount] = useState(0);
@@ -115,7 +115,7 @@ export function MySettings({ tasteSummary, onTaste, onTrips }: { tasteSummary: s
       </section>
 
       <section className="tb-myc-group" id="my-help">
-        <h2>고객센터</h2>
+        <h2>도움말</h2>
         <a className="tb-myc-row" href={`mailto:${site.contactEmail}`}>
           <span>
             <strong>문의하기</strong>
