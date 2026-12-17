@@ -555,3 +555,12 @@
 .tb-app .tb-chat-top small { color: #6b7684 !important; font-weight: 400 !important; }
 .tb-app .tb-taste-card .tb-btn.dark { background: #fff !important; color: #191f28 !important; border: 1px solid #e5e8eb !important; font-weight: 600 !important; border-radius: 8px !important; }
 .tb-app .tb-taste-card .tb-btn.dark:hover { background: #f9fafb !important; }
+/* ---------- 18차: 카카오톡·인스타그램 안 브라우저 안내 ---------- */
+.tb-app .tb-inapp { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 20px; background: #f2f4f6; border-bottom: 1px solid #e5e8eb; }
+.tb-app .tb-inapp p { flex: 1; min-width: 0; margin: 0; display: grid; gap: 2px; }
+.tb-app .tb-inapp strong { color: #191f28; font-size: .8125rem; font-weight: 600; }
+.tb-app .tb-inapp p span { color: #4e5968; font-size: .75rem; line-height: 1.5; word-break: keep-all; }
+.tb-app .tb-inapp-act { flex: none; display: flex; align-items: center; gap: 4px; }
+.tb-app .tb-inapp-go { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid #e5e8eb; border-radius: 8px; background: #fff; color: #191f28; font-size: .8125rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tb-app .tb-inapp-x { min-height: 36px; padding: 0 8px; border: 0; background: none; color: #6b7684; font: inherit; font-size: .8125rem; cursor: pointer; }
+.tb-app .tb-inapp-go:focus-visible, .tb-app .tb-inapp-x:focus-visible { outline: 2px solid #191f28; outline-offset: 2px; }

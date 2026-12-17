@@ -10,6 +10,7 @@ import { flightAirports, labelForCode, loadAirports, searchCities, searchPlaces 
 import { airportChips, FLIGHT_FAIL_TITLE, FLIGHT_NONE_TITLE, nearDateChips, routeChips } from "@/lib/flight-next";
 import { unknownPlace } from "@/lib/place-check";
 import { brand, BRAND_NAME } from "@/lib/brand";
+import { InAppNotice } from "@/components/trip/InAppNotice";
 import { today as localToday } from "@/lib/dates";
 import { HOTEL_SELLERS_PENDING, sellerSearchUrl } from "@/lib/hotel-sellers";
 import type { HotelOption } from "@/lib/hotels";
@@ -1242,6 +1243,7 @@ export function TripApp() {
 
   return (
     <div className="tb-app">
+      <InAppNotice />
       <div className={`tb-main${split ? " split aichat ai3" : ""}${split && !chatStay ? " nopanel" : ""}${tab === "home" && !homeMsg ? " home" : ""}${tab === "home" && homeMsg?.t === "flight" ? " flight" : ""}${mapview ? ` mapview v-${rview}` : ""}${tab === "hotel" ? " hotelpage" : ""}${tab === "browse" ? " browse" : ""}${panelOn ? " withpanel" : ""}`}>
         {tab === "home" &&
           (homeMsg ? (
