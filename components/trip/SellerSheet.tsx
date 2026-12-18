@@ -314,6 +314,44 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
   const usual = rows?.length && state?.status === "ok" ? <UsualPrice token={hotel.token} stars={hotel.stars} adults={query.adults} checkIn={query.checkIn} nights={nights} current={rows[0].cost} peers={peers} kids={(query.childAges?.length ?? 0) > 0 || (query.rooms ?? 1) > 1} /> : null;
   const watch = rows?.length && state?.status === "ok" ? <BookedWatch hotel={hotel} query={query} rows={rows} /> : null;
   const failNote = failed && rows?.length ? <p className="tb-note">{searchErrorMessage(state.status === "ok" ? null : state.status)}</p> : null;
+  // 예약처에서 가격이 다르게 보일 때·링크가 안 열릴 때 (2026-12-18, 개선안 v89·v90 참고).
+  // 접혀 있다가 누르면 자주 있는 이유 3가지 + 다시 확인 + 이 창에서 열기
+  const recheckNow = () => {
+    if (Date.now() - lastRecheck.current < 60_000) return;
+    lastRecheck.current = Date.now();
+    setAgain((n) => n + 1);
+  };
+  const helpBest = rows?.length && state?.status === "ok" ? rows[0] : null;
+  const diffHelp = helpBest ? (
+    <details className="tb-diff-help">
+      <summary>예약처에서 가격이 다르게 보이나요?</summary>
+      <ol>
+        <li>
+          <b>확인한 뒤 가격이 바뀌었어요</b>
+          <span>예약처 가격은 수시로 바뀌어요. 결제 화면의 총액이 실제로 내는 금액이에요.</span>
+        </li>
+        <li>
+          <b>같은 요금이 다 팔렸어요</b>
+          <span>같은 방·같은 취소 조건 요금이 매진되면 다음 요금이 보여요.</span>
+        </li>
+        <li>
+          <b>결제 단계에서 더해지는 게 있어요</b>
+          <span>숙박세, 현지 통화 결제 환율, 카드 수수료, 조식 같은 추가 선택이에요.</span>
+        </li>
+      </ol>
+      <div className="tb-diff-act">
+        {!capped && (
+          <button type="button" className="tb-diff-btn" onClick={recheckNow}>
+            지금 다시 확인하기
+          </button>
+        )}
+        <a className="tb-diff-btn" data-out="stay" href={helpBest.href} rel={linkRel(helpBest.key)}>
+          예약처가 안 열리면 이 창에서 열기
+        </a>
+      </div>
+      <p>결제 금액, 환불, 변경은 예약처가 정해요. TripHint는 결제 내역을 볼 수 없어요.</p>
+    </details>
+  ) : null;
   const priceNote = affiliateNoticeOn() ? <p className="tb-note tb-aff-note">{site.affiliateNote}</p> : null;
   const topicSec = topics.length > 0 && (
     <section className="tb-detail-sec">
@@ -447,6 +485,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
               </div>
             ) : null}
             {best ? priceNote : null}
+            {best ? diffHelp : null}
             {rows ? (
               <>
                 {/* 찜 + 가격 지켜보기를 한 버튼으로 (2026-11-27 PR 3/3). 찜하면 홈 '내 가격 지킴이'·지켜보기에 바로 보인다 */}
@@ -524,6 +563,7 @@ export function SellerBody({ hotel, query, saved, onSave, onGo, reason, onSimila
       )}
       {failNote}
       {priceNote}
+      {diffHelp}
       {topicSec}
       {nearSec}
       {askSec}

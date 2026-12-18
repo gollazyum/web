@@ -564,3 +564,20 @@
 .tb-app .tb-inapp-go { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid #e5e8eb; border-radius: 8px; background: #fff; color: #191f28; font-size: .8125rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .tb-app .tb-inapp-x { min-height: 36px; padding: 0 8px; border: 0; background: none; color: #6b7684; font: inherit; font-size: .8125rem; cursor: pointer; }
 .tb-app .tb-inapp-go:focus-visible, .tb-app .tb-inapp-x:focus-visible { outline: 2px solid #191f28; outline-offset: 2px; }
+/* ---------- 19차: 예약처에서 가격이 다르게 보일 때 ---------- */
+.tb-app .tb-diff-help { margin: 12px 0 0; border: 1px solid #e5e8eb; border-radius: 12px; background: #fff; }
+.tb-app .tb-diff-help summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 12px 16px; color: #4e5968; font-size: .875rem; font-weight: 600; cursor: pointer; }
+.tb-app .tb-diff-help summary::-webkit-details-marker { display: none; }
+.tb-app .tb-diff-help summary::after { content: ""; flex: none; width: 7px; height: 7px; border-right: 1.5px solid #b0b8c1; border-bottom: 1.5px solid #b0b8c1; transform: rotate(45deg); margin-right: 4px; transition: transform .15s; }
+.tb-app .tb-diff-help[open] summary::after { transform: rotate(-135deg); }
+.tb-app .tb-diff-help summary:focus-visible { outline: 2px solid #191f28; outline-offset: 2px; border-radius: 12px; }
+.tb-app .tb-diff-help ol { margin: 0; padding: 0 16px; list-style: none; counter-reset: d; display: grid; gap: 12px; }
+.tb-app .tb-diff-help li { counter-increment: d; display: grid; grid-template-columns: 20px 1fr; column-gap: 8px; row-gap: 2px; }
+.tb-app .tb-diff-help li::before { content: counter(d); grid-row: span 2; width: 20px; height: 20px; border-radius: 6px; background: #f2f4f6; color: #4e5968; font-size: .75rem; font-weight: 700; display: grid; place-items: center; }
+.tb-app .tb-diff-help li b { color: #191f28; font-size: .875rem; font-weight: 600; }
+.tb-app .tb-diff-help li span { color: #6b7684; font-size: .8125rem; line-height: 1.55; word-break: keep-all; }
+.tb-app .tb-diff-act { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 16px 0; }
+.tb-app .tb-diff-btn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid #e5e8eb; border-radius: 8px; background: #fff; color: #191f28; font: inherit; font-size: .8125rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.tb-app .tb-diff-btn:hover { background: #f9fafb; }
+.tb-app .tb-diff-btn:focus-visible { outline: 2px solid #191f28; outline-offset: 2px; }
+.tb-app .tb-diff-help > p { margin: 12px 16px 14px; color: #8b95a1; font-size: .75rem; line-height: 1.55; word-break: keep-all; }
