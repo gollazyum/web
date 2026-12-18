@@ -581,3 +581,14 @@
 .tb-app .tb-diff-btn:hover { background: #f9fafb; }
 .tb-app .tb-diff-btn:focus-visible { outline: 2px solid #191f28; outline-offset: 2px; }
 .tb-app .tb-diff-help > p { margin: 12px 16px 14px; color: #8b95a1; font-size: .75rem; line-height: 1.55; word-break: keep-all; }
+/* ---------- 22차: 예약처에서 돌아오면 '예약하셨나요?' ---------- */
+.tb-app .tb-back { position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-end; justify-content: center; }
+.tb-app .tb-back-dim { position: absolute; inset: 0; background: rgba(25, 31, 40, .45); }
+.tb-app .tb-back-card { position: relative; width: 100%; max-width: 480px; padding: 24px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 12px 12px 0 0; background: #fff; display: grid; gap: 8px; }
+@media (min-width: 600px) { .tb-app .tb-back { align-items: center; } .tb-app .tb-back-card { border-radius: 12px; padding-bottom: 20px; } }
+.tb-app .tb-back-card h2 { margin: 0; color: #191f28; font-size: 1.125rem; font-weight: 700; }
+.tb-app .tb-back-card p { margin: 0; color: #4e5968; font-size: .875rem; word-break: keep-all; }
+.tb-app .tb-back-card .tb-back-sub { margin-bottom: 8px; color: #6b7684; font-size: .8125rem; line-height: 1.55; }
+.tb-app .tb-back-yes { min-height: 52px; border: 0; border-radius: 12px; background: #0f9d78; color: #fff; font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; }
+.tb-app .tb-back-no { min-height: 48px; border: 0; border-radius: 12px; background: #fff; color: #4e5968; font: inherit; font-size: .9375rem; font-weight: 600; cursor: pointer; }
+.tb-app .tb-back-yes:focus-visible, .tb-app .tb-back-no:focus-visible { outline: 2px solid #191f28; outline-offset: 2px; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ALERT_MIN_WON, CAP_MESSAGE, DEVICE_MAX, kstLocalToMs, LATE_MESSAGE, tooLate, watchUntil } from "@/lib/booking-watch";
 import { HOTEL_SELLER_ALLOWLIST, linkRel, sellerDef, sellerSearchUrl, type HotelSellerKey } from "@/lib/hotel-sellers";
 import type { SellerRow } from "@/lib/hotels";
@@ -75,8 +75,84 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
   const [breakfast, setBreakfast] = useState<"" | "yes" | "no">("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // 예약처에 다녀온 뒤 '예약하셨나요?' (2026-12-18, Hopper·KAYAK의 돌아옴 질문 참고, 개선안 v48·v89).
+  // 예약처 링크를 누르고 15초 넘게 다른 곳에 있다가 돌아오면 한 번만 묻는다. 숙소마다 이 탭에서 한 번
+  const [back, setBack] = useState<{ key: string; cost: number } | null>(null);
+  const left = useRef<{ at: number; key: string; cost: number } | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if ((query.rooms ?? 1) > 1) return;
+    const askedKey = `tb-back-asked:${hotel.token}:${query.checkIn}`;
+    const asked = () => {
+      try {
+        return sessionStorage.getItem(askedKey) === "1";
+      } catch {
+        return true;
+      }
+    };
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('a[data-out="stay"]') as HTMLAnchorElement | null;
+      if (!a) return;
+      const row = rows.find((r) => r.href === a.href || r.href === a.getAttribute("href"));
+      left.current = { at: Date.now(), key: row?.key ?? rows[0]?.key ?? "", cost: row?.cost ?? rows[0]?.cost ?? 0 };
+    };
+    const onVis = () => {
+      if (document.visibilityState !== "visible" || !left.current || asked()) return;
+      if (Date.now() - left.current.at < 15_000) return;
+      const l = left.current;
+      left.current = null;
+      try {
+        sessionStorage.setItem(askedKey, "1");
+      } catch {
+        // 못 쓰면 이번만 묻는다
+      }
+      setBack({ key: l.key, cost: l.cost });
+    };
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [hotel.token, query.checkIn, query.rooms, rows]);
+  useEffect(() => {
+    if (!back) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setBack(null);
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [back]);
   // 객실 2개 이상 검색은 같은 조건의 가격을 받을 수 없어 받지 않는다 (아동은 나이까지 같이 조회한다)
   if ((query.rooms ?? 1) > 1) return null;
+  const backName = back ? (HOTEL_SELLER_ALLOWLIST.find((s) => s.key === back.key)?.ko ?? "예약처") : "";
+  const backSheet = back ? (
+    <div className="tb-back" role="dialog" aria-modal="true" aria-labelledby="tb-back-h">
+      <div className="tb-back-dim" onClick={() => setBack(null)} aria-hidden />
+      <div className="tb-back-card">
+        <h2 id="tb-back-h">{backName}에서 예약하셨나요?</h2>
+        <p>
+          {hotel.name} · {query.checkIn.slice(5).replace("-", ".")}–{query.checkOut.slice(5).replace("-", ".")}
+        </p>
+        <p className="tb-back-sub">무료취소로 예약했다면 마감 전까지 같은 조건 가격을 지켜보고, 내려가면 알려 드려요.</p>
+        <button
+          type="button"
+          className="tb-back-yes"
+          autoFocus
+          onClick={() => {
+            if (back.key) setVendor(back.key);
+            if (back.cost) setPrice(String(back.cost));
+            setOpen(true);
+            setBack(null);
+            requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+          }}
+        >
+          네, 예약했어요
+        </button>
+        <button type="button" className="tb-back-no" onClick={() => setBack(null)}>
+          아직이에요
+        </button>
+      </div>
+    </div>
+  ) : null;
 
   const until = watchUntil(query.checkIn, fcu ? kstLocalToMs(fcu) : null);
   const late = tooLate(query.checkIn, until, Date.now());
@@ -115,7 +191,8 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
 
   if (!open)
     return (
-      <div className="tb-bw-entry">
+      <div className="tb-bw-entry" ref={formRef}>
+        {backSheet}
         <button type="button" className="tb-bw-pill" onClick={() => setOpen(true)}>
           예약 등록하고 취소 기한까지 지켜보기
         </button>
@@ -123,6 +200,7 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
       </div>
     );
   return (
+    <div ref={formRef}>
     <form
       className="tb-bw-form"
       onSubmit={(e) => {
@@ -174,6 +252,7 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
         </button>
       )}
     </form>
+    </div>
   );
 }
 
