@@ -9,13 +9,47 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
+const PRIVACY_SUMMARY: { what: string; where: string; until: string }[] = [
+  { what: "최근 검색 조건, 담아 둔 숙소, 취향", where: "이 브라우저에만", until: "'기록 지우기'를 누르거나 정해진 기간이 지날 때까지" },
+  { what: "가격 지킴이에 등록한 예약 (숙소·날짜·인원·결제 총액·무료취소 마감, 기기 임의 번호)", where: "서버 (Supabase, 미국)", until: "체크아웃 30일 뒤 자동 삭제" },
+  { what: "가격 지킴이 알림", where: "서버 (사이트 안 알림함)", until: "90일 뒤 자동 삭제" },
+  { what: "알림용 이메일 (동의하고 직접 적은 경우만)", where: "서버, 발송은 Resend (미국)", until: "알림을 끄거나 '그만 받기'를 누르면 바로 삭제" },
+  { what: "예약 확인서 사진·글 (직접 올린 경우만)", where: "AI 분석 (Anthropic, 미국)", until: "분석 직후 폐기, 저장하지 않음" },
+  { what: "AI 대화 내용", where: "AI 답변 생성 (Anthropic, 미국)", until: "따로 저장하지 않음" },
+  { what: "제휴 링크 클릭 정보 (IP, 기기 정보, 누른 링크)", where: "Travelpayouts (홍콩)", until: "Travelpayouts 방침을 따름" },
+];
+
 export default function Privacy() {
   return (
     <div className="pg">
       <PageHeader />
       <main className="pg-wrap legal">
         <h1>개인정보처리방침</h1>
-        <p>{site.name}(이하 “서비스”)은 현재 회원가입 없이 이용할 수 있으며, 이름·연락처 등 개인정보를 직접 수집하지 않습니다.</p>
+        <p>{site.name}(이하 “서비스”)은 현재 회원가입 없이 이용할 수 있으며, 이름·전화번호 같은 개인정보를 받지 않습니다. 다만 이용자가 원해서 동의하고 직접 입력한 경우에만 가격 지킴이 알림용 이메일 주소를 저장합니다.</p>
+        {/* 한 장 요약 (2026-12-18). 아래 본문을 쉽게 정리한 것이라, 본문이 바뀌면 여기도 같이 고친다 */}
+        <section className="pv-sum" aria-labelledby="pv-sum-h">
+          <h2 id="pv-sum-h">한눈에 보기</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">무엇을</th>
+                <th scope="col">어디에</th>
+                <th scope="col">언제까지</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PRIVACY_SUMMARY.map((r) => (
+                <tr key={r.what}>
+                  <th scope="row">{r.what}</th>
+                  <td>{r.where}</td>
+                  <td>{r.until}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="pv-sum-no">받지 않는 정보: 이름, 전화번호, 예약번호, 카드번호, 여권번호</p>
+          <p className="pv-sum-note">이 표는 아래 본문을 쉽게 정리한 것이에요. 자세한 내용은 본문을 따라요.</p>
+        </section>
         <h2>브라우저에 저장하는 정보</h2>
         <p>
           {site.name}은 로그인 없이도 이어서 이용하실 수 있도록 최근 검색 조건(목적지·날짜·인원)과 그 조건으로 AI가 먼저 보여 드린 숙소(최대 하루), 보관함, 취향 설정을 이용자의
@@ -94,7 +128,7 @@ export default function Privacy() {
             "문의처는 서비스 오픈 시 안내됩니다."
           )}
         </p>
-        <p className="muted">시행일: 2026년 11월 17일</p>
+        <p className="muted">시행일: 2026년 11월 17일 · 고친 날: 2026년 12월 18일 (맨 위 한눈에 보기 추가, 첫 문장에 알림용 이메일 저장 사실 반영)</p>
       </main>
       <PageFooter />
     </div>

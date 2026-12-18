@@ -5416,3 +5416,22 @@ body:has(.compare-bar) .hcards {
   }
 }
 
+/* 개인정보처리방침 맨 위 한눈에 보기 (2026-12-18, 시안 C: 1px 선 · 모서리 12 · 회색 4단계) */
+.legal .pv-sum { margin: var(--sp-5) 0 var(--sp-6); padding: 20px; border: 1px solid #e5e8eb; border-radius: 12px; background: #fff; }
+.legal .pv-sum h2 { margin: 0 0 12px; font-size: 1.0625rem; }
+.legal .pv-sum table { width: 100%; border-collapse: collapse; font-size: .875rem; line-height: 1.55; }
+.legal .pv-sum th, .legal .pv-sum td { padding: 10px 8px; border-top: 1px solid #f2f4f6; text-align: left; vertical-align: top; word-break: keep-all; }
+.legal .pv-sum thead th { border-top: 0; color: #6b7684; font-size: .8125rem; font-weight: 600; }
+.legal .pv-sum tbody th { color: #191f28; font-weight: 600; width: 40%; }
+.legal .pv-sum td { color: #4e5968; }
+.legal .pv-sum-no { margin: 12px 0 0; color: #191f28; font-size: .875rem; font-weight: 600; }
+.legal .pv-sum-note { margin: 4px 0 0; color: #8b95a1; font-size: .8125rem; }
+@media (max-width: 599px) {
+  .legal .pv-sum { padding: 16px; }
+  .legal .pv-sum thead { display: none; }
+  .legal .pv-sum tr { display: grid; grid-template-columns: 1fr; padding: 10px 0; border-top: 1px solid #f2f4f6; }
+  .legal .pv-sum tbody tr:first-child { border-top: 0; }
+  .legal .pv-sum th, .legal .pv-sum td, .legal .pv-sum tbody th { padding: 0; border: 0; width: auto; }
+  .legal .pv-sum td { font-size: .8125rem; }
+  .legal .pv-sum td:last-child { color: #6b7684; }
+}
