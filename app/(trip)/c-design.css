@@ -592,3 +592,9 @@
 .tb-app .tb-back-yes { min-height: 52px; border: 0; border-radius: 12px; background: #0f9d78; color: #fff; font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; }
 .tb-app .tb-back-no { min-height: 48px; border: 0; border-radius: 12px; background: #fff; color: #4e5968; font: inherit; font-size: .9375rem; font-weight: 600; cursor: pointer; }
 .tb-app .tb-back-yes:focus-visible, .tb-app .tb-back-no:focus-visible { outline: 2px solid #191f28; outline-offset: 2px; }
+/* ---------- 23차: 가격 꼬리표 (예약처 확인 / 지난 확인 / 확인 전) ---------- */
+/* 먹색 꽉 찬 꼬리표가 목록마다 가장 진하게 보여 가격보다 눈에 먼저 들어왔다. 확인된 가격은 연초록, 나머지는 회색 단계로 */
+.tb-app .tb-ptag { padding: 3px 6px !important; border-radius: 6px !important; font-weight: 600 !important; }
+.tb-app .tb-ptag.ok { background: #e8f6f1 !important; color: #0f9d78 !important; border: 1px solid #e8f6f1 !important; }
+.tb-app .tb-ptag.past { background: #fff !important; color: #4e5968 !important; border: 1px solid #d1d6db !important; }
+.tb-app .tb-ptag.est { background: #fff !important; color: #6b7684 !important; border: 1px dashed #b0b8c1 !important; }
