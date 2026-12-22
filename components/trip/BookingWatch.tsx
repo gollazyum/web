@@ -78,7 +78,10 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
   // 예약처에 다녀온 뒤 '예약하셨나요?' (2026-12-18, Hopper·KAYAK의 돌아옴 질문 참고, 개선안 v48·v89).
   // 예약처 링크를 누르고 15초 넘게 다른 곳에 있다가 돌아오면 한 번만 묻는다. 숙소마다 이 탭에서 한 번
   const [back, setBack] = useState<{ key: string; cost: number } | null>(null);
-  const left = useRef<{ at: number; key: string; cost: number } | null>(null);
+  const left = useRef<{ at: number; key: string; cost: number; href: string; hidden: boolean } | null>(null);
+  // 예약처 페이지가 안 열렸을 때 (2026-12-22, 개선안 v90): 누르고 2.5초 지나도 이 화면이 그대로이거나(새 창 막힘),
+  // 15초 안에 금방 돌아오면(빈 화면·오류) 이 창에서 열기 / 다음으로 싼 예약처 / 괜찮아요
+  const [fail, setFail] = useState<{ key: string; href: string } | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if ((query.rooms ?? 1) > 1) return;
@@ -94,11 +97,38 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
       const a = (e.target as Element | null)?.closest?.('a[data-out="stay"]') as HTMLAnchorElement | null;
       if (!a) return;
       const row = rows.find((r) => r.href === a.href || r.href === a.getAttribute("href"));
-      left.current = { at: Date.now(), key: row?.key ?? rows[0]?.key ?? "", cost: row?.cost ?? rows[0]?.cost ?? 0 };
+      // 같은 창으로 여는 링크(이 창에서 열기)는 새 창 확인을 하지 않는다
+      if (a.target !== "_blank") return;
+      const l = { at: Date.now(), key: row?.key ?? rows[0]?.key ?? "", cost: row?.cost ?? rows[0]?.cost ?? 0, href: a.href, hidden: false };
+      left.current = l;
+      window.setTimeout(() => {
+        if (left.current === l && !l.hidden && document.visibilityState === "visible") showFail(l);
+      }, 2500);
+    };
+    const failKey = `tb-open-fail:${hotel.token}:${query.checkIn}`;
+    const showFail = (l: { key: string; href: string }) => {
+      try {
+        if (sessionStorage.getItem(failKey) === "1") return;
+        sessionStorage.setItem(failKey, "1");
+      } catch {
+        // 못 쓰면 이번만 보여 준다
+      }
+      setFail({ key: l.key, href: l.href });
     };
     const onVis = () => {
-      if (document.visibilityState !== "visible" || !left.current || asked()) return;
-      if (Date.now() - left.current.at < 15_000) return;
+      if (document.visibilityState === "hidden") {
+        if (left.current) left.current.hidden = true;
+        return;
+      }
+      if (!left.current) return;
+      if (Date.now() - left.current.at < 15_000) {
+        // 금방 돌아옴: 페이지가 잘 안 열렸을 수 있다
+        const l = left.current;
+        left.current = null;
+        if (l.hidden) showFail(l);
+        return;
+      }
+      if (asked()) return;
       const l = left.current;
       left.current = null;
       try {
@@ -116,11 +146,15 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
     };
   }, [hotel.token, query.checkIn, query.rooms, rows]);
   useEffect(() => {
-    if (!back) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setBack(null);
+    if (!back && !fail) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setBack(null);
+      setFail(null);
+    };
     document.addEventListener("keydown", esc);
     return () => document.removeEventListener("keydown", esc);
-  }, [back]);
+  }, [back, fail]);
   // 객실 2개 이상 검색은 같은 조건의 가격을 받을 수 없어 받지 않는다 (아동은 나이까지 같이 조회한다)
   if ((query.rooms ?? 1) > 1) return null;
   const backName = back ? (HOTEL_SELLER_ALLOWLIST.find((s) => s.key === back.key)?.ko ?? "예약처") : "";
@@ -149,6 +183,29 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
         </button>
         <button type="button" className="tb-back-no" onClick={() => setBack(null)}>
           아직이에요
+        </button>
+      </div>
+    </div>
+  ) : null;
+  const failName = fail ? (HOTEL_SELLER_ALLOWLIST.find((s) => s.key === fail.key)?.ko ?? "예약처") : "";
+  const nextRow = fail ? rows.find((r) => r.key !== fail.key) : undefined;
+  const nextName = nextRow ? (HOTEL_SELLER_ALLOWLIST.find((s) => s.key === nextRow.key)?.ko ?? "다른 예약처") : "";
+  const failSheet = fail ? (
+    <div className="tb-back" role="dialog" aria-modal="true" aria-labelledby="tb-fail-h">
+      <div className="tb-back-dim" onClick={() => setFail(null)} aria-hidden />
+      <div className="tb-back-card">
+        <h2 id="tb-fail-h">{failName} 페이지가 잘 열리지 않았나요?</h2>
+        <p className="tb-back-sub">브라우저가 새 창을 막았을 수 있어요. 잘못하신 게 아니에요. 이 창에서 바로 열면 돼요.</p>
+        <a className="tb-back-yes" data-out="stay" href={fail.href} rel={linkRel(fail.key as HotelSellerKey)} onClick={() => setFail(null)} autoFocus>
+          이 창에서 {failName} 열기
+        </a>
+        {nextRow && (
+          <a className="tb-back-alt" data-out="stay" href={nextRow.href} target="_blank" rel={linkRel(nextRow.key)} onClick={() => setFail(null)}>
+            {nextName}에서 {won(nextRow.cost)}으로 보기
+          </a>
+        )}
+        <button type="button" className="tb-back-no" onClick={() => setFail(null)}>
+          괜찮아요
         </button>
       </div>
     </div>
@@ -193,6 +250,7 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
     return (
       <div className="tb-bw-entry" ref={formRef}>
         {backSheet}
+        {failSheet}
         <button type="button" className="tb-bw-pill" onClick={() => setOpen(true)}>
           예약 등록하고 취소 기한까지 지켜보기
         </button>
@@ -201,6 +259,7 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
     );
   return (
     <div ref={formRef}>
+    {failSheet}
     <form
       className="tb-bw-form"
       onSubmit={(e) => {

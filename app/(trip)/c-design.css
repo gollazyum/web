@@ -598,3 +598,7 @@
 .tb-app .tb-ptag.ok { background: #e8f6f1 !important; color: #0f9d78 !important; border: 1px solid #e8f6f1 !important; }
 .tb-app .tb-ptag.past { background: #fff !important; color: #4e5968 !important; border: 1px solid #d1d6db !important; }
 .tb-app .tb-ptag.est { background: #fff !important; color: #6b7684 !important; border: 1px dashed #b0b8c1 !important; }
+/* ---------- 24차: 예약처 페이지가 안 열렸을 때 ---------- */
+.tb-app a.tb-back-yes { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.tb-app .tb-back-alt { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 1px solid #e5e8eb; border-radius: 12px; background: #fff; color: #191f28; font-size: .9375rem; font-weight: 600; text-decoration: none; }
+.tb-app .tb-back-alt:focus-visible { outline: 2px solid #191f28; outline-offset: 2px; }
