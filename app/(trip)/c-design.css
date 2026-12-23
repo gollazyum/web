@@ -610,3 +610,5 @@
 .tb-app .tb-empty-trip p { margin: 0 0 8px !important; color: #6b7684 !important; font-size: .8125rem !important; line-height: 1.55 !important; word-break: keep-all; }
 .tb-app .tb-watchpage .tb-empty-trip .tb-cta.small:not(.ghost), .tb-app .tb-empty-trip .tb-cta.small { background: #fff !important; color: #191f28 !important; border: 1px solid #e5e8eb !important; border-radius: 8px !important; box-shadow: none !important; min-height: 40px !important; font-size: .875rem !important; font-weight: 600 !important; }
 .tb-app .tb-watchpage .tb-empty-trip .tb-cta.small:not(.ghost):hover, .tb-app .tb-empty-trip .tb-cta.small:hover { background: #f9fafb !important; }
+/* ---------- 27차: 예약 등록 창은 내용 높이만큼 (첫 단계 아래 빈 공간 없애기) ---------- */
+.tb-app .tb-sheet.tall:has(.tb-breg) { min-height: 0 !important; }
