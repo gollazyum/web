@@ -612,3 +612,17 @@
 .tb-app .tb-watchpage .tb-empty-trip .tb-cta.small:not(.ghost):hover, .tb-app .tb-empty-trip .tb-cta.small:hover { background: #f9fafb !important; }
 /* ---------- 27차: 예약 등록 창은 내용 높이만큼 (첫 단계 아래 빈 공간 없애기) ---------- */
 .tb-app .tb-sheet.tall:has(.tb-breg) { min-height: 0 !important; }
+/* ---------- 28차: 읽어야 하는 작은 글씨 대비 올리기 (#8b95a1 3.0:1 → #6b7684 4.7:1, WCAG AA) ---------- */
+.tb-app .tb-note.tb-aff-note,
+.tb-app .tb-results-note,
+.tb-app .tb-srow-meta,
+.tb-app .tb-srow-price .tb-price-sub, .tb-app .tb-srow-price .tb-checked, .tb-app .tb-sellers-n,
+.tb-app .tb-diff-help > p,
+.tb-app .tb-sec .tb-sec-sub,
+.tb-app .tb-myc .tb-set-sub,
+.tb-app .tb-bw-sum .tb-bw-room,
+.tb-app .tb-pc-now small,
+.tb-app .tb-pc-chart figcaption,
+.tb-app .tb-pc-tag,
+.tb-app .tb-fprice small,
+.tb-app .tb-hs-sites { color: #6b7684 !important; }
