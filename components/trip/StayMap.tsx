@@ -419,7 +419,7 @@ export default function StayMap({ token, pins, ring, vibe, focus = null, tip = n
       const top = document.createElement("span");
       // 이번 검색에서 이 구역 안 확인 총액이 2곳 이상이면 평균을 함께 (없으면 분위기 이름만)
       const a = v.avg?.[z.id];
-      top.textContent = a ? `${k.emoji} ${k.label} · 평균 ${a}` : `${k.emoji} ${k.label}`;
+      top.textContent = a ? `${k.label} · 평균 ${a}` : k.label;
       const sub = document.createElement("small");
       sub.textContent = z.name;
       el.append(top, sub);
