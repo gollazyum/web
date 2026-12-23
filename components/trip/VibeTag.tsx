@@ -17,7 +17,8 @@ export function VibeTag({ gps, detail }: { gps: [number, number] | null | undefi
   return (
     <p className="tb-vibe-detail" style={{ ["--vc" as string]: v.color }}>
       <b>
-        {v.emoji} {v.label} · {z.name}
+        <i className="tb-vibe-emo" aria-hidden>{v.emoji} </i>
+        {v.label} · {z.name}
       </b>
       <span>{z.desc}</span>
       <small>참고용 동네 분위기예요 (상권 특성 기준)</small>
