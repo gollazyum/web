@@ -602,3 +602,11 @@
 .tb-app a.tb-back-yes { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .tb-app .tb-back-alt { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 1px solid #e5e8eb; border-radius: 12px; background: #fff; color: #191f28; font-size: .9375rem; font-weight: 600; text-decoration: none; }
 .tb-app .tb-back-alt:focus-visible { outline: 2px solid #191f28; outline-offset: 2px; }
+/* ---------- 26차: 지켜보기 빈 화면 — 초록 주 버튼은 '예약 등록하기' 하나만 ---------- */
+/* 찜한 숙소 빈 칸: 그림을 빼고, '숙소 찾으러 가기'는 흰 보조 버튼으로 */
+.tb-app .tb-empty-trip { padding: 24px 20px !important; gap: 6px !important; }
+.tb-app .tb-empty-trip > svg { display: none !important; }
+.tb-app .tb-empty-trip strong { color: #191f28 !important; font-size: .9375rem !important; font-weight: 600 !important; }
+.tb-app .tb-empty-trip p { margin: 0 0 8px !important; color: #6b7684 !important; font-size: .8125rem !important; line-height: 1.55 !important; word-break: keep-all; }
+.tb-app .tb-watchpage .tb-empty-trip .tb-cta.small:not(.ghost), .tb-app .tb-empty-trip .tb-cta.small { background: #fff !important; color: #191f28 !important; border: 1px solid #e5e8eb !important; border-radius: 8px !important; box-shadow: none !important; min-height: 40px !important; font-size: .875rem !important; font-weight: 600 !important; }
+.tb-app .tb-watchpage .tb-empty-trip .tb-cta.small:not(.ghost):hover, .tb-app .tb-empty-trip .tb-cta.small:hover { background: #f9fafb !important; }
