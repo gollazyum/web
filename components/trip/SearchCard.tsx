@@ -163,7 +163,7 @@ export function SearchCard({ kind, onKind, stay, flight, onStay, onFlight, ref, 
       {kind === "stay" ? (
         <>
           {/* P1-2: 도시·숙소 이름 추천 (공항 코드도 도시로). 없는 곳이면 「찾는 곳이 없어요」 + 인기 도시 */}
-          <div className="tb-sf tb-sf-air">
+          <div className="tb-sf tb-sf-air tb-sf-place">
             <PlaceInput value={s.place} onChange={(place) => setS({ ...s, place: place.slice(0, 60) })} label="어디로 가세요?" placeholder="도시, 지역, 숙소 이름" popular={HOME_PLACES.slice(0, 6).map((p) => p.name)} className="field" />
           </div>
           <div className="tb-sf-row">
