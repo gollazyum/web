@@ -626,3 +626,8 @@
 .tb-app .tb-pc-tag,
 .tb-app .tb-fprice small,
 .tb-app .tb-hs-sites { color: #6b7684 !important; }
+/* ---------- 29차: 숙소 상세 동네 분위기 상자 (이모지·색 띠 빼고 회색 상자) ---------- */
+.tb-app .tb-vibe-detail { background: #f2f4f6 !important; border: 0 !important; border-radius: 12px !important; padding: 12px 14px !important; gap: 4px !important; }
+.tb-app .tb-vibe-detail b { color: #191f28 !important; font-size: .875rem !important; font-weight: 600 !important; }
+.tb-app .tb-vibe-detail span { color: #4e5968 !important; font-size: .8125rem !important; line-height: 1.5 !important; }
+.tb-app .tb-vibe-detail small { color: #6b7684 !important; font-size: .75rem !important; }
