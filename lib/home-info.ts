@@ -12,13 +12,6 @@ export const HOME_ROUTES: { to: string; toLabel: string; name: string }[] = [
   { to: "TPE", toLabel: "타이베이 (TPE)", name: "타이베이" },
 ];
 
-// 홈 맨 아래 3칸 (약관 제2조·제5조·제7조). 2026-11-26: 나중에 로그인이 생겨도 맞는 말로 ('가입 없이' 대신 '바로 무료')
-export const HOME_TRUST: { title: string; text: string }[] = [
-  { title: "검색과 비교는 바로 무료", text: "숙소와 항공권 검색·비교에는 요금이 없어요." },
-  { title: "예약과 결제는 공식 예약처에서", text: "결제·취소·환불은 이동한 예약처의 정책을 따라요." },
-  { title: "수수료 추가 없음", text: "예약처에서 받는 수수료는 결제 금액에 더해지지 않아요." },
-];
-
 // 홈 '단 한 번의 검색으로 끝내고, 체크인까지 지키는 가격' 3단계
 export const HOME_STEPS: { n: string; title: string; text: string }[] = [
   { n: "01", title: "예약처별 예상 총액 통합 비교", text: "예약처마다 예상 총액을 나란히 보여 드려요. 최종 금액은 결제 화면에서 확인해 주세요." },

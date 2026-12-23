@@ -24,7 +24,7 @@ import { topicById, type HelperTopic } from "@/lib/helper-topics";
 import type { CityLow } from "@/lib/home-cities";
 
 // PC 홈 대표 사진: 인기 여행지 카드와 같은 도쿄 사진
-import { HOME_ROUTES, HOME_TRUST } from "@/lib/home-info";
+import { HOME_ROUTES } from "@/lib/home-info";
 import type { FlightOption } from "@/lib/flights";
 import { searchErrorMessage, SEARCH_RETRY_LABEL } from "@/lib/search-error";
 import { dateFixText, flightHref, parseHomeSearch, stayHref, TAB_PATH, tabOf, type Tab } from "@/lib/trip-url";
@@ -1368,14 +1368,7 @@ export function TripApp() {
                   ))}
                 </div>
               </section>
-              <ul className="tb-trust" aria-label="이용 안내">
-                {HOME_TRUST.map((t) => (
-                  <li key={t.title}>
-                    <strong>{t.title}</strong>
-                    <span>{t.text}</span>
-                  </li>
-                ))}
-              </ul>
+              {/* 이용 안내 3줄(무료·공식 예약처·수수료 추가 없음)은 검색 칸 바로 아래 체크 줄(HomeSheet)에만 둔다. 2026-12-23: 아래 회색 상자에 같은 3줄이 한 번 더 나와 뺐다 */}
               {/* 비교하는 예약처 목록은 검색 칸 바로 아래 한 줄(HomeSheet)에만 둔다 (같은 목록이 두 번 보이지 않게) */}
               {HOTEL_SELLERS_PENDING.length > 0 && <p className="tb-trust-sellers sub">국내 예약처는 준비 중이에요</p>}
               <TripFooter />
