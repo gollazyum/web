@@ -631,3 +631,9 @@
 .tb-app .tb-vibe-detail b { color: #191f28 !important; font-size: .875rem !important; font-weight: 600 !important; }
 .tb-app .tb-vibe-detail span { color: #4e5968 !important; font-size: .8125rem !important; line-height: 1.5 !important; }
 .tb-app .tb-vibe-detail small { color: #6b7684 !important; font-size: .75rem !important; }
+/* ---------- 30차: 지도 동네 분위기 이모지 빼기 → 색 점 하나로 구분 ---------- */
+.tb-app .tb-vibe-chip { display: inline-flex !important; align-items: center !important; gap: 6px !important; border-color: #e5e8eb !important; }
+.tb-app .tb-vibe-chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--vc); flex: none; }
+.tb-app .tb-vibe-chip[aria-pressed="true"] { background: #f2f4f6 !important; box-shadow: inset 0 0 0 1px #191f28 !important; }
+.tb-app .tb-vibe-tag > span { display: inline-flex; align-items: center; gap: 5px; }
+.tb-app .tb-vibe-tag > span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--vc); flex: none; }

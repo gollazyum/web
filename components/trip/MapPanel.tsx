@@ -153,12 +153,12 @@ export function MapPanel({ query, options, onOpen, onList, panel, modal, initial
   const vibeBar = city && !failed && (
     <div className="tb-vibe-bar" role="group" aria-label="동네 분위기">
       <button type="button" className="tb-vibe-toggle" aria-pressed={vibeOn} onClick={() => setVibeOn((o) => !o)}>
-        🎨 동네 분위기 {vibeOn ? "켜짐" : "꺼짐"}
+        동네 분위기 {vibeOn ? "켜짐" : "꺼짐"}
       </button>
       {vibeOn &&
         VIBE_KEYS.filter((k) => city.zones.some((z) => z.vibe === k)).map((k) => (
           <button key={k} type="button" className="tb-vibe-chip" style={{ ["--vc" as string]: VIBES[k].color }} aria-pressed={vibePick === k} onClick={() => pickVibe(k)}>
-            {VIBES[k].emoji} {VIBES[k].label}
+            {VIBES[k].label}
           </button>
         ))}
     </div>
@@ -239,12 +239,12 @@ export function MapPanel({ query, options, onOpen, onList, panel, modal, initial
             {city && (
               <div className="tb-bigmap-vibe">
                 <button type="button" className="tb-vibe-toggle" aria-pressed={vibeOn} onClick={() => setVibeOn((o) => !o)}>
-                  🎨 동네 분위기 {vibeOn ? "켜짐" : "꺼짐"}
+                  동네 분위기 {vibeOn ? "켜짐" : "꺼짐"}
                 </button>
                 {vibeOn &&
                   VIBE_KEYS.filter((k) => city.zones.some((z) => z.vibe === k)).map((k) => (
                     <button key={k} type="button" className="tb-vibe-chip" style={{ ["--vc" as string]: VIBES[k].color }} aria-pressed={vibePick === k} onClick={() => pickVibe(k)}>
-                      {VIBES[k].emoji} {VIBES[k].label}
+                      {VIBES[k].label}
                     </button>
                   ))}
               </div>
