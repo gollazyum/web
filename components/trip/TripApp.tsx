@@ -1,5 +1,6 @@
 "use client";
 
+import { chatExamples } from "@/lib/chat-examples";
 import Link from "next/link";
 import Image, { type ImageLoaderProps } from "next/image";
 import { recordedText, staleText } from "@/lib/checked-at";
@@ -159,7 +160,7 @@ const SAVED_KEY = "tb-saved-v1";
 const UPGRADE_MS = 30 * 60 * 1000;
 const MORE_PAGES = 5; // 스크롤로 더 불러오는 쪽 수 상한 (검색 한 번당 최대 5번 더, 약 100곳)
 // 돈 아끼는 질문 위주 (2026-11-25)
-const EXAMPLES = ["12월 오사카 2박, 30만 원 안에서 역 가까운 곳", "후쿠오카 2박, 무료 취소 되는 곳 중 낮은 순", "인천에서 다낭 왕복, 직항 중 총액 낮은 편"];
+const EXAMPLES = chatExamples();
 
 const md = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
