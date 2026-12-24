@@ -91,3 +91,11 @@ export function tripUrl(from: string, to: string, depart: string, ret: string, a
 export function flightLink(q: Pick<TripFlightQuery, "from" | "to" | "depart" | "ret" | "adults" | "children" | "cabin">) {
   return tripUrl(q.from, q.to, q.depart, q.ret, q.adults, q.children ?? 0, q.cabin ?? "y");
 }
+
+// 오는 편 후보: 가격이 낮은 순 3개. API가 가격순으로 준다는 보장이 없어서 "가장 낮은 조합" 표시가 맞도록 직접 정렬
+export function cheapestBacks<T extends { price: number }>(list: T[], n = 3): T[] {
+  return list
+    .filter((o) => Number.isFinite(o.price) && o.price > 0)
+    .sort((a, b) => a.price - b.price)
+    .slice(0, n);
+}

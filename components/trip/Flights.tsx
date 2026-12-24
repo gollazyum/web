@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { flightLink, type FlightOption } from "@/lib/flights";
+import { cheapestBacks, flightLink, type FlightOption } from "@/lib/flights";
 import { hhmm, paxOf, paxText, won, type FlightQuery } from "@/lib/trip";
 import { cityForCode, loadAirports } from "@/lib/airports";
 import { applyFlightFilter, EMPTY_FLIGHT_FILTER, flightFacets, flightFilterCount, type Facet, type FlightFacets, type FlightFilter } from "@/lib/flight-filters";
@@ -239,7 +239,7 @@ export function FlightDetail({ open, o, q, onClose }: { open: boolean; o: Flight
   useEffect(() => {
     if (open && q.ret && o.token) loadReturns(q, o.token, true);
   }, [open, q, o.token]);
-  const backs = ret?.status === "done" ? ret.list.slice(0, 3) : [];
+  const backs = ret?.status === "done" ? cheapestBacks(ret.list) : [];
   return (
     <Sheet open={open} onClose={onClose} label="항공편 상세" tall>
       <div className="tb-fd">
