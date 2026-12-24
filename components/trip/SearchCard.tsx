@@ -208,10 +208,10 @@ export function SearchCard({ kind, onKind, stay, flight, onStay, onFlight, ref, 
               편도
             </button>
           </div>
-          <div className="tb-sf tb-sf-air">
+          <div className="tb-sf tb-sf-air tb-sf-place tb-sf-from">
             <AirportInput label="출발" placeholder="예: 인천, 서울" text={f.fromLabel} onChange={(text, code) => setF({ ...f, fromLabel: text, from: code ?? "" })} />
           </div>
-          <div className="tb-sf tb-sf-air">
+          <div className="tb-sf tb-sf-air tb-sf-place tb-sf-to">
             <AirportInput label="도착" placeholder="예: 오사카, 다낭" text={f.toLabel} onChange={(text, code) => setF({ ...f, toLabel: text, to: code ?? "" })} />
           </div>
           <div className="tb-sf-row">
