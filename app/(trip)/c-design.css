@@ -653,3 +653,7 @@
 /* ---------- 33차: 지도 '동네 분위기 켜짐' 버튼 먹색 → 연초록 켜짐 상태 (꽉 찬 먹색은 화면 주 버튼과 겹쳐 보임) ---------- */
 .tb-app .tb-vibe-toggle[aria-pressed="true"] { background: #e8f6f1 !important; color: #0f9d78 !important; border-color: #0f9d78 !important; }
 .tb-app .tb-vibe-toggle[aria-pressed="false"] { background: #fff !important; color: #4e5968 !important; border-color: #e5e8eb !important; }
+/* ---------- 37차: PC 지켜보기 빈 화면 '예약 등록하기' 버튼 폭 (760px 꽉 참 → 320px, 왼쪽 정렬) ---------- */
+@media (min-width: 1024px) {
+  .tb-app .tb-watchpage .tb-bw-empty .tb-cta.tb-bw-start { width: 320px !important; max-width: 100% !important; }
+}
