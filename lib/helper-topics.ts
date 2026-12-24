@@ -3,6 +3,10 @@
 // 원칙: 도우미는 비교·정리·알림·안내까지만 한다. 예약·결제·취소는 이용자가 공식 예약처에서 직접 한다.
 // 숙소만 깊게(검색·비교·가격 지킴이), 항공은 검색까지, eSIM·액티비티는 확인할 것 안내 수준이다.
 // examples는 도우미에게 그대로 보내는 문장이다 (누를 때만 AI 1회).
+// 예시의 달은 고정하면 지난 날짜가 되므로 한국 시간 기준 다음 달(M)로 채운다.
+
+import { nextMonthKst } from "@/lib/chat-examples";
+const M = nextMonthKst();
 
 export type Situation = "before" | "after" | "trouble";
 export type Product = "stay" | "flight" | "esim" | "activity";
@@ -54,7 +58,7 @@ export const HELPER_TOPICS: HelperTopic[] = [
     icon: "compare",
     title: "후보 호텔 2~3곳 한눈에 비교",
     desc: "세금 포함 총액·무료 취소·후기를 나란히 보여 드려요",
-    examples: ["12월 도쿄 신주쿠 2박, 성인 2명, 역 가까운 곳으로 찾아 줘", "후쿠오카 2박, 무료 취소 되는 곳 중 총액 낮은 순"],
+    examples: [`${M}월 도쿄 신주쿠 2박, 성인 2명, 역 가까운 곳으로 찾아 줘`, "후쿠오카 2박, 무료 취소 되는 곳 중 총액 낮은 순"],
     action: { kind: "stay", label: "조건 넣고 바로 찾기" },
   },
   {
@@ -64,7 +68,7 @@ export const HELPER_TOPICS: HelperTopic[] = [
     icon: "chart",
     title: "지금 예약해도 될까?",
     desc: "최근 기록된 같은 조건 가격과 견줘서 알려 드려요",
-    examples: ["오사카 12월 20일부터 2박, 지금 예약해도 괜찮을까요?"],
+    examples: [`오사카 ${M}월 20일부터 2박, 지금 예약해도 괜찮을까요?`],
   },
   {
     id: "cancel-terms",
@@ -82,7 +86,7 @@ export const HELPER_TOPICS: HelperTopic[] = [
     icon: "plane",
     title: "항공권 총액으로 찾기",
     desc: "왕복·인원 기준 총액이 낮은 편부터 보여 드려요",
-    examples: ["인천에서 오사카 왕복, 12월 20일 가서 23일 오는 직항"],
+    examples: [`인천에서 오사카 왕복, ${M}월 20일 가서 23일 오는 직항`],
     action: { kind: "flight", label: "항공권 조건 넣기" },
   },
   {
