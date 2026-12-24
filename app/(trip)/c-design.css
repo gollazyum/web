@@ -657,3 +657,5 @@
 @media (min-width: 1024px) {
   .tb-app .tb-watchpage .tb-bw-empty .tb-cta.tb-bw-start { width: 320px !important; max-width: 100% !important; }
 }
+/* ---------- 38차: '아직 찜한 숙소가 없어요' 칸 — PC에서도 휴대폰처럼 테두리 카드로 (PC는 테두리 없이 본문에 떠 있었음) ---------- */
+.tb-app .tb-watchpage .tb-empty-trip { border: 1px solid #e5e8eb !important; border-radius: 12px !important; background: #fff !important; }
