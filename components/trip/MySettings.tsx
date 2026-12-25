@@ -41,7 +41,7 @@ export function MySettings({ tasteSummary, onTaste, onTrips }: { tasteSummary: s
           </button>
           <button type="button" onClick={onTrips}>
             <b>{locals.length}건</b>
-            <small>이 기기에만 저장</small>
+            <small title="가격 확인 없이 이 기기에만 저장한 예약">저장만 한 예약</small>
           </button>
         </div>
         <button
