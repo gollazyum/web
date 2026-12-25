@@ -659,3 +659,6 @@
 }
 /* ---------- 38차: '아직 찜한 숙소가 없어요' 칸 — PC에서도 휴대폰처럼 테두리 카드로 (PC는 테두리 없이 본문에 떠 있었음) ---------- */
 .tb-app .tb-watchpage .tb-empty-trip { border: 1px solid #e5e8eb !important; border-radius: 12px !important; background: #fff !important; }
+/* ---------- 39차: 항공권 카드 노선 선 — 도착 점만 있던 것에 출발 점(빈 원)을 더해 방향이 읽히게 ---------- */
+.tb-app .tb-fline i::before { content: ""; position: absolute; left: 0; top: -3px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 2px solid #8b95a1; }
+.tb-app .tb-fline i::after { background: #4e5968 !important; }
