@@ -668,3 +668,9 @@
 }
 .tb-app .tb-fbook-row .tb-fbook { white-space: nowrap; flex-wrap: nowrap !important; min-width: max-content; }
 @media (min-width: 1024px) { .tb-app .tb-fbook-row { gap: 8px; } }
+/* ---------- 42차: PC 숙소 결과 'AI 추천 3곳' 옆 ⓘ 안내 — 제목에 붙어 위로 떠 보이던 것을 제목과 같은 줄 가운데에 10px 띄워 맞춤 ---------- */
+@media (min-width: 1024px) {
+  .tb-app .tb-top3-head .tb-ainfo { margin: 0 0 0 10px !important; align-self: center; }
+  .tb-app .tb-top3-head .tb-ainfo summary { min-height: 32px; color: #6b7684; }
+  .tb-app .tb-top3-head .tb-ainfo[open] p { position: absolute; z-index: 5; max-width: 420px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+}
