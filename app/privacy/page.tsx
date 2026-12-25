@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { brandCopy } from "@/lib/brand-mode";
 import { PageFooter, PageHeader } from "@/components/PageShell";
-import { site } from "@/lib/site";
+import { bizOr, site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "개인정보처리방침",
@@ -100,7 +100,7 @@ export default function Privacy() {
         </p>
         <h2>개인정보 보호책임자</h2>
         <p>
-          담당: {site.business.privacyOfficer}
+          담당: {bizOr(site.business.privacyOfficer, `${site.name} 운영팀`)}
           <br />
           연락처: <a href="mailto:gollazyum@gmail.com">gollazyum@gmail.com</a>
         </p>
