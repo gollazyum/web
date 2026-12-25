@@ -662,3 +662,9 @@
 /* ---------- 39차: 항공권 카드 노선 선 — 도착 점만 있던 것에 출발 점(빈 원)을 더해 방향이 읽히게 ---------- */
 .tb-app .tb-fline i::before { content: ""; position: absolute; left: 0; top: -3px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 2px solid #8b95a1; }
 .tb-app .tb-fline i::after { background: #4e5968 !important; }
+/* ---------- 40차: PC 항공권 결과 — 출발·도착 시각 사이 선이 670px까지 늘어나 시각이 멀어지던 것을 한 방향 줄(날짜·항공사 포함) 560px 안으로, 예약처 링크 줄바꿈 막기 ---------- */
+@media (min-width: 1024px) {
+  .tb-app .tb-fcard .tb-leg { max-width: 560px; }
+}
+.tb-app .tb-fbook-row .tb-fbook { white-space: nowrap; flex-wrap: nowrap !important; min-width: max-content; }
+@media (min-width: 1024px) { .tb-app .tb-fbook-row { gap: 8px; } }
