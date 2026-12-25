@@ -5381,10 +5381,17 @@ body:has(.compare-bar) .hcards {
   font-weight: 400;
   color: var(--tb-mute);
 }
+/* 4곳을 2×2(휴대폰)·한 줄 4칸(넓은 화면) 같은 폭으로: 3+1로 꺾여 한 칸만 떨어지던 것 정리 (44차) */
 .nf-places div {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-2);
+  max-width: 480px;
+}
+@media (min-width: 600px) {
+  .nf-places div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 /* 보조 버튼: 흰 바탕 + 옅은 선 알약 */
 .nf-places button {
