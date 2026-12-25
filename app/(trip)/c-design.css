@@ -674,3 +674,13 @@
   .tb-app .tb-top3-head .tb-ainfo summary { min-height: 32px; color: #6b7684; }
   .tb-app .tb-top3-head .tb-ainfo[open] p { position: absolute; z-index: 5; max-width: 420px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
 }
+/* ---------- 43차: PC 목록+지도 화면 숙소 카드 — 목록 칸(약 630px)에 사진 232px·가격 188px가 다 들어가 이름·설명 칸이 152px로 좁아져
+   호텔 이름·한 줄 설명이 모두 두 줄로 꺾이고 가격이 오른쪽 끝에 붙던 것을: 사진 176px, 가격은 설명 아래 오른쪽 정렬 한 칸으로 ---------- */
+@media (min-width: 1024px) {
+  .tb-app .tb-main.mapview.v-split .tb-srow-img { width: 176px !important; height: 132px !important; flex: 0 0 176px; }
+  .tb-app .tb-main.mapview.v-split .tb-srow-body { grid-template-columns: minmax(0, 1fr) !important; }
+  .tb-app .tb-main.mapview.v-split .tb-srow-body > .tb-srow-price {
+    grid-column: 1 !important; grid-row: auto !important; order: 99; width: auto !important; align-self: stretch !important; justify-self: stretch !important;
+    align-items: flex-end; margin-top: 8px; padding-top: 12px; border-top: 1px solid #e5e8eb;
+  }
+}
