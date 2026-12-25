@@ -684,3 +684,5 @@
     align-items: flex-end; margin-top: 8px; padding-top: 12px; border-top: 1px solid #e5e8eb;
   }
 }
+/* ---------- 46차: 숙소 상세 가격 상자 — '예약처에서 가격이 다르게 보이나요?' 접기 상자와 [찜하고 가격 지켜보기] 테두리가 붙어 한 덩어리로 보이던 것을 8px 띄움 ---------- */
+.tb-app .tb-hp-box .tb-diff-help + .tb-hp-watch { margin-top: 8px !important; }
