@@ -3,7 +3,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { PageFooter, PageHeader } from "@/components/PageShell";
-import { site } from "@/lib/site";
+import { bizItems, bizOr, site } from "@/lib/site";
+
+// 법률 검토 후 실제 시행일(예: "2027년 1월 1일")을 넣는다. 비어 있으면 화면에 보이지 않는다
+const TERMS_EFFECTIVE = "";
 
 export const metadata: Metadata = {
   title: "이용약관",
@@ -20,7 +23,7 @@ export default function Terms() {
 
         <h2>제1조 (목적)</h2>
         <p>
-          이 약관은 {site.business.name}(이하 “회사”)가 운영하는 {site.name}(이하 “서비스”)을 이용하는 데 필요한
+          이 약관은 {bizOr(site.business.name, site.name)}(이하 “회사”)가 운영하는 {site.name}(이하 “서비스”)을 이용하는 데 필요한
           회사와 이용자의 권리, 의무 및 책임 사항을 정합니다.
         </p>
 
@@ -132,10 +135,13 @@ export default function Terms() {
         <p>
           서비스 이용 문의: <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
         </p>
-        <p className="muted">
-          {/* TODO: 법률 검토 후 실제 시행일로 바꾼다 */}
-          시행일: [시행일] · 상호 {site.business.name} · 대표자 {site.business.ceo} · 사업자등록번호 {site.business.registrationNo}
-        </p>
+        {(() => {
+          const items = [
+            ...(TERMS_EFFECTIVE ? [{ label: "시행일", value: TERMS_EFFECTIVE }] : []),
+            ...bizItems().filter((x) => ["상호", "대표자", "사업자등록번호"].includes(x.label)),
+          ];
+          return items.length ? <p className="muted">{items.map((x) => `${x.label} ${x.value}`).join(" · ")}</p> : null;
+        })()}
       </main>
       <PageFooter />
     </div>

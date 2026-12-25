@@ -33,6 +33,8 @@ export const site = {
 
 // 푸터용 사업자 정보 줄: 아직 [자리표시자]이거나 빈 값인 칸은 숨긴다 (값을 지어내지 않고, 대괄호도 보이지 않게)
 export const isBizFilled = (v: string | undefined | null) => !!v && !/\[[^\]]*\]/.test(v.trim());
+// 자리표시자면 대신 보일 말 (값을 지어내지 않고 대괄호도 보이지 않게)
+export const bizOr = (v: string | undefined | null, fallback: string) => (isBizFilled(v) ? (v as string).trim() : fallback);
 export function bizItems(): { label: string; value: string }[] {
   const b = site.business;
   return [
