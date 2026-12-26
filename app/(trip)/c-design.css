@@ -690,3 +690,5 @@
 .tb-app ul.tb-topics { display: grid !important; grid-template-columns: minmax(64px, 30%) 1fr auto; column-gap: 10px; row-gap: 10px; }
 .tb-app ul.tb-topics li { grid-column: 1 / -1; grid-template-columns: subgrid !important; }
 .tb-app .tb-topics small { text-align: right; font-variant-numeric: tabular-nums; }
+/* ---------- 48차: 숙소 상세 섹션 끝 안내 한 줄('직선거리 기반…', '화면에 보이는 숙소 정보만…') — 흰 바탕 위 흰 상자(안쪽 여백 16px)라 글만 들여 써진 것처럼 보이던 것을 섹션 글 왼쪽 선에 맞춤 ---------- */
+.tb-app .tb-detail-sec .tb-note:not(.tb-aff-note) { padding: 0 !important; background: none !important; border: 0 !important; margin-top: 12px; color: #6b7684; line-height: 1.55; }
