@@ -111,14 +111,18 @@ export function FlightTrend({ insights, low, pax, round }: { insights: FlightIns
         {word && <em className={`tb-ftrend-badge ${level}`}>{word}</em>}
       </div>
       <p className="tb-ftrend-sub">
-        지금 찾은 가장 낮은 {round ? "왕복" : "편도"} 총액 <b>{won(low)}</b>
-        {typical ? (
-          <>
-            {" "}
-            · 평소 가격대 {won(typical[0])}–{won(typical[1])}
-          </>
-        ) : null}
-        <small> ({pax}명 기준)</small>
+        {/* 53차: '지금 가장 낮은 총액' 한 줄 + '평소 가격대' 한 줄. 금액 범위가 줄 가운데서 꺾이지 않게 */}
+        <span className="tb-ftrend-now">
+          지금 찾은 가장 낮은 {round ? "왕복" : "편도"} 총액 <b>{won(low)}</b>
+        </span>
+        <span className="tb-ftrend-typ">
+          {typical ? (
+            <>
+              평소 가격대 <span className="tb-nowrap">{won(typical[0])}–{won(typical[1])}</span> ·{" "}
+            </>
+          ) : null}
+          <small>{pax}명 기준</small>
+        </span>
       </p>
       {chart}
       <p className="tb-note">과거 추세 기반 참고용 추정 정보예요. 앞으로 오르거나 내린다는 뜻은 아니에요.</p>

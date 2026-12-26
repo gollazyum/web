@@ -708,3 +708,8 @@
 .tb-app .tb-results-note .tb-rn-head { display: block; }
 .tb-app .tb-results-note .tb-rn-legend { display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 4px; margin-top: 4px; }
 .tb-app .tb-results-note .tb-rn-legend > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+/* ---------- 53차: 항공 '가격 흐름' 카드 첫 문단 — '평소 가격대 150,000원–230,000원'이 범위 가운데서 꺾이던 것을 '지금 가장 낮은 총액' 줄 + '평소 가격대 · N명 기준' 줄로 ---------- */
+.tb-app .tb-ftrend-sub .tb-ftrend-now, .tb-app .tb-ftrend-sub .tb-ftrend-typ { display: block; }
+.tb-app .tb-ftrend-sub .tb-ftrend-typ { margin-top: 2px; color: #6b7684; }
+.tb-app .tb-ftrend-sub .tb-nowrap { white-space: nowrap; }
+.tb-app .tb-ftrend-sub .tb-ftrend-typ small { font-size: inherit; color: inherit; }
