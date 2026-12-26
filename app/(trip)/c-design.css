@@ -696,3 +696,8 @@
 .tb-app .tb-map-off .tb-map-off-list { background: #fff !important; color: #191f28 !important; border: 1px solid #e5e8eb !important; border-radius: 8px !important; box-shadow: none !important; min-height: 44px; font-weight: 600; }
 .tb-app .tb-map-off .tb-map-off-list:hover { border-color: #b0b8c1 !important; background: #f9fafb !important; }
 .tb-app .tb-map-off .tb-map-why { color: #6b7684; }
+/* ---------- 50차: PC '목록'만 보기 숙소 카드 — 가격 칸이 188px라 '두 번째로 싼 곳보다 9,000원 저렴해요'가 '저렴해요'만 다음 줄로 떨어지던 것을, 넓은 화면에서는 가격 칸 248px ---------- */
+@media (min-width: 1024px) {
+  .tb-app .tb-main.mapview.v-list .tb-srow-body { grid-template-columns: minmax(0, 1fr) 248px !important; }
+  .tb-app .tb-main.mapview.v-list .tb-srow-body > .tb-srow-price { width: 248px !important; }
+}
