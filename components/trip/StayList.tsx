@@ -401,7 +401,7 @@ function AiTop3({ hotels, reasons, pending, off, query, onOpen, taste }: { hotel
                       <>
                         <PriceTag est={!p.verified} past={!!p.stale} />
                         <b>{won(p.value)}</b>
-                        <small> · {nights}박{p.stale && p.at ? ` · ${checkedText(p.at)}` : !p.verified ? " 예상 총액" : ""}</small>
+                        <small className="tb-top3-sub">{nights}박{p.stale && p.at ? ` · ${checkedText(p.at)}` : !p.verified ? " 예상 총액" : " 총액"}</small>
                       </>
                     ) : (
                       <small>예약 사이트에서 확인</small>
