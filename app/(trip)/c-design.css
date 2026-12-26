@@ -704,3 +704,7 @@
 /* ---------- 51차: AI 추천 3곳 카드 가격 줄 — 좁은 카드에서 '· 3박 예상 총액'이 '총액'만 다음 줄로 꺾이던 것을, 'N박 (예상) 총액'은 금액 아래 한 줄로 고정해 세 카드 높이·모양을 같게 ---------- */
 .tb-app .tb-top3-price { display: flex !important; flex-wrap: wrap; align-items: baseline; column-gap: 4px; row-gap: 2px; }
 .tb-app .tb-top3-price .tb-top3-sub { flex-basis: 100%; white-space: nowrap; }
+/* ---------- 52차: 숙소 결과 맨 위 안내 — 한 문장에 배지 두 개가 끼어 휴대폰에서 문장 가운데가 꺾이던 것을, '개수·기준' 한 줄 + '배지 = 뜻' 범례 한 줄로 ---------- */
+.tb-app .tb-results-note .tb-rn-head { display: block; }
+.tb-app .tb-results-note .tb-rn-legend { display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 4px; margin-top: 4px; }
+.tb-app .tb-results-note .tb-rn-legend > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }

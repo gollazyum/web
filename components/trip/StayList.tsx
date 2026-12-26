@@ -289,8 +289,19 @@ export function StayList({ query, options, picks, aiPending, saved, onSave, onOp
           )}
           {/* 목록 맨 위 안내 한 줄 (2026-12-02 Part 2-6): 카드마다 되풀이하던 'N박 · 예약처 확인 전 금액'을 여기 한 번만. 추천이 0곳이면 앞 구절은 뺀다 */}
           <p className="tb-results-note">
-            {!aiPending && !aiOff && top3.length ? <>{rowsShown.length}곳 중 AI 추천 {top3.length}곳 · </> : null}
-            {nights}박 총액 기준 · <PriceTag est /> 표시는 예약처 확인 전 예상 총액, <PriceTag est past /> 표시는 예전에 확인한 금액이에요
+            {/* 52차: 개수·기준 한 줄 + 표시 설명 한 줄로 나눠, 배지가 문장 가운데서 꺾이지 않게 */}
+            <span className="tb-rn-head">
+              {!aiPending && !aiOff && top3.length ? <>{rowsShown.length}곳 중 AI 추천 {top3.length}곳 · </> : null}
+              {nights}박 총액 기준
+            </span>
+            <span className="tb-rn-legend">
+              <span>
+                <PriceTag est /> 예약처 확인 전 예상 총액
+              </span>
+              <span>
+                <PriceTag est past /> 예전에 확인한 금액
+              </span>
+            </span>
           </p>
           {/* ⓘ 안내는 한 번만: 위 'AI 추천 3곳' 띠가 보이는 화면(휴대폰·PC 지도 화면)에서는 띠 머리에만 둔다 */}
           <span className="tb-pc-only tb-ainfo-dup">
