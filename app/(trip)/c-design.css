@@ -701,3 +701,6 @@
   .tb-app .tb-main.mapview.v-list .tb-srow-body { grid-template-columns: minmax(0, 1fr) 248px !important; }
   .tb-app .tb-main.mapview.v-list .tb-srow-body > .tb-srow-price { width: 248px !important; }
 }
+/* ---------- 51차: AI 추천 3곳 카드 가격 줄 — 좁은 카드에서 '· 3박 예상 총액'이 '총액'만 다음 줄로 꺾이던 것을, 'N박 (예상) 총액'은 금액 아래 한 줄로 고정해 세 카드 높이·모양을 같게 ---------- */
+.tb-app .tb-top3-price { display: flex !important; flex-wrap: wrap; align-items: baseline; column-gap: 4px; row-gap: 2px; }
+.tb-app .tb-top3-price .tb-top3-sub { flex-basis: 100%; white-space: nowrap; }
