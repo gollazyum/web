@@ -1,7 +1,7 @@
 // 솔직 체크포인트: 숙소 하나의 장점 한 줄(pros)과 결제 전에 확인할 점 1~2줄(checks).
 // 받은 데이터(위치·성급·평점·후기 주제 점수·편의시설·무료 취소·가격 확인 여부·숙박세 지역)로만 만든다.
 // AI(Haiku)가 문장을 다듬고, AI가 없거나 실패하면 이 파일의 규칙 결과를 그대로 쓴다.
-// 데이터에 없는 것(소음, 엘리베이터, 방 크기 …)은 쓰지 않는다. 확인 못 한 것은 "결제 화면에서 확인이 필요해요"로만 말한다
+// 데이터에 없는 것(소음, 엘리베이터, 방 크기 …)은 쓰지 않는다. 확인 못 한 것은 "결제 화면에서 확인해 주세요"로만 말한다 (54차: 휴대폰 카드에서 한 줄에 들어가게 짧게)
 import type { HotelOption, ReviewTopic } from "./hotels";
 import { topicKo } from "./hotelText";
 import { positivePct } from "./prefs";
@@ -31,10 +31,10 @@ const TAX_AREAS =
 
 export const isTaxArea = (place: string) => TAX_AREAS.test(place.normalize("NFC"));
 
-export const CHECK_TAX = "현장 결제 숙박세가 별도로 부과될 수 있어요";
-export const CHECK_CANCEL = "무료 취소 여부는 결제 화면에서 확인이 필요해요";
-export const CHECK_BREAKFAST = "조식 포함 여부는 결제 화면에서 확인이 필요해요";
-export const CHECK_NO_PRICE = "예약처 가격이 없어 예약 사이트에서 확인이 필요해요";
+export const CHECK_TAX = "숙박세를 현장에서 따로 낼 수 있어요";
+export const CHECK_CANCEL = "무료 취소는 결제 화면에서 확인해 주세요";
+export const CHECK_BREAKFAST = "조식 포함은 결제 화면에서 확인해 주세요";
+export const CHECK_NO_PRICE = "예약처 가격이 없어 예약 사이트에서 확인해 주세요";
 
 const NOT_PROS = /와이파이|wi-?fi/i;
 const NOTABLE = /온천|대욕장|노천탕|사우나|수영장|피트니스|헬스|키즈|주방|라운지|스파|해변|비치/;
