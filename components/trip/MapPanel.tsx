@@ -22,10 +22,11 @@ import { cityNear, haversine, VIBE_KEYS, VIBE_NOTE, VIBES, type VibeKey } from "
 const StayMap = dynamic(() => import("./StayMap"), { ssr: false, loading: () => <div className="tb-map-canvas tb-map-loading" aria-hidden /> });
 
 const FAIL_TEXT: Record<string, string> = {
-  "no-token": "까닭: 지도 키가 사이트에 설정되지 않았어요",
-  webgl: "까닭: 이 브라우저에서 지도 그래픽(WebGL)을 쓸 수 없어요",
-  rejected: "까닭: 지도 키가 이 주소에서 허용되지 않았어요",
-  error: "까닭: 지도를 불러오지 못했어요",
+  // 이용자에게 보이는 말: 개발 용어(키·토큰) 없이, 이용자가 할 수 있는 일을 함께 (49차)
+  "no-token": "지도 연결을 점검하고 있어요. 잠시 뒤 다시 열어 보세요",
+  webgl: "이 브라우저에서는 지도 그래픽(WebGL)을 쓸 수 없어요. 다른 브라우저에서 열어 보세요",
+  rejected: "지도 연결을 점검하고 있어요. 잠시 뒤 다시 열어 보세요",
+  error: "지도를 불러오지 못했어요. 잠시 뒤 다시 열어 보세요",
 };
 
 // modal: PC 넓은 지도 창 (왼쪽 지도 72% + 오른쪽 선택 숙소·동네 분위기·거리). initial: 처음 골라 둘 숙소
@@ -168,8 +169,8 @@ export function MapPanel({ query, options, onOpen, onList, panel, modal, initial
       <strong>이 화면에서는 지도를 열 수 없어요</strong>
       <p>목록에서 같은 숙소와 총액을 볼 수 있어요.</p>
       <small className="tb-map-why">{FAIL_TEXT[failed ?? "error"] ?? FAIL_TEXT.error}</small>
-      <button type="button" className="tb-cta small" onClick={onList}>
-        리스트로 보기
+      <button type="button" className="tb-cta small tb-map-off-list" onClick={onList}>
+        목록으로 보기
       </button>
     </div>
   );
