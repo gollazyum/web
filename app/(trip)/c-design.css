@@ -716,3 +716,6 @@
 
 /* 56차: 예약 등록 방법 고르기 아래 안내 — 카드와 같은 왼쪽 선, 작은 회색 글자 */
 .tb-app .tb-breg-pick > .tb-note { margin: 12px 0 0 !important; padding: 0 !important; background: none !important; border: 0 !important; color: #8b95a1; font-size: .8125rem; line-height: 1.55; }
+
+/* 58차: 호텔 상세 예약 등록 폼 아래 마감 안내 — 칸과 같은 왼쪽 선, 체크 줄과 가깝게 */
+.tb-app .tb-bw-form > .tb-note { margin: 4px 0 0 !important; padding: 0 !important; background: none !important; border: 0 !important; color: #6b7684; font-size: .8125rem; line-height: 1.55; }
