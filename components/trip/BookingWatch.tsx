@@ -25,6 +25,7 @@ export function reportJoin() {
   }
 }
 import type { SavedLike } from "./saved-price";
+import { commaWon, digitsOnly } from "@/lib/comma-won";
 
 // 가격 지킴이 (예약한 숙소 가격 지켜보기) 화면.
 // 로그인 없이 이 기기에서 만든 임의 번호로 등록한 예약을 찾는다. 가격 확인은 서버가 한국 낮 시간에 한다
@@ -270,7 +271,7 @@ export function BookedWatch({ hotel, query, rows }: { hotel: { token: string; na
       <strong>예약한 내용을 적어 주세요</strong>
       <label>
         <span>결제한 총액 ({query.checkIn.slice(5).replace("-", ".")}–{query.checkOut.slice(5).replace("-", ".")}, 세금 포함)</span>
-        <input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="예: 320000" />
+        <input inputMode="numeric" value={commaWon(price)} onChange={(e) => setPrice(digitsOnly(e.target.value))} placeholder="예: 320,000" />
       </label>
       <label>
         <span>예약한 곳</span>
