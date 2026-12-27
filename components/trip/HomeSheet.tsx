@@ -95,7 +95,7 @@ export function HomeSheet({ kind, stay, flight, onClose, onStay, onFlight }: Pro
   );
 }
 
-const TRUST = ["검색과 비교는 바로 무료", "예약과 결제는 공식 예약처에서", "수수료 추가 없음"];
+const TRUST = ["검색·비교 무료", "결제는 공식 예약처에서", "추가 수수료 없음"]; // 61차: 휴대폰 한 줄에 들어가게 짧게
 // 검색 바 바로 아래: 어느 예약처 총액을 함께 비교하는지 한 줄로 (lib/hotel-sellers.ts에서 숙소 가격을 받는 곳)
 // 비교 예약처 이름은 lib/hotel-sellers.ts 한 곳에서 (홈 아래 '비교하는 예약처'와 같은 목록)
 const COMPARED = COMPARED_VENDOR_NAMES;
