@@ -713,3 +713,6 @@
 .tb-app .tb-ftrend-sub .tb-ftrend-typ { margin-top: 2px; color: #6b7684; }
 .tb-app .tb-ftrend-sub .tb-nowrap { white-space: nowrap; }
 .tb-app .tb-ftrend-sub .tb-ftrend-typ small { font-size: inherit; color: inherit; }
+
+/* 56차: 예약 등록 방법 고르기 아래 안내 — 카드와 같은 왼쪽 선, 작은 회색 글자 */
+.tb-app .tb-breg-pick > .tb-note { margin: 12px 0 0 !important; padding: 0 !important; background: none !important; border: 0 !important; color: #8b95a1; font-size: .8125rem; line-height: 1.55; }
