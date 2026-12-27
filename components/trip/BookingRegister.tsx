@@ -130,6 +130,12 @@ type Form = {
   rooms: number;
   kids: number[]; // 아동 나이 (길이 = 아동 수)
 };
+// 55차: 금액 칸은 입력하는 동안 세 자리마다 쉼표 (값은 숫자만 저장)
+export const commaWon = (v: string) => {
+  const d = (v ?? "").replace(/[^\d]/g, "");
+  return d ? Number(d).toLocaleString("ko-KR") : "";
+};
+
 const blank = (): Form => ({ name: "", place: "", checkIn: "", checkOut: "", adults: 2, price: "", vendor: "agoda", fcu: "", refundable: true, room: "", breakfast: "", rooms: 1, kids: [] });
 
 // 저장 전 '이 숙소가 맞나요?' 확인: 숙소 이름·주소·대표 사진, 그리고 예약처가 보낸 객실 이름 목록 (객실 이름 칸 채우기용)
@@ -483,7 +489,7 @@ export function BookingRegister({ open, onClose, saved, watches }: Props) {
             </label>
             <label>
               <span>예약한 총액 (세금 포함, 원)</span>
-              <input inputMode="numeric" value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="예: 320000" className="tb-num" />
+              <input inputMode="numeric" value={commaWon(f.price)} onChange={(e) => set("price", e.target.value.replace(/[^\d]/g, "").slice(0, 10))} placeholder="예: 320,000" className="tb-num" />
             </label>
             <label>
               <span>무료 취소 기한 (한국 시간, 모르면 비워 두세요)</span>
