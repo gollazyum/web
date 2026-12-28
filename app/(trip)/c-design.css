@@ -730,3 +730,11 @@
 .tb-app .tb-onb-rank button.on b { background: #0f9d78; }
 .tb-app .tb-onb-tile.on { outline-color: #0f9d78; }
 .tb-app .tb-onb-tile.on .tb-onb-ck { background: #0f9d78; }
+
+/* 62차: 360px대 휴대폰(갤럭시 등)에서 'AI 추천 3곳' 머리가 "AI 추천 / 3곳"으로 꺾이던 것 —
+   제목·[내 취향 바꾸기]는 첫 줄, ⓘ 안내는 아래 줄로 내린다 */
+@media (max-width: 389px) {
+  .tb-app .tb-top3-head { flex-wrap: wrap; row-gap: 0; }
+  .tb-app .tb-top3-head h2 { white-space: nowrap; }
+  .tb-app .tb-top3-head .tb-ainfo { order: 3; flex-basis: 100%; margin: 0 !important; }
+}
